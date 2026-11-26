@@ -1,0 +1,27 @@
+# Working on Fernweh
+
+## Build and test
+```sh
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
+./gradlew check                                     # tests (JVM), lint, detekt, ABI and plugin-boundary checks
+./gradlew :androidApp:assembleDebug                 # debug APK
+./gradlew :<module>:connectedAndroidDeviceTest      # instrumented tests (emulator must be running)
+./gradlew :plugin-api:updateKotlinAbi               # only for deliberate plugin API changes
+```
+- **Ridge Light's engine:** it is built from `../ridge_light` (Gradle property `ridgelight.dir` to override). Ridge Light's AWS bench checksum `49526569eb0d5b33` must stay unchanged.
+- **Emulator:** use `RidgeLight_API34` only. Never touch other AVDs. Restore any settings you change (locale, night mode, font scale).
+
+## Conventions
+- **Decisions and plans:** read `ARCHITECTURE.md` and `docs/adr/` before structural changes. A new structural decision gets a new ADR. The current milestone plan is in `docs/plans/`.
+- **Versions:** pinned in `gradle/libs.versions.toml`, each at least two weeks old when added. Gradle plugins are applied only through `build-logic` conventions. Keep the list of experimental APIs in ADR 0001 current.
+- **Platform-free shared code:** no `java.*` or `android.*` in commonMain, and maplibre-compose types stay inside `:maps`.
+- **Plugins:**
+  - They return data and the host draws.
+  - They have no network code. They declare connectors, and the host makes the requests.
+- **Text:** user-visible strings are in Compose resources, en and de. German uses informal "du".
+- **Accessibility:** WCAG 2.2 AA. Meaning is never carried by colour alone, every drag has a non-drag alternative, touch targets are at least 48 dp, and custom canvases get semantics.
+- **Privacy:**
+  - Nothing leaves the phone without a declared connector, and consent where data categories need it.
+  - The User-Agent is `Fernweh-Android/<version>`, with nothing about the user.
+  - No trackers or crash SDKs.
+- **Commits:** commit to `main` after each feedback round. Don't push. Never commit signing material (`~/.android/fernweh-release.*`).

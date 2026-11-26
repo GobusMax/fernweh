@@ -37,6 +37,3 @@ include(
     ":ui",
     ":plugins:ridgelight",
 )
-
-// Step-0 database spike (docs/adr/0005-database.md); removed once decided.
-include(":spikes:db-room", ":spikes:db-sqldelight")

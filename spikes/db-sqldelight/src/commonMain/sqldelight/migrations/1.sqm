@@ -1,2 +1,0 @@
-ALTER TABLE trail ADD COLUMN rev INTEGER NOT NULL DEFAULT 1;
-CREATE VIRTUAL TABLE trail_bbox USING rtree(id, minLat, maxLat, minLon, maxLon);

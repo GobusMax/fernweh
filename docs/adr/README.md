@@ -1,0 +1,12 @@
+# Architecture decision records
+
+One file per decision: the context, what was decided, and what follows from it. A decision that
+changes is superseded by a new record, not edited away.
+
+| # | Decision |
+|---|---|
+| [0001](0001-stack.md) | Stack, version policy and the experimental APIs in use |
+| [0002](0002-plugin-api.md) | Plugin API: descriptor-first, data-only, host-owned network; deprecation policy |
+| [0003](0003-data-model.md) | Data model: local-first, sync-ready, lossless |
+| [0004](0004-endpoints-and-terms.md) | External data sources, their terms, and how the app stays independent of them |
+| [0005](0005-database.md) | Room 3 on bundled SQLite (spike result) |
