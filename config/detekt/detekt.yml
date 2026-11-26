@@ -7,6 +7,10 @@ naming:
     constantPattern: '[A-Z][A-Za-z0-9_]*'
 
 complexity:
+  TooManyFunctions:
+    # Count the public surface; Room DAOs are lists of queries by design.
+    ignorePrivate: true
+    ignoreAnnotated: ['Dao']
   LongParameterList:
     functionThreshold: 8
     ignoreAnnotated: ['Composable']
@@ -14,6 +18,9 @@ complexity:
     ignoreAnnotated: ['Composable']
 
 style:
+  WildcardImport:
+    # Generated Compose resource accessors.
+    excludeImports: ['net.fernweh.ui.resources.*', 'net.fernweh.maps.resources.*']
   MaxLineLength:
     maxLineLength: 140
   MagicNumber:

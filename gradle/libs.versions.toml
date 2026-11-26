@@ -7,6 +7,7 @@ compose-multiplatform = "1.12.2"
 # Paired with Compose Multiplatform 1.12.2 upstream (Material3 1.5.0-alpha22).
 compose-material3 = "1.12.0-alpha03"
 androidx-activity = "1.12.4"
+androidx-core = "1.18.0"
 jb-lifecycle = "2.11.0"
 jb-navigation3 = "1.2.0"
 coroutines = "1.11.0"
@@ -41,6 +42,7 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-mu
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-core = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 jb-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jb-lifecycle" }
 jb-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "jb-navigation3" }
 

@@ -20,6 +20,9 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
   - They return data and the host draws.
   - They have no network code. They declare connectors, and the host makes the requests.
 - **Text:** user-visible strings are in Compose resources, en and de. German uses informal "du".
+  - Values with units use non-breaking spaces (`&#160;`), so they wrap as a unit ("↑&#160;740&#160;m").
+- **Text fields:** a field keeps its own text (local state) and reports changes. Never feed a field from asynchronous state, such as a view model's search result: the cursor jumps while typing.
+- **Platform code for the JVM targets** (java.io, java.time, java.util.zip) goes in `src/jvmShared/kotlin`, compiled into both `androidMain` and `jvmMain`. It sits behind `expect fun`s or interfaces; there are no expect/actual classes.
 - **Accessibility:** WCAG 2.2 AA. Meaning is never carried by colour alone, every drag has a non-drag alternative, touch targets are at least 48 dp, and custom canvases get semantics.
 - **Privacy:**
   - Nothing leaves the phone without a declared connector, and consent where data categories need it.

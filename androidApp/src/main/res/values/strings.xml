@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name" translatable="false">Fernweh</string>
+    <string name="share_target">Add to Fernweh</string>
 </resources>

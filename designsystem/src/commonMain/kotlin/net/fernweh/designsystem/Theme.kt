@@ -12,7 +12,13 @@ import androidx.compose.ui.graphics.Color
 // not follow the system's dynamic colour.
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF2F5D8C),
-    secondary = Color(0xFFB7791F),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD5E3F3),
+    onPrimaryContainer = Color(0xFF0E2B47),
+    secondary = Color(0xFF8A5A12),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFF3E1C2),
+    onSecondaryContainer = Color(0xFF3A2504),
     background = Color(0xFFFBF8F2),
     onBackground = Color(0xFF1F1B16),
     surface = Color(0xFFFBF8F2),
@@ -28,7 +34,13 @@ private val LightScheme = lightColorScheme(
 
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFF9CC2EA),
+    onPrimary = Color(0xFF0E2B47),
+    primaryContainer = Color(0xFF214566),
+    onPrimaryContainer = Color(0xFFD5E3F3),
     secondary = Color(0xFFF0C070),
+    onSecondary = Color(0xFF3A2504),
+    secondaryContainer = Color(0xFF5C3F10),
+    onSecondaryContainer = Color(0xFFF3E1C2),
     background = Color(0xFF1A1815),
     onBackground = Color(0xFFEAE3D9),
     surface = Color(0xFF1A1815),

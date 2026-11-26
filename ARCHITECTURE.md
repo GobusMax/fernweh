@@ -21,12 +21,12 @@ Who depends on whom (arrows point to dependencies):
 | Module | Owns |
 |---|---|
 | `:androidApp` | Activity, recording foreground service, file intents, signing, backup rules |
-| `:ui` | Screens, navigation (Navigation 3), view models |
+| `:ui` | Screens, navigation (Navigation 3), view models, `AppGraph` (hand-wired). It talks to the platform through `PlatformFiles` (picker, share sheet, save dialog). |
 | `:designsystem` | Theme, fixed data-colour tokens, shared components (sheet, info popups, profile chart) |
 | `:maps` | Map facade over maplibre-compose, the resource provider that routes all of MapLibre's requests, tile store, offline areas, styles, attribution, overlay slots |
 | `:plugin-host` | Plugin registry, connectors on top of the gateway, consent, DEM service, plugin storage, fault containment |
 | `:net` | The gateway: the only code that opens connections (HTTPS, declared hosts, offline switch, User-Agent, per-host limits, network log) |
-| `:data` | Room database, repositories, blob store, search, export and delete |
+| `:data` | Room database and `Library`, the only way to read and change trails: import, search, export, "share safely", delete. Also the blob store for originals. |
 | `:core` | Domain model, GPX read and write, statistics, time estimates |
 | `:plugin-api` | The plugin contract: DTOs, `suspend` and `Flow`, opt-in markers. ABI-checked. |
 | `:plugins:*` | Plugins. They may use only `:plugin-api`, `:designsystem` and their own engines. |

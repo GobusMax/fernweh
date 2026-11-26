@@ -1,5 +1,6 @@
 plugins {
     id("fernweh.compose-library")
+    id("fernweh.serialization")
 }
 
 kotlin {
@@ -7,6 +8,16 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":designsystem"))
             implementation(project(":maps"))
+            api(project(":data"))
+            implementation(libs.jb.navigation3.ui)
+            implementation(libs.jb.lifecycle.viewmodel.compose)
+            implementation(libs.serialization.json)
+        }
+        // Number and date formatting through java.text / java.time on Android and desktop.
+        androidMain { kotlin.srcDir("src/jvmShared/kotlin") }
+        jvmMain { kotlin.srcDir("src/jvmShared/kotlin") }
+        jvmTest.dependencies {
+            implementation(libs.coroutines.test)
         }
     }
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<gpx version="1.0" creator="old logger" xmlns="http://www.topografix.com/GPX/1/0">
+<name>Old style</name>
+<desc>GPX 1.0 file</desc>
+<trk><name>Logged</name><trkseg>
+<trkpt lat="47.1" lon="8.1"><ele>500</ele><time>2010-05-01T10:00:00Z</time><speed>1.2</speed></trkpt>
+<trkpt lat="47.101" lon="8.101"><ele>505</ele><time>2010-05-01T10:01:00Z</time></trkpt>
+</trkseg></trk>
+</gpx>

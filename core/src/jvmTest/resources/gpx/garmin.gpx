@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="Garmin Connect" version="1.1"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/11.xsd"
+  xmlns:ns3="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:ns2="http://www.garmin.com/xmlschemas/GpxExtensions/v3">
+  <metadata>
+    <link href="connect.garmin.com"><text>Garmin Connect</text></link>
+    <time>2026-06-14T06:02:11.000Z</time>
+  </metadata>
+  <trk>
+    <name>Morning hike &amp; coffee</name>
+    <type>hiking</type>
+    <trkseg>
+      <trkpt lat="46.5950010" lon="7.9081230"><ele>812.4</ele><time>2026-06-14T06:02:11.000Z</time>
+        <extensions><ns3:TrackPointExtension><ns3:hr>92</ns3:hr><ns3:cad>48</ns3:cad></ns3:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="46.5953020" lon="7.9083410"><ele>814.0</ele><time>2026-06-14T08:02:21.250+02:00</time>
+        <extensions><ns3:TrackPointExtension><ns3:hr>95</ns3:hr></ns3:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="46.5957770" lon="7.9086010"><ele>826.6</ele><time>2026-06-14T06:02:31Z</time><hdop>2.1</hdop></trkpt>
+      <trkpt lat="46.5962500" lon="7.9089000"><ele>831.0</ele><time>2026-06-14T06:02:41Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

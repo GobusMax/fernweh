@@ -45,5 +45,6 @@ android {
 dependencies {
     implementation(project(":ui"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core)
     runtimeOnly(libs.maplibre.runtime.opengl)
 }

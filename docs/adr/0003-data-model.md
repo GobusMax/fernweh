@@ -32,3 +32,28 @@ studied use per-record last-writer-wins, not CRDTs.
 ## Consequences
 - **Connectors (M3)** add a `remote_link` table (remote id, remote version or hash, sync state) without touching existing tables.
 - **Export-all and delete-all** are straightforward. Backups exclude caches, tiles and logs (`data_extraction_rules.xml`).
+
+## Implementation (M1 step 2)
+- **Tables (Room 3, `:data`):**
+  - `trail`: a local row id, the UUIDv7, the summary numbers, `edited`, the source hash and name.
+  - `trail_fts`: FTS5 with external content and the `unicode61` tokenizer, so accents are ignored. Room generates the sync triggers.
+  - `trail_geometry`:
+    - points as codec-v1 "parts" (each track segment, then each route);
+    - kept XML of individual points as JSON;
+    - the rest of the GPX document as a JSON skeleton.
+  - `waypoint`, with its kept XML as JSON.
+  - `plugin_data`.
+  - `source_file`, with the bytes in `files/blobs/sha256/xx/<hash>`.
+  - `trail_bbox`: an R*Tree, raw SQL, written on import.
+- **GPX handling (`:core`):**
+  - Names, descriptions, elevation and time are parsed. Every other element is kept verbatim with the namespaces it uses.
+  - GPX 1.0 is read and 1.1 is written.
+  - Unedited imports export byte-identical from the stored original. Edited ones are written fresh, keeping that XML.
+- **Duplicates:** a file whose SHA-256 is already in the library is not imported twice ("Already in your library").
+- **Ascent and descent:** climbs and drops of at least 5 m from the last turning point, within segments only.
+- **"Share safely":**
+  - Every point within a random 300–500 m circle around each track's start and end is removed, wherever along the track it lies, and segments are split there.
+  - Way points inside those circles are removed too.
+  - Times, extensions, author, links and device are stripped.
+  - When nothing is left, it says so instead of sharing an empty file.
+- **Tombstones:** a deleted trail keeps a tombstone row (UUID, revision, `deleted_at`). Its geometry, way points and bounding box go, and the original file goes too once no trail uses it.

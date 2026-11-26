@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What Android may back up or move to a new phone. The library (database, files) moves with the
-     user; caches, downloaded map tiles and logs do not. Credentials will be excluded explicitly once
+<!-- What Android may back up or move to a new phone. The library (databases/library.db and
+     files/blobs/, the imported originals) moves with the user; caches, downloaded map tiles and
+     logs do not. Credentials will be excluded explicitly once
      connectors exist (M3). A missing section would mean "everything", so both are spelled out. -->
 <data-extraction-rules>
     <cloud-backup>

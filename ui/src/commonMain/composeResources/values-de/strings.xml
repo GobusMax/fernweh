@@ -1,0 +1,62 @@
+<resources>
+    <string name="nav_map">Karte</string>
+    <string name="nav_library">Touren</string>
+
+    <string name="library_title">Deine Touren</string>
+    <string name="search_hint">Touren durchsuchen</string>
+    <string name="clear_search">Suche leeren</string>
+    <string name="sort">Sortieren</string>
+    <string name="sort_newest">Neueste zuerst</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_longest">Längste zuerst</string>
+    <string name="sort_ascent">Meiste Höhenmeter zuerst</string>
+    <string name="more_options">Weitere Optionen</string>
+    <string name="trail_options">Optionen für %1$s</string>
+    <string name="import_gpx">GPX importieren</string>
+    <string name="export_all">Alle exportieren (ZIP)</string>
+    <string name="delete_all">Alle löschen…</string>
+
+    <string name="empty_title">Noch keine Touren</string>
+    <string name="empty_text">Importiere GPX-Dateien von deinem Telefon oder teile sie aus einer anderen App mit Fernweh.</string>
+    <string name="no_results">Nichts passt zu „%1$s“.</string>
+    <string name="unnamed">Unbenannte Tour</string>
+
+    <string name="distance_km">%1$s&#160;km</string>
+    <string name="ascent_m">↑&#160;%1$s&#160;m</string>
+    <string name="duration_hm">%1$d&#160;h %2$d&#160;min</string>
+    <string name="duration_m">%1$d&#160;min</string>
+    <string name="row_spoken_distance">%1$s Kilometer</string>
+    <string name="row_spoken_ascent">%1$s Höhenmeter</string>
+
+    <string name="share_gpx">GPX teilen</string>
+    <string name="share_safely">Sicher teilen</string>
+    <string name="share_safely_hint">Verbirgt Start und Ziel, entfernt Zeiten und Gerätedaten</string>
+    <string name="rename">Umbenennen</string>
+    <string name="delete">Löschen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="name_label">Name</string>
+    <string name="delete_title">„%1$s“ löschen?</string>
+    <string name="delete_text">Die Tour und ihre Originaldatei werden von diesem Telefon entfernt.</string>
+    <string name="delete_all_title">Alle Touren löschen?</string>
+    <string name="delete_all_confirm">Alle löschen</string>
+
+    <string name="already_there">Schon in deinen Touren: %1$s</string>
+    <string name="not_imported">Nicht importiert: %1$s (%2$s)</string>
+    <string name="problem_not_gpx">keine GPX-Datei</string>
+    <string name="problem_bad_coordinates">ungültige Koordinaten</string>
+    <string name="problem_no_points">keine Strecke und keine Punkte</string>
+    <string name="problem_too_large">größer als 50 MB</string>
+    <string name="problem_unreadable">konnte nicht gelesen werden</string>
+    <string name="nothing_left">Nichts zu teilen: Die ganze Tour liegt in den verborgenen Bereichen um Start und Ziel.</string>
+    <string name="exported_all">Touren exportiert</string>
+
+    <plurals name="imported">
+        <item quantity="one">%1$d Tour importiert</item>
+        <item quantity="other">%1$d Touren importiert</item>
+    </plurals>
+    <plurals name="delete_all_text">
+        <item quantity="one">Die Tour, ihre Originaldatei und Plugin-Daten werden von diesem Telefon entfernt. Exportiere sie vorher, wenn du eine Kopie behalten willst.</item>
+        <item quantity="other">Alle %1$d Touren, ihre Originaldateien und Plugin-Daten werden von diesem Telefon entfernt. Exportiere sie vorher, wenn du eine Kopie behalten willst.</item>
+    </plurals>
+</resources>

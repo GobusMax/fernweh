@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<gpx version="1.1" creator="OsmAnd~ 5.4.11" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>Two-day tour</name>
+    <desc>Hut to hut</desc>
+  </metadata>
+  <wpt lat="46.60001" lon="7.91002">
+    <ele>1640</ele>
+    <name>Hut</name>
+    <desc>Overnight &lt;booked&gt;</desc>
+    <type>Accommodation</type>
+    <extensions>
+      <osmand:icon>tourism_alpine_hut</osmand:icon>
+      <osmand:color>#b4d00d0d</osmand:color>
+    </extensions>
+  </wpt>
+  <wpt lat="46.5901" lon="7.9001"><name>Start</name><sym>Flag, Blue</sym></wpt>
+  <rte>
+    <name>Planned</name>
+    <rtept lat="46.59" lon="7.90"/>
+    <rtept lat="46.61" lon="7.93"><name>Pass</name></rtept>
+  </rte>
+  <trk>
+    <name>Day 1</name>
+    <extensions><osmand:color>#ff0000</osmand:color></extensions>
+    <trkseg>
+      <trkpt lat="46.5901" lon="7.9001"><ele>800</ele></trkpt>
+      <trkpt lat="46.5951" lon="7.9051"><ele>1000</ele></trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="46.5961" lon="7.9061"><ele>1100</ele></trkpt>
+      <trkpt lat="46.6000" lon="7.9100"><ele>1640</ele></trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>Day 2</name>
+    <trkseg>
+      <trkpt lat="46.6000" lon="7.9100"><ele>1640</ele></trkpt>
+      <trkpt lat="46.6200" lon="7.9400"><ele>1200</ele></trkpt>
+    </trkseg>
+  </trk>
+  <extensions>
+    <osmand:show_arrows>true</osmand:show_arrows>
+  </extensions>
+</gpx>
