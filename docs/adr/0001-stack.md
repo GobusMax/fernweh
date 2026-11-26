@@ -10,7 +10,7 @@ containing whatever is still moving.
 ## Decision
 | Concern | Choice |
 |---|---|
-| Toolchain | Gradle 9.8, Kotlin 2.4.21, AGP 9.5.1, JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`), compileSdk 37, targetSdk 36, minSdk 26 |
+| Toolchain | Gradle 9.8, Kotlin 2.4.21, AGP 9.5.1, JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`), compileSdk 37, targetSdk 36, minSdk 26. JVM tests run on JDK 27, because maplibre-compose's desktop build needs Java 25+ ([0006](0006-map-plumbing.md)). |
 | Targets | Android and JVM for every library module. The JVM target runs common tests fast and keeps a desktop app possible. iOS comes in M5. |
 | Module shape | AGP 9's: `:androidApp` (application) plus KMP libraries on `com.android.kotlin.multiplatform.library`. Convention plugins live in `build-logic/`. |
 | UI | Compose Multiplatform 1.12.2 with Material 3, plus Compose resources (en, de) |
@@ -19,7 +19,7 @@ containing whatever is still moving.
 | DI | Hand-written constructor graph. Nothing DI-specific in `:plugin-api`. |
 | Database | Room 3 on bundled SQLite (see [0005](0005-database.md)) |
 | Network | Ktor client, in the host only |
-| Map | maplibre-compose 0.20.x, only behind `:maps`' own facade |
+| Map | maplibre-compose 0.20.x, only behind `:maps`' own facade, with the OpenGL ES runtime ([0006](0006-map-plumbing.md)) |
 | Quality | Android lint, detekt 1.23.8, Kotlin ABI validation for `:plugin-api`, and the plugin boundary check |
 
 **Version policy:**

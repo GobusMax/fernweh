@@ -1,0 +1,79 @@
+package net.fernweh.net
+
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class GatewayTest {
+    private val seen = mutableListOf<String>()
+    private val agents = mutableListOf<String?>()
+
+    private fun gateway(handler: suspend (String) -> Pair<HttpStatusCode, Map<String, String>> = { HttpStatusCode.OK to emptyMap() }) =
+        Gateway(
+            userAgent = "Fernweh-Android/test",
+            rules = listOf(HostRule("tiles.example.org", "map tiles"), HostRule("slow.example.org", "test", maxParallel = 2)),
+            engine = MockEngine { request ->
+                synchronized(seen) {
+                    seen += request.url.toString()
+                    agents += request.headers[HttpHeaders.UserAgent]
+                }
+                val (status, headers) = handler(request.url.host)
+                respond("ok", status, headersOf(*headers.map { it.key to listOf(it.value) }.toTypedArray()))
+            },
+        )
+
+    @Test
+    fun sendsTheAppUserAgentToDeclaredHosts() = runTest {
+        val result = gateway().get("https://tiles.example.org/1/2/3.pbf")
+        assertIs<FetchResult.Ok>(result)
+        assertEquals(listOf<String?>("Fernweh-Android/test"), agents.toList())
+    }
+
+    @Test
+    fun refusesUndeclaredHostsPlainHttpAndOfflineWithoutSending() = runTest {
+        val g = gateway()
+        assertEquals(FetchResult.Refused(Refusal.UNDECLARED_HOST), g.get("https://tracker.example.com/x"))
+        assertEquals(FetchResult.Refused(Refusal.NOT_HTTPS), g.get("http://tiles.example.org/x"))
+        g.offline.value = true
+        assertEquals(FetchResult.Refused(Refusal.OFFLINE), g.get("https://tiles.example.org/x"))
+        assertTrue(seen.isEmpty())
+        assertEquals(3, g.stats.value.refused)
+    }
+
+    @Test
+    fun followsRedirectsOnlyToDeclaredHosts() = runTest {
+        val g = gateway { host ->
+            if (host == "tiles.example.org") {
+                HttpStatusCode.Found to mapOf(HttpHeaders.Location to "https://elsewhere.example.com/t")
+            } else {
+                HttpStatusCode.OK to emptyMap()
+            }
+        }
+        assertEquals(FetchResult.Refused(Refusal.UNDECLARED_HOST), g.get("https://tiles.example.org/t"))
+        assertEquals(listOf("https://tiles.example.org/t"), seen)
+    }
+
+    @Test
+    fun limitsParallelRequestsPerHost() = runTest {
+        val g = gateway { delay(50); HttpStatusCode.OK to emptyMap() }
+        (1..8).map { async { g.get("https://slow.example.org/$it") } }.awaitAll()
+        assertEquals(2, g.stats.value.maxInFlight)
+        assertEquals(8, g.stats.value.requests)
+    }
+
+    @Test
+    fun mapsStatusesToResults() = runTest {
+        val g = gateway { HttpStatusCode.NotFound to emptyMap() }
+        assertEquals(FetchResult.NotFound, g.get("https://tiles.example.org/missing"))
+    }
+}

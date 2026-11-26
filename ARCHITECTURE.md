@@ -7,18 +7,15 @@ connectors declare what they need and return data.**
 
 ## Modules
 
+Who depends on whom (arrows point to dependencies):
+
 ```
-                         :androidApp
-                              │
-                             :ui ───────────────┐
-              ┌───────────┬───┴──────┬──────────┤
-            :maps     :plugin-host  :data    :designsystem
-              │           │          │           │
-              └──── :core ┴──────────┘           │
-                          │                       │
-                     :plugin-api ◄──── :plugins:* ┘
-                                          │
-                                 engines (e.g. net.ridgelight:core)
+:androidApp   → :ui
+:ui           → :maps, :plugin-host, :data, :designsystem, :core
+:maps         → :net, :core
+:plugin-host  → :net, :plugin-api, :core
+:data         → :core
+:plugins:*    → :plugin-api, :designsystem, their own engines (e.g. net.ridgelight:core)
 ```
 
 | Module | Owns |
@@ -26,8 +23,9 @@ connectors declare what they need and return data.**
 | `:androidApp` | Activity, recording foreground service, file intents, signing, backup rules |
 | `:ui` | Screens, navigation (Navigation 3), view models |
 | `:designsystem` | Theme, fixed data-colour tokens, shared components (sheet, info popups, profile chart) |
-| `:maps` | Map facade over maplibre-compose, request interceptor, tile store, offline areas, styles, attribution, overlay slots |
-| `:plugin-host` | Plugin registry, network gateway (connectors), consent, DEM service, plugin storage, fault containment |
+| `:maps` | Map facade over maplibre-compose, the resource provider that routes all of MapLibre's requests, tile store, offline areas, styles, attribution, overlay slots |
+| `:plugin-host` | Plugin registry, connectors on top of the gateway, consent, DEM service, plugin storage, fault containment |
+| `:net` | The gateway: the only code that opens connections (HTTPS, declared hosts, offline switch, User-Agent, per-host limits, network log) |
 | `:data` | Room database, repositories, blob store, search, export and delete |
 | `:core` | Domain model, GPX read and write, statistics, time estimates |
 | `:plugin-api` | The plugin contract: DTOs, `suspend` and `Flow`, opt-in markers. ABI-checked. |
@@ -43,7 +41,7 @@ connectors declare what they need and return data.**
 - **Volatile libraries stay contained:** maplibre-compose types never leave `:maps`.
 - **Strings:** user-visible text is in Compose resources, English and German, with plurals where needed.
 - **Accessibility:** data never relies on colour alone, and every drag has a non-drag alternative. The target is WCAG 2.2 AA.
-- **Network:** all of it goes through `:plugin-host`'s gateway. MapLibre's requests go through `:maps`' interceptor, which asks the same gateway.
+- **Network:** all of it goes through `:net`'s `Gateway`. MapLibre's requests reach it through `:maps`' `MapResources` provider, and plugins reach it through `:plugin-host`'s connectors. Only `:net` depends on Ktor.
 
 ## Where things are decided
 - `docs/adr/`: architecture decisions.

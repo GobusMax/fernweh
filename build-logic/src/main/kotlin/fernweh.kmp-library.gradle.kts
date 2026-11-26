@@ -21,3 +21,11 @@ kotlin {
         }
     }
 }
+
+// Code compiles for Java 21 (Android-friendly bytecode); JVM tests run on a newer JDK because
+// maplibre-compose's desktop artifact is built for Java 25+ (class file 69). 27 is the JDK
+// installed here (docs/adr/0001-stack.md).
+val testJdk = providers.gradleProperty("fernweh.testJdk").getOrElse("27").toInt()
+tasks.withType<Test>().configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(testJdk) }
+}

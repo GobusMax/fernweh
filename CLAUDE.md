@@ -3,7 +3,7 @@
 ## Build and test
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
-./gradlew check                                     # tests (JVM), lint, detekt, ABI and plugin-boundary checks
+./gradlew check                                     # tests (JVM, run on JDK 27), lint, detekt, ABI and plugin-boundary checks
 ./gradlew :androidApp:assembleDebug                 # debug APK
 ./gradlew :<module>:connectedAndroidDeviceTest      # instrumented tests (emulator must be running)
 ./gradlew :plugin-api:updateKotlinAbi               # only for deliberate plugin API changes
@@ -13,6 +13,7 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
 
 ## Conventions
 - **Decisions and plans:** read `ARCHITECTURE.md` and `docs/adr/` before structural changes. A new structural decision gets a new ADR. The current milestone plan is in `docs/plans/`.
+- **Network:** only `:net` opens connections (through `Gateway`). New hosts are declared as `HostRule`s, or as connectors for plugins.
 - **Versions:** pinned in `gradle/libs.versions.toml`, each at least two weeks old when added. Gradle plugins are applied only through `build-logic` conventions. Keep the list of experimental APIs in ADR 0001 current.
 - **Platform-free shared code:** no `java.*` or `android.*` in commonMain, and maplibre-compose types stay inside `:maps`.
 - **Plugins:**

@@ -29,6 +29,7 @@ includeBuild(providers.gradleProperty("ridgelight.dir").getOrElse("../ridge_ligh
 include(
     ":androidApp",
     ":core",
+    ":net",
     ":data",
     ":maps",
     ":plugin-api",

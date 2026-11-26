@@ -17,8 +17,15 @@ style:
   MaxLineLength:
     maxLineLength: 140
   MagicNumber:
+    # Small integers (SQL bind indices), degrees and byte units are self-explanatory here.
+    ignoreNumbers: ['-1', '0', '1', '2', '3', '4', '5', '6', '180', '360', '1024']
+    # Composables carry colours, sizes and weights inline, as Compose code does.
+    ignoreAnnotated: ['Composable']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     excludes: ['**/commonTest/**', '**/jvmTest/**', '**/androidDeviceTest/**', '**/*.kts']
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
