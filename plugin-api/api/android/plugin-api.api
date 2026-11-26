@@ -1,0 +1,7 @@
+public abstract interface annotation class net/fernweh/plugin/api/InternalPluginApi : java/lang/annotation/Annotation {
+}
+
+public final class net/fernweh/plugin/api/PluginApiKt {
+	public static final field PLUGIN_API_LEVEL I
+}
+

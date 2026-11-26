@@ -1,0 +1,11 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+.DS_Store
+/out/
+# Release signing material lives outside the repo (~/.android/fernweh-release.*); never commit keys.
+*.jks
+*.keystore
