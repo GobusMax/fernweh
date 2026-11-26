@@ -76,4 +76,19 @@ class GatewayTest {
         val g = gateway { HttpStatusCode.NotFound to emptyMap() }
         assertEquals(FetchResult.NotFound, g.get("https://tiles.example.org/missing"))
     }
+
+    @Test
+    fun reportsFailuresWithClassNamesAndCauses() = runTest {
+        val failures = mutableListOf<String>()
+        val g = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule("tiles.example.org", "map tiles")),
+            MockEngine { throw object : java.io.IOException("socket closed", IllegalStateException("inner")) {} },
+            onFailure = { failures += it },
+        )
+        assertEquals(FetchResult.Failed(null, "connection failed"), g.get("https://tiles.example.org/x"))
+        val line = failures.single()
+        assertTrue("GatewayTest" in line && "socket closed" in line && "IllegalStateException: inner" in line, line)
+        assertTrue(g.log.value.single().outcome.startsWith("failed: "), g.log.value.single().outcome)
+    }
 }

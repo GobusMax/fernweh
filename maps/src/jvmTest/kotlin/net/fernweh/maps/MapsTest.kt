@@ -111,4 +111,13 @@ class MapsTest {
         val second = AreaDownloader(gateway, store).download(area, layers, emptyList()) {}
         assertEquals(0, second.total)
     }
+
+    @Test
+    fun aLayerWithoutTemplateCountsAsFailedInsteadOfCrashing() = runTest {
+        val area = Bounds(7.90, 46.58, 7.92, 46.60)
+        val layers = listOf(AreaLayer(TileSets.openFreeMap, 10..12, template = null))
+        val result = AreaDownloader(gateway, store).download(area, layers, emptyList()) {}
+        assertEquals(TileMath.count(area, 10..12), result.failed)
+        assertEquals(result.total, result.done)
+    }
 }

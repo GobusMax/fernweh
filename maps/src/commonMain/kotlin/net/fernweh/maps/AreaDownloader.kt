@@ -60,12 +60,14 @@ class AreaDownloader(private val gateway: Gateway, private val store: TileStore)
                 (gateway.get(url) as? FetchResult.Ok)?.let { store.putResource(url, it.bytes, it.etag) }
             }
         }
-        val jobs = layers.flatMap { layer ->
-            val template = requireNotNull(layer.template) { "No URL template for ${layer.set.id}" }
-            store.missing(TileMath.tiles(layer.set.id, bounds, layer.zooms).toList()).map { it to template }
+        // A layer whose URL template could not be resolved (its TileJSON unreachable) counts as failed.
+        val (resolvable, unresolvable) = layers.partition { it.template != null }
+        val unreachable = unresolvable.sumOf { store.missing(TileMath.tiles(it.set.id, bounds, it.zooms).toList()).size }
+        val jobs = resolvable.flatMap { layer ->
+            store.missing(TileMath.tiles(layer.set.id, bounds, layer.zooms).toList()).map { it to layer.template!! }
         }
         val lock = Mutex()
-        var progress = DownloadProgress(0, jobs.size, 0, 0)
+        var progress = DownloadProgress(unreachable, jobs.size + unreachable, 0, unreachable)
         onProgress(progress)
         val queue = Channel<Pair<TileKey, String>>(Channel.UNLIMITED)
         jobs.forEach { queue.trySend(it) }

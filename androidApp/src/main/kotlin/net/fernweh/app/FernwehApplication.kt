@@ -1,6 +1,7 @@
 package net.fernweh.app
 
 import android.app.Application
+import android.util.Log
 import net.fernweh.ui.AppGraph
 
 class FernwehApplication : Application() {
@@ -10,7 +11,7 @@ class FernwehApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "dev"
-        graph = AppGraph(filesDir.path, version)
+        graph = AppGraph(filesDir.path, version) { Log.w("FernwehNet", it) }
         graph.start()
     }
 }

@@ -56,6 +56,8 @@ class Gateway(
     rules: List<HostRule>,
     engine: HttpClientEngine = platformEngine(),
     val offline: MutableStateFlow<Boolean> = MutableStateFlow(false),
+    /** Receives one line per failed request, for the platform log. */
+    private val onFailure: (String) -> Unit = {},
 ) {
     private val rules = rules.associateBy { it.host.lowercase() }
     private val permits = this.rules.mapValues { Semaphore(it.value.maxParallel) }
@@ -145,7 +147,9 @@ class Gateway(
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            record(url, rule.purpose, "failed: ${e::class.simpleName}", 0)
+            val reason = describe(e)
+            record(url, rule.purpose, "failed: $reason", 0)
+            onFailure("GET ${url.host}${url.encodedPath} failed: $reason")
             return null
         } finally {
             _stats.update { it.copy(inFlight = it.inFlight - 1) }
@@ -167,6 +171,12 @@ class Gateway(
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
     }
 }
+
+/** The exception and its causes, class names included (some network exceptions are anonymous classes). */
+internal fun describe(e: Throwable): String =
+    generateSequence(e) { it.cause.takeIf { cause -> cause !== it } }.take(MAX_CAUSES).joinToString(" ← ") { it.toString() }
+
+private const val MAX_CAUSES = 4
 
 /** The HTTP engine for this platform (OkHttp on Android and the JVM). */
 internal expect fun platformEngine(): HttpClientEngine

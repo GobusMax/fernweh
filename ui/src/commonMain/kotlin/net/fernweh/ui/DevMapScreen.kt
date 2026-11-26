@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import net.fernweh.maps.Bounds
 import net.fernweh.maps.FernwehMap
 import net.fernweh.maps.MapServices
 import net.fernweh.maps.rememberFernwehMapState
@@ -58,19 +59,8 @@ fun DevMapScreen(maps: MapServices) {
                     Switch(offline, onCheckedChange = { maps.gateway.offline.value = it })
                     Button(onClick = {
                         scope.launch {
-                            val bounds = state?.visibleBounds() ?: return@launch
-                            val layers = maps.baseMap.layers()
-                            val estimate = maps.downloader.estimate(bounds, layers)
-                            if (!estimate.withinLimits) {
-                                status = "Too large for one download: ${estimate.openFreeMapTiles} base-map tiles. Zoom in."
-                                return@launch
-                            }
-                            status = "Downloading ${estimate.tiles} tiles, about ${estimate.approxBytes / MB} MB"
-                            val done = maps.downloader.download(bounds, layers, maps.baseMap.offlineResources()) { p ->
-                                status = "${p.done}/${p.total} tiles, ${p.bytes / 1024} KB"
-                            }
-                            val stored = maps.store.summary().entries.joinToString { (k, v) -> "$k ${v.first} (${v.second / 1024} KB)" }
-                            status = "Done: ${done.done - done.failed}/${done.total}, failed ${done.failed}. Stored: $stored"
+                            status = runCatching { download(maps, state?.visibleBounds()) { status = it } }
+                                .getOrElse { "Download failed: $it" }
                         }
                     }) { Text("Download visible area") }
                 }
@@ -79,10 +69,24 @@ fun DevMapScreen(maps: MapServices) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 log.lastOrNull()?.let {
-                    Text("Last: ${it.host}${it.path.take(60)} → ${it.outcome}", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text("Last: ${it.host}${it.path.take(60)} → ${it.outcome}", style = MaterialTheme.typography.bodySmall, maxLines = 4)
                 }
                 if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
+}
+
+/** Downloads the visible area; returns the final status line. */
+private suspend fun download(maps: MapServices, bounds: Bounds?, onStatus: (String) -> Unit): String {
+    if (bounds == null) return "The map is not ready yet."
+    val layers = maps.baseMap.layers()
+    val estimate = maps.downloader.estimate(bounds, layers)
+    if (!estimate.withinLimits) return "Too large for one download: ${estimate.openFreeMapTiles} base-map tiles. Zoom in."
+    onStatus("Downloading ${estimate.tiles} tiles, about ${estimate.approxBytes / MB} MB")
+    val done = maps.downloader.download(bounds, layers, maps.baseMap.offlineResources()) { p ->
+        onStatus("${p.done}/${p.total} tiles, ${p.bytes / 1024} KB")
+    }
+    val stored = maps.store.summary().entries.joinToString { (k, v) -> "$k ${v.first} (${v.second / 1024} KB)" }
+    return "Done: ${done.done - done.failed}/${done.total}, failed ${done.failed}. Stored: $stored"
 }
