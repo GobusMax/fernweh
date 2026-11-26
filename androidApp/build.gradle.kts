@@ -24,6 +24,17 @@ android {
         }
     }
 
+    // One APK per CPU type: MapLibre's native libraries make a universal APK about 56 MB.
+    // (Per-ABI version codes come with release preparation, M1 step 8.)
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     // F-Droid asks for this: no dependency metadata blob in the APK.
     dependenciesInfo {
         includeInApk = false
