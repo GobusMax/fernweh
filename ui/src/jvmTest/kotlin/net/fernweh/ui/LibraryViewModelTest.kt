@@ -91,7 +91,7 @@ class LibraryViewModelTest {
     }
     private val offline = OfflineAreas(store, terrainOnly, AreaDownloader(gateway, store), scope)
 
-    private fun viewModel() = LibraryViewModel(library, inbox, files, offline, gateway, emptyList())
+    private fun viewModel() = LibraryViewModel(library, inbox, files, TrailActions(library, offline, files, gateway, emptyList()), offline)
 
     @BeforeTest
     fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -130,7 +130,7 @@ class LibraryViewModelTest {
 
         val nothingLeft = async { real { vm.messages.first() } }
         vm.onAction(LibraryAction.Share(trails.single { it.name == "Tiny loop" }.id, safely = true))
-        assertEquals(LibraryMessage.NothingLeftToShare, nothingLeft.await())
+        assertEquals(LibraryMessage.Trail(TrailMessage.NothingLeftToShare), nothingLeft.await())
 
         vm.onAction(LibraryAction.Share(trails.single { it.name == "Long walk" }.id, safely = true))
         real { while (files.shared.isEmpty()) yield() }
@@ -155,7 +155,7 @@ class LibraryViewModelTest {
         gateway.offline.value = true
         val refused = async { real { vm.messages.first() } }
         vm.onAction(LibraryAction.MakeOffline(id, "Long walk"))
-        assertEquals(LibraryMessage.WorkOfflineOn, refused.await())
+        assertEquals(LibraryMessage.Trail(TrailMessage.WorkOfflineOn), refused.await())
         gateway.offline.value = false
 
         vm.onAction(LibraryAction.MakeOffline(id, "Long walk"))
@@ -166,7 +166,7 @@ class LibraryViewModelTest {
 
         val started = async { real { vm.messages.first() } }
         vm.onAction(LibraryAction.ConfirmOffline)
-        assertEquals(LibraryMessage.OfflineStarted("Long walk"), started.await())
+        assertEquals(LibraryMessage.Trail(TrailMessage.OfflineStarted("Long walk")), started.await())
         real { vm.state.first { it.offline[id] == AreaStatus.Complete && it.offlineOffer == null } }
         assertEquals(AreaKind.TRAIL, store.areas().single().first.kind)
 

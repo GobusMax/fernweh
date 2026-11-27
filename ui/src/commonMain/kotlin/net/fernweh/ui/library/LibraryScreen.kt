@@ -55,7 +55,10 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.LabeledFab
 import net.fernweh.ui.RenameDialog
 import net.fernweh.ui.sizeText
-import net.fernweh.ui.sizeTextNow
+import net.fernweh.ui.OfflineOffer
+import net.fernweh.ui.TrailMessage
+import net.fernweh.ui.actionLabel
+import net.fernweh.ui.text
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -73,13 +76,9 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, modifi
     var confirmDeleteAll by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
-            val action = when (message) {
-                is LibraryMessage.OfflineStarted -> getString(Res.string.offline_maps)
-                LibraryMessage.WorkOfflineOn -> getString(Res.string.turn_off)
-                else -> null
-            }
-            if (snackbar.showSnackbar(message.text(), actionLabel = action) == SnackbarResult.ActionPerformed) {
-                if (message == LibraryMessage.WorkOfflineOn) viewModel.workOnline() else onOfflineMaps()
+            val trail = (message as? LibraryMessage.Trail)?.message
+            if (snackbar.showSnackbar(message.text(), actionLabel = trail?.actionLabel()) == SnackbarResult.ActionPerformed) {
+                if (trail == TrailMessage.WorkOfflineOn) viewModel.workOnline() else onOfflineMaps()
             }
         }
     }
@@ -399,10 +398,7 @@ private fun SortOrder.label(): StringResource = when (this) {
 
 private suspend fun LibraryMessage.text(): String = when (this) {
     LibraryMessage.ExportedAll -> getString(Res.string.exported_all)
-    LibraryMessage.NothingLeftToShare -> getString(Res.string.nothing_left)
-    is LibraryMessage.OfflineStarted -> getString(Res.string.offline_started, name)
-    is LibraryMessage.TooLargeForOffline -> getString(Res.string.trail_too_large, sizeTextNow(approxBytes))
-    LibraryMessage.WorkOfflineOn -> getString(Res.string.work_offline_on)
+    is LibraryMessage.Trail -> message.text()
     is LibraryMessage.Imported -> buildList {
         if (summary.imported > 0) add(getPluralString(Res.plurals.imported, summary.imported, summary.imported))
         summary.alreadyThere.forEach { add(getString(Res.string.already_there, it)) }

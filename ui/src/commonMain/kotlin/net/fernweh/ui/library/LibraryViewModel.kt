@@ -15,19 +15,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import net.fernweh.data.ExportResult
 import net.fernweh.data.Library
 import net.fernweh.data.SortOrder
 import net.fernweh.data.TrailSummary
-import net.fernweh.maps.AreaKind
-import net.fernweh.maps.AreaPlan
 import net.fernweh.maps.AreaStatus
-import net.fernweh.maps.CorridorLayer
 import net.fernweh.maps.OfflineAreas
-import net.fernweh.net.Gateway
 import net.fernweh.ui.ImportInbox
 import net.fernweh.ui.ImportSummary
+import net.fernweh.ui.OfflineOfferResult
+import net.fernweh.ui.OfflineOffer
+import net.fernweh.ui.PendingOffline
 import net.fernweh.ui.PlatformFiles
+import net.fernweh.ui.TrailActions
+import net.fernweh.ui.TrailMessage
 
 /**
  * [trails] is null while the first result is loading, so the screen never shows "no trails" too
@@ -40,12 +40,6 @@ data class LibraryUiState(
     val offline: Map<String, AreaStatus> = emptyMap(),
     val offlineOffer: OfflineOffer? = null,
 )
-
-/**
- * "Make available offline" for [name], about [approxBytes] to download ([alreadyStored]: nothing
- * to download), waiting for the user's yes.
- */
-data class OfflineOffer(val trailId: String, val name: String, val approxBytes: Long, val alreadyStored: Boolean = false)
 
 sealed interface LibraryAction {
     data class Search(val query: String) : LibraryAction
@@ -65,11 +59,10 @@ sealed interface LibraryAction {
 /** Something to tell the user once (a snackbar). */
 sealed interface LibraryMessage {
     data class Imported(val summary: ImportSummary) : LibraryMessage
-    data object NothingLeftToShare : LibraryMessage
     data object ExportedAll : LibraryMessage
-    data class OfflineStarted(val name: String) : LibraryMessage
-    data class TooLargeForOffline(val approxBytes: Long) : LibraryMessage
-    data object WorkOfflineOn : LibraryMessage
+
+    /** From an action on one trail (share, offline map). */
+    data class Trail(val message: TrailMessage) : LibraryMessage
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -77,22 +70,17 @@ class LibraryViewModel(
     private val library: Library,
     private val inbox: ImportInbox,
     private val files: PlatformFiles,
+    private val actions: TrailActions,
     private val offline: OfflineAreas,
-    private val gateway: Gateway,
-    private val pluginLayers: List<CorridorLayer>,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
     private val sort = MutableStateFlow(SortOrder.NEWEST)
-    private val offer = MutableStateFlow<Pair<OfflineOffer, AreaPlan>?>(null)
-
-    private val trailAreas = offline.summary.map { summary ->
-        summary?.areas.orEmpty().mapNotNull { area -> area.record.trailId?.let { it to area.status } }.toMap()
-    }
+    private val offer = MutableStateFlow<PendingOffline?>(null)
 
     val state: StateFlow<LibraryUiState> = combine(query, sort) { q, s -> q to s }
         .flatMapLatest { (q, s) -> library.trails(q, s).map { LibraryUiState(q, s, it) } }
-        .combine(trailAreas) { ui, areas -> ui.copy(offline = areas) }
-        .combine(offer) { ui, o -> ui.copy(offlineOffer = o?.first) }
+        .combine(actions.offlineStatus) { ui, areas -> ui.copy(offline = areas) }
+        .combine(offer) { ui, o -> ui.copy(offlineOffer = o?.offer) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     private val _messages = Channel<LibraryMessage>(Channel.BUFFERED)
@@ -113,21 +101,9 @@ class LibraryViewModel(
             is LibraryAction.Search -> query.value = action.query
             is LibraryAction.Sort -> sort.value = action.order
             LibraryAction.Import -> viewModelScope.launch { inbox.import(files.pickGpx().map { it.name to it.bytes }) }
-            is LibraryAction.Share -> viewModelScope.launch {
-                when (val result = library.export(action.id, action.safely)) {
-                    is ExportResult.Gpx -> files.share(result.fileName, GPX_MIME, result.bytes)
-                    ExportResult.NothingLeft -> _messages.send(LibraryMessage.NothingLeftToShare)
-                    ExportResult.NotFound -> Unit
-                }
-            }
-            is LibraryAction.Rename -> viewModelScope.launch {
-                library.rename(action.id, action.name)
-                offline.renameTrail(action.id, action.name)
-            }
-            is LibraryAction.Delete -> viewModelScope.launch {
-                library.delete(action.id)
-                offline.deleteTrail(action.id)
-            }
+            is LibraryAction.Share -> viewModelScope.launch { actions.share(action.id, action.safely)?.let { tell(it) } }
+            is LibraryAction.Rename -> viewModelScope.launch { actions.rename(action.id, action.name) }
+            is LibraryAction.Delete -> viewModelScope.launch { actions.delete(action.id) }
             LibraryAction.ExportAll -> viewModelScope.launch {
                 if (files.save(EXPORT_NAME, ZIP_MIME, library.exportAll())) _messages.send(LibraryMessage.ExportedAll)
             }
@@ -142,35 +118,30 @@ class LibraryViewModel(
 
     private fun onOfflineAction(action: LibraryAction) {
         when (action) {
-            is LibraryAction.MakeOffline -> viewModelScope.launch { offerOffline(action.id, action.name) }
+            is LibraryAction.MakeOffline -> viewModelScope.launch {
+                when (val result = actions.offerOffline(action.id, action.name)) {
+                    is OfflineOfferResult.Offer -> offer.value = result.pending
+                    is OfflineOfferResult.TooLarge -> tell(TrailMessage.TooLargeForOffline(result.approxBytes))
+                    OfflineOfferResult.WorkOffline -> tell(TrailMessage.WorkOfflineOn)
+                    OfflineOfferResult.NoGeometry -> Unit
+                }
+            }
             LibraryAction.ConfirmOffline -> viewModelScope.launch {
-                val (o, plan) = offer.value ?: return@launch
+                val pending = offer.value ?: return@launch
                 offer.value = null
-                offline.start(plan, o.name, AreaKind.TRAIL, o.trailId)
-                _messages.send(LibraryMessage.OfflineStarted(o.name))
+                tell(actions.startOffline(pending))
             }
             LibraryAction.DismissOffline -> offer.value = null
-            is LibraryAction.RemoveOffline -> viewModelScope.launch { offline.deleteTrail(action.id) }
+            is LibraryAction.RemoveOffline -> viewModelScope.launch { actions.removeOffline(action.id) }
             else -> Unit
         }
     }
 
-    /** Works out the trail's corridor and asks the user, or says why it cannot be downloaded. */
-    private suspend fun offerOffline(id: String, name: String) {
-        if (gateway.offline.value) return _messages.send(LibraryMessage.WorkOfflineOn)
-        val lines = library.document(id)?.lines()?.filter { it.isNotEmpty() }.orEmpty()
-        if (lines.isEmpty()) return
-        val plan = offline.planTrail(lines, pluginLayers)
-        if (!plan.toFetch.withinLimits) return _messages.send(LibraryMessage.TooLargeForOffline(plan.toFetch.approxBytes))
-        offer.value = OfflineOffer(id, name, plan.toFetch.approxBytes, alreadyStored = plan.toFetch.tiles == 0) to plan
-    }
+    private suspend fun tell(message: TrailMessage) = _messages.send(LibraryMessage.Trail(message))
 
-    fun workOnline() {
-        gateway.offline.value = false
-    }
+    fun workOnline() = actions.workOnline()
 
     companion object {
-        const val GPX_MIME = "application/gpx+xml"
         const val ZIP_MIME = "application/zip"
         const val EXPORT_NAME = "fernweh-library.zip"
         private const val STOP_TIMEOUT_MS = 5_000L

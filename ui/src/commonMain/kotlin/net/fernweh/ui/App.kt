@@ -60,6 +60,9 @@ fun App(graph: AppGraph, files: PlatformFiles) {
         // Files shared to the app open the library, where the import result is shown.
         LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library) } }
         val fullScreen = backStack.lastOrNull() == Route.SelectArea
+        val trailActions = remember(graph, files) {
+            TrailActions(graph.library, graph.maps.offline, files, graph.gateway, graph.pluginCorridorLayers)
+        }
         val snackbar = remember { SnackbarHostState() }
         // Shown wherever the user is when a download ends, not only on the map.
         LaunchedEffect(graph.maps.offline) {
@@ -103,14 +106,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                     entry<Route.Library> {
                         LibraryScreen(
                             viewModel {
-                                LibraryViewModel(
-                                    graph.library,
-                                    graph.inbox,
-                                    files,
-                                    graph.maps.offline,
-                                    graph.gateway,
-                                    graph.pluginCorridorLayers,
-                                )
+                                LibraryViewModel(graph.library, graph.inbox, files, trailActions, graph.maps.offline)
                             },
                             onOfflineMaps = { backStack.add(Route.OfflineMaps) },
                         )
