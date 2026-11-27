@@ -189,4 +189,13 @@
     <string name="problem_no_network">No connection, or network access is off for Fernweh. Downloaded maps and your trails still work.</string>
     <string name="problem_unreachable">The map server can’t be reached: a firewall may be blocking Fernweh, or the server is down. Downloaded maps and your trails still work.</string>
     <string name="map_empty_text">Import GPX files to see your trails on the map.</string>
+
+    <string name="hiking_pace">Hiking pace</string>
+    <string name="pace_option">%1$s (×%2$s)</string>
+    <string name="pace_fast_suits">very fit, light pack, few stops</string>
+    <string name="pace_brisk_suits">fit hikers, a little quicker than the signs</string>
+    <string name="pace_signs_suits">the times on yellow hiking signs</string>
+    <string name="pace_relaxed_suits">photo stops, or less fit</string>
+    <string name="pace_leisurely_suits">with children or a heavy pack</string>
+    <string name="pace_rule">Walking times follow the rule behind hiking-sign times (DIN 33466): 4&#160;km/h on the flat, 300&#160;m up or 500&#160;m down an hour; the longer part counts in full, the shorter half. Breaks are not included.</string>
 </resources>

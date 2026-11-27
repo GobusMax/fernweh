@@ -189,4 +189,13 @@
     <string name="problem_no_network">Keine Verbindung, oder der Netzwerkzugriff ist für Fernweh aus. Heruntergeladene Karten und deine Touren funktionieren weiter.</string>
     <string name="problem_unreachable">Der Kartenserver ist nicht erreichbar: Eine Firewall blockiert Fernweh vielleicht, oder der Server ist gestört. Heruntergeladene Karten und deine Touren funktionieren weiter.</string>
     <string name="map_empty_text">Importiere GPX-Dateien, um deine Touren auf der Karte zu sehen.</string>
+
+    <string name="hiking_pace">Gehtempo</string>
+    <string name="pace_option">%1$s (×%2$s)</string>
+    <string name="pace_fast_suits">sehr fit, leichtes Gepäck, wenige Stopps</string>
+    <string name="pace_brisk_suits">fit, etwas schneller als die Wegweiser</string>
+    <string name="pace_signs_suits">die Zeiten auf den gelben Wegweisern</string>
+    <string name="pace_relaxed_suits">Fotostopps, oder weniger fit</string>
+    <string name="pace_leisurely_suits">mit Kindern oder schwerem Rucksack</string>
+    <string name="pace_rule">Die Gehzeiten folgen der Regel hinter den Wegweiserzeiten (DIN 33466): 4&#160;km/h in der Ebene, 300&#160;m hinauf oder 500&#160;m hinunter pro Stunde; der längere Anteil zählt ganz, der kürzere halb. Pausen sind nicht enthalten.</string>
 </resources>

@@ -18,15 +18,25 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import net.fernweh.core.pace.PacePreset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import net.fernweh.ui.AppGraph
 import net.fernweh.ui.AppIcons
+import net.fernweh.ui.Formats
+import net.fernweh.ui.map.label
 import net.fernweh.ui.sizeText
 import net.fernweh.ui.resources.Res
+import net.fernweh.ui.resources.hiking_pace
 import net.fernweh.ui.resources.offline_maps
+import net.fernweh.ui.resources.pace_option
 import net.fernweh.ui.resources.offline_maps_none
 import net.fernweh.ui.resources.offline_maps_summary
 import net.fernweh.ui.resources.settings_title
@@ -41,6 +51,9 @@ import org.jetbrains.compose.resources.stringResource
 fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifier = Modifier) {
     val workOffline by graph.gateway.offline.collectAsState()
     val summary by graph.maps.offline.summary.collectAsState()
+    val pace by graph.settings.pace.collectAsState(PacePreset.SIGNPOSTS)
+    var choosingPace by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.settings_title), Modifier.semantics { heading() }) }) },
@@ -51,6 +64,14 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
                 supportingContent = { Text(stringResource(Res.string.work_offline_hint)) },
                 trailingContent = { Switch(checked = workOffline, onCheckedChange = null) },
                 modifier = Modifier.toggleable(workOffline, role = Role.Switch) { graph.gateway.offline.value = it },
+            )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.hiking_pace)) },
+                supportingContent = {
+                    Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
+                },
+                modifier = Modifier.clickable { choosingPace = true },
             )
             HorizontalDivider()
             ListItem(
@@ -74,5 +95,15 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
                 modifier = Modifier.clickable(onClick = onOfflineMaps),
             )
         }
+    }
+    if (choosingPace) {
+        PaceDialog(
+            current = pace,
+            onChoose = {
+                choosingPace = false
+                scope.launch { graph.settings.setPace(it) }
+            },
+            onDismiss = { choosingPace = false },
+        )
     }
 }
