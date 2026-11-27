@@ -1,6 +1,23 @@
 package net.fernweh.maps
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import org.maplibre.compose.interaction.BearingTargets
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.overlay.MapOverlay
+import org.maplibre.compose.overlay.MapOverlayScope
+import org.maplibre.compose.overlay.include
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -43,7 +60,13 @@ import org.maplibre.spatialk.geojson.Position
  */
 @Composable
 @UiComposable
-fun rememberFernwehMapState(baseMap: BaseMap, start: MapView, outlines: List<Bounds> = emptyList()): MapState? {
+fun rememberFernwehMapState(
+    baseMap: BaseMap,
+    start: MapView,
+    outlines: List<Bounds> = emptyList(),
+    overlay: TrailOverlay? = null,
+    trailStyle: TrailStyle? = null,
+): MapState? {
     val style by produceState<String?>(null, baseMap) { value = baseMap.styleJson() }
     // The map's content is set once; reading this state inside it redraws the outlines when they change.
     val currentOutlines = rememberUpdatedState(outlines)
@@ -54,6 +77,7 @@ fun rememberFernwehMapState(baseMap: BaseMap, start: MapView, outlines: List<Bou
         content = {
             TerrainShading()
             Outlines(currentOutlines.value)
+            if (overlay != null && trailStyle != null) TrailLayers(overlay, trailStyle)
         },
     )
 }
@@ -99,12 +123,76 @@ private fun Outlines(outlines: List<Bounds>) {
 }
 
 private val OUTLINE = Color(0xFF2F5D8C)
+private const val CARDINALS = 4
+private const val SNAP_DEGREES = 10.0
+private const val HEADING_SPREAD = 0.3f
+private const val HEADING_ALPHA = 0.45f
 private val CASING_WIDTH = 5.dp
 private val LINE_WIDTH = 2.5.dp
 
+/**
+ * The map view. [insets] is the part of the map covered by other UI (status bar, sheet): the
+ * camera fits into what is left, and MapLibre's controls (compass, scale, attribution) stay clear
+ * of it. Tilt is off; rotation snaps to the four cardinal directions; [onPanStart] is called when
+ * the user starts panning (it ends follow mode). The profile cursor and the user's position from
+ * [overlay] are drawn as small markers above the map, hidden from screen readers: the trail page
+ * says the same in words.
+ */
 @Composable
-fun FernwehMap(state: MapState, modifier: Modifier = Modifier) {
-    MaplibreMap(modifier = modifier, state = state)
+fun FernwehMap(
+    state: MapState,
+    modifier: Modifier = Modifier,
+    insets: PaddingValues = PaddingValues(0.dp),
+    overlay: TrailOverlay? = null,
+    trailStyle: TrailStyle? = null,
+    onPanStart: () -> Unit = {},
+) {
+    val onPan = rememberUpdatedState(onPanStart)
+    val interactions = remember {
+        MapInteractions {
+            camera {
+                pitch { enabled = false }
+                rotate { snapping { targets = BearingTargets.evenlySpaced(count = CARDINALS); tolerance = SNAP_DEGREES } }
+                pan { onStart { onPan.value() } }
+            }
+        }
+    }
+    MaplibreMap(
+        modifier = modifier,
+        state = state,
+        viewportInsets = insets,
+        interactions = interactions,
+        overlay = {
+            include(MapOverlay.Default)
+            if (overlay != null && trailStyle != null) Markers(overlay, trailStyle)
+        },
+    )
+}
+
+@Composable
+private fun MapOverlayScope.Markers(overlay: TrailOverlay, style: TrailStyle) {
+    overlay.cursor?.let { at ->
+        Box(
+            Modifier.placedAt(Position(at.lon, at.lat)).size(16.dp).clearAndSetSemantics {}
+                .background(Color.White, CircleShape).padding(3.dp).background(style.cursor, CircleShape),
+        )
+    }
+    overlay.you?.let { fix ->
+        Box(Modifier.placedAt(Position(fix.lon, fix.lat)).size(40.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            fix.bearing?.let { bearing ->
+                Canvas(Modifier.size(40.dp).rotate(bearing.toFloat())) {
+                    val path = Path().apply {
+                        moveTo(size.width / 2, 0f)
+                        lineTo(size.width * HEADING_SPREAD, size.height / 2)
+                        lineTo(size.width * (1 - HEADING_SPREAD), size.height / 2)
+                        close()
+                    }
+                    drawPath(path, style.you.copy(alpha = HEADING_ALPHA))
+                }
+            }
+            Box(Modifier.size(18.dp).background(Color.White, CircleShape).padding(3.dp).background(style.you, CircleShape))
+        }
+    }
 }
 
 /** Where the map looks now. */
@@ -151,8 +239,17 @@ suspend fun MapState.placeName(frame: DpRect): String? {
 /** Changes the zoom by [delta], keeping the centre (the non-drag way to zoom). */
 suspend fun MapState.zoomBy(delta: Double) = animateCamera(CameraUpdate(zoom = cameraPosition.zoom + delta))
 
-/** Shows [bounds] whole. */
+/** Shows [bounds] whole, in the part of the map not covered by the insets given to [FernwehMap]. */
 suspend fun MapState.show(bounds: Bounds) = fitCameraToBounds(BoundingBox(bounds.west, bounds.south, bounds.east, bounds.north))
+
+/** The map's rotation in degrees clockwise from north. */
+val MapState.bearing: Double get() = cameraPosition.bearing
+
+suspend fun MapState.northUp() = animateCamera(CameraUpdate(bearing = 0.0))
+
+/** Centres the map on a position (follow mode), turning it to [bearing] when given. */
+suspend fun MapState.moveTo(lat: Double, lon: Double, bearing: Double?) =
+    animateCamera(CameraUpdate(center = Position(lon, lat), bearing = bearing))
 
 private const val MAX_LAT = 85.0
 private const val MAX_LON = 180.0
