@@ -23,7 +23,7 @@ studied use per-record last-writer-wins, not CRDTs.
   - Unknown GPX extensions are kept verbatim and written back on export.
 - **Search:** FTS5 on names and descriptions, with accents ignored.
 - **Plugin data:** a `plugin_data` table (plugin, optional trail, key, value, `syncable`).
-- **Offline map areas:** `offline_area` plus a tile store per source, reference-counted by area, so overlapping areas are stored once.
+- **Offline map areas:** areas in the tile store, reference-counted by membership, so overlapping areas are stored once (ADR 0007).
 - **Conflicts and sync:**
   - No CRDT library.
   - Conflicts with remote copies are resolved per record: keep mine, take theirs, or keep both.

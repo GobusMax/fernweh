@@ -47,6 +47,8 @@ object TileSets {
     val all = listOf(openFreeMap, naturalEarth, mapterhorn)
 
     fun keyOf(url: String): TileKey? = all.firstNotNullOfOrNull { it.keyOf(url) }
+
+    fun byId(id: String): TileSet? = all.firstOrNull { it.id == id }
 }
 
 fun String.fillTemplate(key: TileKey): String =

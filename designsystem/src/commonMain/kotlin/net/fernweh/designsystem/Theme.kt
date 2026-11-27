@@ -8,8 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // Warm paper in light, warm charcoal in dark (carried over from Ridge Light). Text colours reach
-// at least 4.5:1 on the surfaces. Data colours (map and profile classes) are fixed tokens and do
-// not follow the system's dynamic colour.
+// at least 4.5:1 on their surfaces (snackbars' inverse colours 5.4:1 and more), outlines at least
+// 3:1. The roles the app's components draw with are all set, so none of Material's purples shows. Data colours
+// (map and profile classes) are fixed tokens and do not follow the system's dynamic colour.
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF2F5D8C),
     onPrimary = Color(0xFFFFFFFF),
@@ -30,6 +31,11 @@ private val LightScheme = lightColorScheme(
     surfaceContainer = Color(0xFFF3EEE6),
     surfaceContainerHigh = Color(0xFFEEE9E0),
     surfaceContainerHighest = Color(0xFFE8E2D8),
+    outline = Color(0xFF7F7667),
+    outlineVariant = Color(0xFFD3C9B8),
+    inverseSurface = Color(0xFF34302A),
+    inverseOnSurface = Color(0xFFF7F0E6),
+    inversePrimary = Color(0xFF9CC2EA),
 )
 
 private val DarkScheme = darkColorScheme(
@@ -52,6 +58,11 @@ private val DarkScheme = darkColorScheme(
     surfaceContainer = Color(0xFF2A2621),
     surfaceContainerHigh = Color(0xFF332F29),
     surfaceContainerHighest = Color(0xFF3D3831),
+    outline = Color(0xFF9A9080),
+    outlineVariant = Color(0xFF4E4639),
+    inverseSurface = Color(0xFFEAE3D9),
+    inverseOnSurface = Color(0xFF34302A),
+    inversePrimary = Color(0xFF2F5D8C),
 )
 
 @Composable

@@ -18,6 +18,7 @@ kotlin {
         jvmMain { kotlin.srcDir("src/jvmShared/kotlin") }
         jvmTest.dependencies {
             implementation(libs.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 }

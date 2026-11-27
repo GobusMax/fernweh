@@ -1,5 +1,7 @@
 package net.fernweh.core.gpx
 
+import net.fernweh.core.geo.LatLon
+
 /**
  * XML kept as written: one or more elements, and the namespace declarations (prefix to URI) their
  * prefixes need. Everything in a GPX file that the app does not model lives here, so it can be
@@ -66,6 +68,15 @@ data class GpxDocument(
     /** The best name the file gives itself. */
     val title: String? get() = (listOfNotNull(metadata?.name) + tracks.mapNotNull { it.name } + routes.mapNotNull { it.name })
         .firstOrNull { it.isNotBlank() }?.trim()
+
+    /**
+     * The document's geometry as separate lines: each track segment and route, and each waypoint
+     * as a line of one point. Segments are not joined, so a gap between them stays a gap.
+     */
+    fun lines(): List<List<LatLon>> =
+        tracks.flatMap { t -> t.segments.map { s -> s.points.map { LatLon(it.lat, it.lon) } } } +
+            routes.map { r -> r.points.map { LatLon(it.lat, it.lon) } } +
+            waypoints.map { listOf(LatLon(it.point.lat, it.point.lon)) }
 }
 
 /** Why a file could not be read as GPX. */

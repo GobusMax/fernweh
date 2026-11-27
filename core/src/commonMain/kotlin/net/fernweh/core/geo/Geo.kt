@@ -21,3 +21,6 @@ object Geo {
         return 2 * EARTH_RADIUS_M * asin(sqrt(a.coerceIn(0.0, 1.0)))
     }
 }
+
+/** A position in degrees (WGS 84). */
+data class LatLon(val lat: Double, val lon: Double)

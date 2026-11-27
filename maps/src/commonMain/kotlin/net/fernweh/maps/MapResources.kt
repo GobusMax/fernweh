@@ -26,15 +26,23 @@ class MapResources(private val gateway: Gateway, private val store: TileStore) :
     override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad =
         resolve(request.url, request.kind, request.priorEtag, hasPriorData = request.priorData != null)
 
-    /** [load] in testable form (the engine's request type cannot be built outside the library). */
+    /**
+     * [load] in testable form (the engine's request type cannot be built outside the library).
+     * MapLibre may pass the ETag of a cached copy without the copy itself; asking the server
+     * "not modified?" then leaves nothing to answer with, so the ETag is only used with its data.
+     */
     internal suspend fun resolve(url: String, kind: MapResourceKind, priorEtag: String?, hasPriorData: Boolean): MapResourceLoad {
         val key = TileSets.keyOf(url)
-        return if (key != null) tile(url, key, priorEtag, hasPriorData) else resource(url, kind, priorEtag, hasPriorData)
+        val etag = priorEtag.takeIf { hasPriorData }
+        return if (key != null) tile(url, key, etag, hasPriorData) else resource(url, kind, etag, hasPriorData)
     }
 
-    /** Stored tiles are final; others are fetched and not stored (MapLibre's ambient cache keeps them). */
+    /**
+     * Stored tiles are final (stored empty: the provider has none there); others are fetched and
+     * not stored (MapLibre's ambient cache keeps them).
+     */
     private suspend fun tile(url: String, key: TileKey, priorEtag: String?, hasPriorData: Boolean): MapResourceLoad {
-        store.tile(key)?.let { return MapResourceLoad.Bytes(it) }
+        store.tile(key)?.let { return if (it.isEmpty()) MapResourceLoad.NoContent() else MapResourceLoad.Bytes(it) }
         return when (val result = gateway.get(url, ifNoneMatch = priorEtag)) {
             is FetchResult.Ok -> MapResourceLoad.Bytes(result.bytes, etag = result.etag)
             FetchResult.NotModified -> if (hasPriorData) MapResourceLoad.NotModified() else notModifiedWithoutBody()

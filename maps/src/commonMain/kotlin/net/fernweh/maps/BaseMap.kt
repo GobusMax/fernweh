@@ -12,22 +12,27 @@ import net.fernweh.net.Gateway
  * The base map: a bundled copy of OpenFreeMap's Liberty style (MIT, after OSM Liberty, BSD), its
  * tile sources, and what an offline area needs from them.
  */
-class BaseMap(private val gateway: Gateway, private val store: TileStore) {
+class BaseMap(private val gateway: Gateway, private val store: TileStore) : OfflineSource {
 
     suspend fun styleJson(): String = Res.readBytes(STYLE).decodeToString()
 
-    /** The vector tile URL template, from the TileJSON the style points at (stored for offline use). */
+    /**
+     * The vector tile URL template, from the TileJSON the style points at. Asked fresh when online
+     * (the version path in it changes weekly, and an old one may be gone); the stored copy otherwise.
+     */
     suspend fun vectorTemplate(): String? {
         val url = Json.parseToJsonElement(styleJson()).jsonObject["sources"]!!.jsonObject["openmaptiles"]!!
             .jsonObject["url"]!!.jsonPrimitive.content
-        val bytes = store.resource(url)?.bytes ?: (gateway.get(url) as? FetchResult.Ok)?.also {
-            store.putResource(url, it.bytes, it.etag)
-        }?.bytes ?: return null
+        val stored = store.resource(url)
+        val bytes = when (val result = gateway.get(url, ifNoneMatch = stored?.etag)) {
+            is FetchResult.Ok -> result.bytes.also { store.putResource(url, it, result.etag) }
+            else -> stored?.bytes
+        } ?: return null
         return Json.parseToJsonElement(bytes.decodeToString()).jsonObject["tiles"]!!.jsonArray[0].jsonPrimitive.content
     }
 
     /** Glyph ranges for Latin script in the style's fonts, and its sprites. */
-    fun offlineResources(): List<String> {
+    override fun offlineResources(): List<String> {
         val fonts = listOf("Noto%20Sans%20Regular", "Noto%20Sans%20Bold", "Noto%20Sans%20Italic")
         val ranges = listOf("0-255", "256-511", "8192-8447")
         val glyphs = fonts.flatMap { f -> ranges.map { r -> "https://tiles.openfreemap.org/fonts/$f/$r.pbf" } }
@@ -35,14 +40,41 @@ class BaseMap(private val gateway: Gateway, private val store: TileStore) {
         return glyphs + sprites
     }
 
-    suspend fun layers(): List<AreaLayer> = listOf(
-        AreaLayer(TileSets.openFreeMap, 0..TileSets.openFreeMap.maxZoom, vectorTemplate()),
-        AreaLayer(TileSets.naturalEarth, 0..TileSets.naturalEarth.maxZoom, TileSets.NATURAL_EARTH_TEMPLATE),
-        AreaLayer(TileSets.mapterhorn, 0..TileSets.mapterhorn.maxZoom, TileSets.MAPTERHORN_TEMPLATE),
+    /** The tile URL template of each set an area keeps; null when it cannot be resolved now. */
+    override suspend fun templates(): Map<String, String?> = mapOf(
+        TileSets.openFreeMap.id to vectorTemplate(),
+        TileSets.naturalEarth.id to TileSets.NATURAL_EARTH_TEMPLATE,
+        TileSets.mapterhorn.id to TileSets.MAPTERHORN_TEMPLATE,
     )
+
+    /** Everything the map shows, at every zoom it uses. */
+    override val layers: List<AreaLayer> = listOf(
+        AreaLayer(TileSets.openFreeMap, 0..TileSets.openFreeMap.maxZoom),
+        AreaLayer(TileSets.naturalEarth, 0..TileSets.naturalEarth.maxZoom),
+        AreaLayer(TileSets.mapterhorn, 0..TileSets.mapterhorn.maxZoom),
+    )
+
+    /** The base map and its terrain within [radiusMeters] of a trail. */
+    override fun corridorLayers(radiusMeters: Double): List<CorridorLayer> =
+        layers.map { CorridorLayer(it.set, it.zooms, radiusMeters) }
 
     private companion object {
         const val STYLE = "files/styles/liberty.json"
         const val SPRITE = "https://tiles.openfreemap.org/sprites/ofm_f384/ofm"
     }
+}
+
+/** What offline areas keep of a map: its tile sets, their URL templates, and the resources it draws with. */
+interface OfflineSource {
+    /** Everything the map shows, at every zoom it uses. */
+    val layers: List<AreaLayer>
+
+    /** The same within [radiusMeters] of a trail. */
+    fun corridorLayers(radiusMeters: Double): List<CorridorLayer>
+
+    /** The tile URL template of each set; null when it cannot be resolved now. */
+    suspend fun templates(): Map<String, String?>
+
+    /** Styles, glyphs and sprites to keep with any area. */
+    fun offlineResources(): List<String>
 }

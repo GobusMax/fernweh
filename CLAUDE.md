@@ -22,6 +22,8 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
 - **Text:** user-visible strings are in Compose resources, en and de. German uses informal "du".
   - Values with units use non-breaking spaces (`&#160;`), so they wrap as a unit ("↑&#160;740&#160;m").
 - **Text fields:** a field keeps its own text (local state) and reports changes. Never feed a field from asynchronous state, such as a view model's search result: the cursor jumps while typing.
+- **One-time messages** (snackbars) from view models go through a buffered `Channel`, never a `SharedFlow` without replay: a message sent while no screen collects would be lost.
+- **Buttons with text and icon:** use `LabeledFab`, not `ExtendedFloatingActionButton` directly (Material3 1.12 alpha leaves its label out of the accessibility tree).
 - **Platform code for the JVM targets** (java.io, java.time, java.util.zip) goes in `src/jvmShared/kotlin`, compiled into both `androidMain` and `jvmMain`. It sits behind `expect fun`s or interfaces; there are no expect/actual classes.
 - **Accessibility:** WCAG 2.2 AA. Meaning is never carried by colour alone, every drag has a non-drag alternative, touch targets are at least 48 dp, and custom canvases get semantics.
 - **Privacy:**

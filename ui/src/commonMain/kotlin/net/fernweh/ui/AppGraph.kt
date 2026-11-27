@@ -1,13 +1,20 @@
 package net.fernweh.ui
 
 import androidx.room3.RoomDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.time.Clock
 import net.fernweh.core.id.HybridClock
 import net.fernweh.data.FernwehDatabase
 import net.fernweh.data.Library
 import net.fernweh.data.buildLibraryDatabase
 import net.fernweh.data.platformBlobFiles
+import net.fernweh.maps.Bounds
+import net.fernweh.maps.CorridorLayer
 import net.fernweh.maps.MapServices
+import net.fernweh.maps.MapView
 import net.fernweh.maps.TileSets
 import net.fernweh.net.Gateway
 import net.fernweh.net.HostRule
@@ -17,11 +24,16 @@ import net.fernweh.net.HostRule
  * private files directory; [database] is the platform's builder for the library database.
  */
 class AppGraph(
-    dataDir: String,
+    private val dataDir: String,
     appVersion: String,
     database: RoomDatabase.Builder<FernwehDatabase>,
     log: (String) -> Unit = {},
 ) {
+    private val now = { Clock.System.now().toEpochMilliseconds() }
+
+    /** Work that outlives screens: offline area downloads. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     /** Every host the app may contact, and why. Plugins add theirs through connectors (step 6). */
     val gateway = Gateway(
         userAgent = "Fernweh-Android/$appVersion",
@@ -32,13 +44,23 @@ class AppGraph(
         onFailure = log,
     )
 
-    val maps = MapServices(gateway, "$dataDir/tiles/tiles.db")
-
-    private val now = { Clock.System.now().toEpochMilliseconds() }
+    val maps = MapServices(gateway, "$dataDir/tiles/tiles.db", scope, now, log)
 
     val library = Library(database.buildLibraryDatabase(), platformBlobFiles("$dataDir/blobs"), HybridClock(now), now)
 
     val inbox = ImportInbox(library)
+
+    /** Where the map looks; screens with a map start here and leave it where the user left it. */
+    val mapView = MutableStateFlow(MapView(lat = 46.593, lon = 7.908, zoom = 12.5))
+
+    /** An area the map should show whole when it opens next ("Show on map"); consumed by the map. */
+    val showOnMap = MutableStateFlow<Bounds?>(null)
+
+    /** Terrain plugins' declared needs around a trail; the plugin host supplies them from step 6. */
+    val pluginCorridorLayers: List<CorridorLayer> = emptyList()
+
+    /** Free space where offline maps are stored. */
+    fun freeBytes(): Long = usableBytes(dataDir)
 
     /** Call once at app start, before any map is shown. */
     fun start() {

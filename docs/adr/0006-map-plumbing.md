@@ -49,4 +49,4 @@ Status: accepted (2026-11-26, after the step-1 spike)
 - **`rememberFernwehMapState` is marked `@UiComposable`.** The compiler otherwise infers the MapLibre scope from its content lambda and warns at every caller.
 - **JVM tests run on JDK 27** (Gradle property `fernweh.testJdk`); code still compiles for Java 21.
 - **The offline switch is in memory for now.** It becomes a persisted setting in step 7.
-- **Next:** offline areas with reference counts and the "Make trail offline" corridor come in step 3, on this store.
+- **Next:** offline areas with reference counts and trail corridors are built on this store; see ADR 0007.

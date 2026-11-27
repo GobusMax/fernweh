@@ -21,6 +21,23 @@ import net.fernweh.data.platformBlobFiles
 import net.fernweh.ui.library.LibraryAction
 import net.fernweh.ui.library.LibraryMessage
 import net.fernweh.ui.library.LibraryViewModel
+import net.fernweh.maps.AreaDownloader
+import net.fernweh.maps.AreaKind
+import net.fernweh.maps.AreaLayer
+import net.fernweh.maps.AreaStatus
+import net.fernweh.maps.CorridorLayer
+import net.fernweh.maps.OfflineAreas
+import net.fernweh.maps.OfflineSource
+import net.fernweh.maps.TileSets
+import net.fernweh.maps.TileStore
+import net.fernweh.net.Gateway
+import net.fernweh.net.HostRule
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -57,12 +74,31 @@ class LibraryViewModelTest {
     private val library = Library(db, platformBlobFiles(Files.createTempDirectory("blobs").toString()), HybridClock { 1L }, { 1L })
     private val inbox = ImportInbox(library)
     private val files = FakeFiles()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val gateway = Gateway(
+        "Fernweh-Android/test",
+        listOf(HostRule(TileSets.MAPTERHORN_HOST, "terrain")),
+        MockEngine { respond(ByteArray(10), HttpStatusCode.OK) },
+    )
+    private val store = TileStore(Files.createTempDirectory("tiles").resolve("tiles.db").toString(), now = { 1L })
+
+    /** Terrain only, so the test needs neither the bundled style nor OpenFreeMap. */
+    private val terrainOnly = object : OfflineSource {
+        override val layers = listOf(AreaLayer(TileSets.mapterhorn, 8..12))
+        override fun corridorLayers(radiusMeters: Double) = layers.map { CorridorLayer(it.set, it.zooms, radiusMeters) }
+        override suspend fun templates() = mapOf(TileSets.mapterhorn.id to TileSets.MAPTERHORN_TEMPLATE)
+        override fun offlineResources() = emptyList<String>()
+    }
+    private val offline = OfflineAreas(store, terrainOnly, AreaDownloader(gateway, store), scope)
+
+    private fun viewModel() = LibraryViewModel(library, inbox, files, offline, gateway, emptyList())
 
     @BeforeTest
     fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun close() {
+        scope.cancel()
         Dispatchers.resetMain()
         db.close()
     }
@@ -72,7 +108,7 @@ class LibraryViewModelTest {
     @Test
     fun importsPickedFilesAndReportsOnce() = runTest {
         files.toPick = listOf(PickedFile("long.gpx", gpx("Long walk", 200, 0.0001)), PickedFile("notes.gpx", "hello".encodeToByteArray()))
-        val vm = LibraryViewModel(library, inbox, files)
+        val vm = viewModel()
         val message = async { real { vm.messages.first() } }
         vm.onAction(LibraryAction.Import)
         assertEquals(listOf("Long walk"), vm.awaitTrails(1).trails!!.map { it.name })
@@ -86,7 +122,7 @@ class LibraryViewModelTest {
     fun searchesSharesAndExports() = runTest {
         library.import(gpx("Long walk", 200, 0.0001), "a.gpx")
         library.import(gpx("Tiny loop", 3, 0.00001), "b.gpx")
-        val vm = LibraryViewModel(library, inbox, files)
+        val vm = viewModel()
         val trails = vm.awaitTrails(2).trails!!
         vm.onAction(LibraryAction.Search("tiny"))
         assertEquals(listOf("Tiny loop"), real { vm.state.first { it.query == "tiny" && it.trails?.size == 1 } }.trails!!.map { it.name })
@@ -107,5 +143,35 @@ class LibraryViewModelTest {
         vm.onAction(LibraryAction.Search(""))
         vm.onAction(LibraryAction.DeleteAll)
         vm.awaitTrails(0)
+    }
+
+    @Test
+    fun makesATrailAvailableOfflineAfterAskingAndRemovesItsMapWithTheTrail() = runTest {
+        library.import(gpx("Long walk", 200, 0.0001), "a.gpx")
+        val vm = viewModel()
+        val id = vm.awaitTrails(1).trails!!.single().id
+
+        gateway.offline.value = true
+        val refused = async { real { vm.messages.first() } }
+        vm.onAction(LibraryAction.MakeOffline(id, "Long walk"))
+        assertEquals(LibraryMessage.WorkOfflineOn, refused.await())
+        gateway.offline.value = false
+
+        vm.onAction(LibraryAction.MakeOffline(id, "Long walk"))
+        val offer = real { vm.state.first { it.offlineOffer != null } }.offlineOffer!!
+        assertEquals(id, offer.trailId)
+        assertTrue(offer.approxBytes > 0)
+        assertTrue(store.areas().isEmpty(), "nothing is downloaded before the user agrees")
+
+        val started = async { real { vm.messages.first() } }
+        vm.onAction(LibraryAction.ConfirmOffline)
+        assertEquals(LibraryMessage.OfflineStarted("Long walk"), started.await())
+        real { vm.state.first { it.offline[id] == AreaStatus.Complete && it.offlineOffer == null } }
+        assertEquals(AreaKind.TRAIL, store.areas().single().first.kind)
+
+        vm.onAction(LibraryAction.Delete(id))
+        real { vm.state.first { it.trails?.isEmpty() == true && it.offline.isEmpty() } }
+        assertTrue(store.areas().isEmpty())
+        assertEquals(0, store.summary().values.sumOf { it.first }, "its tiles are gone too")
     }
 }

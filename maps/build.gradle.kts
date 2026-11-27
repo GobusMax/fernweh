@@ -6,6 +6,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":net"))
+            api(project(":core"))
             api(libs.maplibre.compose)
             implementation(libs.androidx.sqlite.bundled)
             implementation(libs.serialization.json)

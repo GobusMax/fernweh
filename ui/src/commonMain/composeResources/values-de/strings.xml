@@ -59,4 +59,68 @@
         <item quantity="one">Die Tour, ihre Originaldatei und Plugin-Daten werden von diesem Telefon entfernt. Exportiere sie vorher, wenn du eine Kopie behalten willst.</item>
         <item quantity="other">Alle %1$d Touren, ihre Originaldateien und Plugin-Daten werden von diesem Telefon entfernt. Exportiere sie vorher, wenn du eine Kopie behalten willst.</item>
     </plurals>
+
+    <string name="nav_settings">Einstellungen</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="work_offline">Offline arbeiten</string>
+    <string name="work_offline_hint">Fernweh sendet gar keine Anfragen. Deine Touren und heruntergeladenen Karten funktionieren weiter.</string>
+    <string name="work_offline_on">„Offline arbeiten“ ist an. Schalte es aus, um herunterzuladen.</string>
+    <string name="turn_off">Ausschalten</string>
+    <string name="back">Zurück</string>
+    <string name="close">Schließen</string>
+
+    <string name="offline_maps">Offline-Karten</string>
+    <string name="offline_maps_none">Noch keine Gebiete heruntergeladen</string>
+    <string name="size_mb">%1$s&#160;MB</string>
+    <string name="size_gb">%1$s&#160;GB</string>
+    <string name="storage_used">Offline-Karten belegen %1$s</string>
+    <string name="storage_free">%1$s frei</string>
+    <string name="download_area">Gebiet laden</string>
+    <string name="offline_empty_title">Noch keine Offline-Karten</string>
+    <string name="offline_empty_text">Lade ein Gebiet herunter, um die Karte ohne Verbindung zu nutzen, oder mach eine Tour in deinen Touren offline verfügbar.</string>
+    <string name="area_unnamed">Kartengebiet</string>
+    <string name="area_kind_trail">Tour</string>
+    <string name="area_waiting">Wartet</string>
+    <string name="area_downloading">Wird geladen: %1$s</string>
+    <string name="area_incomplete">Unvollständig (%1$s)</string>
+    <string name="area_options">Optionen für %1$s</string>
+    <string name="show_on_map">Auf der Karte zeigen</string>
+    <string name="stop">Anhalten</string>
+    <string name="resume">Fortsetzen</string>
+    <string name="delete_area_text">Gibt etwa %1$s frei. Kartendaten, die andere Gebiete auch nutzen, bleiben.</string>
+    <string name="area_ready">„%1$s“ ist offline verfügbar.</string>
+    <string name="area_not_finished">„%1$s“ wurde nicht vollständig geladen. Du kannst es unter Offline-Karten fortsetzen.</string>
+    <string name="download_status">%1$s wird geladen · %2$s</string>
+
+    <string name="select_area_title">Gebiet laden</string>
+    <string name="select_area_hint">Verschiebe und zoome die Karte, bis der Rahmen das gewünschte Gebiet zeigt.</string>
+    <string name="calculating">Größe wird berechnet…</string>
+    <string name="estimate_size">Etwa %1$s&#160;MB</string>
+    <string name="estimate_all_stored_title">Schon auf diesem Telefon</string>
+    <string name="estimate_all_stored">Als Gebiet gespeichert bleibt es erhalten, auch wenn andere Gebiete gelöscht werden.</string>
+    <string name="save_area">Gebiet speichern</string>
+    <string name="estimate_partly_stored">Teile davon sind schon auf diesem Telefon und werden nicht noch einmal geladen.</string>
+    <string name="too_large">Etwa %1$s&#160;MB: zu groß</string>
+    <string name="too_large_hint">OpenFreeMap erlaubt bis zu 50&#160;MB oder 3.000 Kacheln pro Download. Zoome hinein, um ein kleineres Gebiet zu wählen.</string>
+    <string name="download">Laden</string>
+    <string name="zoom_in">Hineinzoomen</string>
+    <string name="zoom_out">Herauszoomen</string>
+
+    <string name="make_offline">Offline verfügbar machen</string>
+    <string name="make_offline_hint">Karte und Gelände im Umkreis von 2&#160;km</string>
+    <string name="remove_offline">Offline-Karte entfernen</string>
+    <string name="make_offline_title">„%1$s“ offline verfügbar machen?</string>
+    <string name="make_offline_text">Lädt Karte und Gelände im Umkreis von 2&#160;km um die Tour: etwa %1$s.</string>
+    <string name="make_offline_text_stored">Behält Karte und Gelände im Umkreis von 2&#160;km um die Tour. Alles davon ist schon auf diesem Telefon, es muss nichts geladen werden.</string>
+    <string name="offline_started">Karte für „%1$s“ wird geladen</string>
+    <string name="trail_too_large">Diese Tour ist zu lang für einen Download: etwa %1$s, und OpenFreeMap erlaubt bis zu 50&#160;MB pro Download.</string>
+    <string name="trail_offline">Offline verfügbar</string>
+    <string name="trail_offline_waiting">Offline-Karte: wartet</string>
+    <string name="trail_offline_downloading">Offline-Karte: %1$s</string>
+    <string name="trail_offline_incomplete">Offline-Karte unvollständig</string>
+
+    <plurals name="offline_maps_summary">
+        <item quantity="one">%1$d Gebiet · %2$s</item>
+        <item quantity="other">%1$d Gebiete · %2$s</item>
+    </plurals>
 </resources>

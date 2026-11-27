@@ -1,15 +1,16 @@
 package net.fernweh.maps
 
+import kotlinx.coroutines.CoroutineScope
 import net.fernweh.net.Gateway
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.resource.ConnectivityMode
 import org.maplibre.compose.resource.MapConnectivity
 
-/** Everything the map needs, created once per app. */
-class MapServices(val gateway: Gateway, tileStorePath: String) {
-    val store = TileStore(tileStorePath)
+/** Everything the map needs, created once per app. Downloads run in [scope], which outlives screens. */
+class MapServices(val gateway: Gateway, tileStorePath: String, scope: CoroutineScope, now: () -> Long, log: (String) -> Unit = {}) {
+    val store = TileStore(tileStorePath, now)
     val baseMap = BaseMap(gateway, store)
-    val downloader = AreaDownloader(gateway, store)
+    val offline = OfflineAreas(store, baseMap, AreaDownloader(gateway, store), scope, log)
 
     /**
      * Routes all of MapLibre's requests through [MapResources]. MapLibre itself stays "online" so

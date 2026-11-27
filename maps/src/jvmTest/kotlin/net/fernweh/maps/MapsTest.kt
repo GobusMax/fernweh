@@ -26,7 +26,7 @@ class MapsTest {
             respond(request.url.encodedPath, HttpStatusCode.OK)
         },
     )
-    private val store = TileStore(Files.createTempDirectory("tiles").resolve("tiles.db").toString())
+    private val store = TileStore(Files.createTempDirectory("tiles").resolve("tiles.db").toString(), now = { 0L })
     private val resources = MapResources(gateway, store)
 
     @Test
@@ -45,10 +45,10 @@ class MapsTest {
         val area = Bounds(7.85, 46.56, 7.98, 46.62)
         assertEquals(1, TileMath.count(area, 0..0))
         assertEquals(TileMath.tiles("t", area, 10..14).count(), TileMath.count(area, 10..14))
-        val estimate = AreaDownloader(gateway, store).estimate(area, listOf(AreaLayer(TileSets.openFreeMap, 0..14)))
+        val estimate = estimate(area, listOf(AreaLayer(TileSets.openFreeMap, 0..14)))
         assertTrue(estimate.withinLimits, "$estimate")
         val alps = Bounds(6.0, 45.5, 11.0, 47.8)
-        assertTrue(!AreaDownloader(gateway, store).estimate(alps, listOf(AreaLayer(TileSets.openFreeMap, 0..14))).withinLimits)
+        assertTrue(!estimate(alps, listOf(AreaLayer(TileSets.openFreeMap, 0..14))).withinLimits)
     }
 
     @Test
@@ -84,9 +84,8 @@ class MapsTest {
         val small = Bounds(7.65, 46.42, 8.17, 46.78)
         val large = Bounds(7.3, 46.2, 8.6, 47.1)
         val layers = listOf(AreaLayer(TileSets.openFreeMap, 0..14))
-        val downloader = AreaDownloader(gateway, store)
-        assertTrue(downloader.estimate(small, layers).withinLimits, "${downloader.estimate(small, layers)}")
-        assertTrue(!downloader.estimate(large, layers).withinLimits, "${downloader.estimate(large, layers)}")
+        assertTrue(estimate(small, layers).withinLimits, "${estimate(small, layers)}")
+        assertTrue(!estimate(large, layers).withinLimits, "${estimate(large, layers)}")
     }
 
     @Test
@@ -98,26 +97,63 @@ class MapsTest {
     }
 
     @Test
-    fun downloadsAnAreaOnceThroughTheGateway() = runTest {
+    fun downloadsTilesOnceThroughTheGateway() = runTest {
         val area = Bounds(7.90, 46.58, 7.92, 46.60)
-        val layers = listOf(AreaLayer(TileSets.mapterhorn, 10..12, TileSets.MAPTERHORN_TEMPLATE))
-        val expected = TileMath.count(area, 10..12)
+        val keys = TileMath.tiles(TileSets.mapterhorn.id, area, 10..12).toList()
         val sprite = "https://tiles.openfreemap.org/sprites/ofm_f384/ofm.json"
-        val first = AreaDownloader(gateway, store).download(area, layers, listOf(sprite)) {}
-        assertEquals(expected, first.done)
+        val templates = mapOf(TileSets.mapterhorn.id to TileSets.MAPTERHORN_TEMPLATE)
+        val first = AreaDownloader(gateway, store).fetch(keys, templates, listOf(sprite)) {}
+        assertEquals(keys.size, first.done)
         assertEquals(0, first.failed)
-        assertEquals(expected, store.summary()["mapterhorn"]?.first)
+        assertEquals(keys.size, store.summary()["mapterhorn"]?.first)
         assertTrue(fetched.all { it.startsWith("https://tiles.mapterhorn.com/") || it.endsWith("ofm.json") })
-        val second = AreaDownloader(gateway, store).download(area, layers, emptyList()) {}
-        assertEquals(0, second.total)
+        assertTrue(store.missing(keys).isEmpty())
     }
 
     @Test
-    fun aLayerWithoutTemplateCountsAsFailedInsteadOfCrashing() = runTest {
-        val area = Bounds(7.90, 46.58, 7.92, 46.60)
-        val layers = listOf(AreaLayer(TileSets.openFreeMap, 10..12, template = null))
-        val result = AreaDownloader(gateway, store).download(area, layers, emptyList()) {}
-        assertEquals(TileMath.count(area, 10..12), result.failed)
+    fun aSetWithoutTemplateCountsAsFailedInsteadOfCrashing() = runTest {
+        val keys = TileMath.tiles(TileSets.openFreeMap.id, Bounds(7.90, 46.58, 7.92, 46.60), 10..12).toList()
+        val result = AreaDownloader(gateway, store).fetch(keys, mapOf(TileSets.openFreeMap.id to null), emptyList()) {}
+        assertEquals(keys.size, result.failed)
         assertEquals(result.total, result.done)
     }
+
+    @Test
+    fun aTileTheProviderLacksIsStoredEmptyAndServedAsNoContent() = runTest {
+        val missingEverywhere = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule(TileSets.MAPTERHORN_HOST, "terrain")),
+            MockEngine { respond("", HttpStatusCode.NotFound) },
+        )
+        val key = TileKey(TileSets.mapterhorn.id, 12, 0, 0)
+        val templates = mapOf(key.set to TileSets.MAPTERHORN_TEMPLATE)
+        val result = AreaDownloader(missingEverywhere, store).fetch(listOf(key), templates, emptyList()) {}
+        assertEquals(0, result.failed)
+        assertContentEquals(ByteArray(0), store.tile(key))
+        val url = "https://tiles.mapterhorn.com/12/0/0.webp"
+        val load = MapResources(missingEverywhere, store).resolve(url, MapResourceKind.Tile, null, false)
+        assertIs<MapResourceLoad.NoContent>(load)
+    }
+
+    @Test
+    fun aCachedEtagWithoutItsDataIsNotSentSoTheAnswerIsNeverEmpty() = runTest {
+        val seen = mutableListOf<String?>()
+        val revalidating = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule(TileSets.OPENFREEMAP_HOST, "base map")),
+            MockEngine { request ->
+                val etag = request.headers["If-None-Match"]
+                seen += etag
+                if (etag != null) respond("", HttpStatusCode.NotModified) else respond("tile", HttpStatusCode.OK)
+            },
+        )
+        val url = "https://tiles.openfreemap.org/planet/v1/12/2137/1447.pbf"
+        val load = MapResources(revalidating, store).resolve(url, MapResourceKind.Tile, priorEtag = "\"abc\"", hasPriorData = false)
+        assertIs<MapResourceLoad.Bytes>(load)
+        assertEquals(listOf<String?>(null), seen)
+        val revalidated = MapResources(revalidating, store).resolve(url, MapResourceKind.Tile, priorEtag = "\"abc\"", hasPriorData = true)
+        assertIs<MapResourceLoad.NotModified>(revalidated)
+    }
+
+    private fun estimate(bounds: Bounds, layers: List<AreaLayer>) = AreaEstimate.of(AreaPlanner.region(bounds, layers))
 }

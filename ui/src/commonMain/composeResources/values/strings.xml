@@ -59,4 +59,68 @@
         <item quantity="one">The trail, its original file and plugin data are removed from this phone. Export it first if you want to keep a copy.</item>
         <item quantity="other">All %1$d trails, their original files and plugin data are removed from this phone. Export them first if you want to keep a copy.</item>
     </plurals>
+
+    <string name="nav_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="work_offline">Work offline</string>
+    <string name="work_offline_hint">Fernweh sends no requests at all. Your trails and downloaded maps keep working.</string>
+    <string name="work_offline_on">Work offline is on. Turn it off to download.</string>
+    <string name="turn_off">Turn off</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+
+    <string name="offline_maps">Offline maps</string>
+    <string name="offline_maps_none">No areas downloaded yet</string>
+    <string name="size_mb">%1$s&#160;MB</string>
+    <string name="size_gb">%1$s&#160;GB</string>
+    <string name="storage_used">Offline maps use %1$s</string>
+    <string name="storage_free">%1$s free</string>
+    <string name="download_area">Download area</string>
+    <string name="offline_empty_title">No offline maps yet</string>
+    <string name="offline_empty_text">Download an area to use the map without a connection, or make a trail available offline in the library.</string>
+    <string name="area_unnamed">Map area</string>
+    <string name="area_kind_trail">Trail</string>
+    <string name="area_waiting">Waiting</string>
+    <string name="area_downloading">Downloading %1$s</string>
+    <string name="area_incomplete">Incomplete (%1$s)</string>
+    <string name="area_options">Options for %1$s</string>
+    <string name="show_on_map">Show on map</string>
+    <string name="stop">Stop</string>
+    <string name="resume">Resume</string>
+    <string name="delete_area_text">Frees about %1$s. Map data that other areas also use stays.</string>
+    <string name="area_ready">“%1$s” is ready to use offline.</string>
+    <string name="area_not_finished">“%1$s” was not downloaded completely. You can resume it in Offline maps.</string>
+    <string name="download_status">Downloading %1$s · %2$s</string>
+
+    <string name="select_area_title">Download area</string>
+    <string name="select_area_hint">Move and zoom the map until the frame shows the area you want.</string>
+    <string name="calculating">Working out the size…</string>
+    <string name="estimate_size">About %1$s&#160;MB</string>
+    <string name="estimate_all_stored_title">Already on this phone</string>
+    <string name="estimate_all_stored">Saving it as an area keeps it, even when other areas are deleted.</string>
+    <string name="save_area">Save area</string>
+    <string name="estimate_partly_stored">Parts of it are already on this phone and are not downloaded again.</string>
+    <string name="too_large">About %1$s&#160;MB: too large</string>
+    <string name="too_large_hint">OpenFreeMap allows up to 50&#160;MB or 3,000 tiles per download. Zoom in to choose a smaller area.</string>
+    <string name="download">Download</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+
+    <string name="make_offline">Make available offline</string>
+    <string name="make_offline_hint">Map and terrain within 2&#160;km</string>
+    <string name="remove_offline">Remove offline map</string>
+    <string name="make_offline_title">Make “%1$s” available offline?</string>
+    <string name="make_offline_text">Downloads the map and terrain within 2&#160;km of the trail: about %1$s.</string>
+    <string name="make_offline_text_stored">Keeps the map and terrain within 2&#160;km of the trail. All of it is already on this phone, so nothing needs to be downloaded.</string>
+    <string name="offline_started">Downloading the map for “%1$s”</string>
+    <string name="trail_too_large">This trail is too long for one download: about %1$s, and OpenFreeMap allows up to 50&#160;MB per download.</string>
+    <string name="trail_offline">Available offline</string>
+    <string name="trail_offline_waiting">Offline map: waiting</string>
+    <string name="trail_offline_downloading">Offline map: %1$s</string>
+    <string name="trail_offline_incomplete">Offline map incomplete</string>
+
+    <plurals name="offline_maps_summary">
+        <item quantity="one">%1$d area · %2$s</item>
+        <item quantity="other">%1$d areas · %2$s</item>
+    </plurals>
 </resources>
