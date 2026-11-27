@@ -147,7 +147,7 @@ class OfflineAreasTest {
         val offline = areas()
         val plan = offline.planRegion(lauterbrunnen)
         val id = offline.start(plan, "Lauterbrunnen")
-        val done = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status == AreaStatus.Complete } }!!
+        val done = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status == AreaStatus.Complete } }!!
         val area = done.areas.single()
         assertEquals(id, area.id)
         assertEquals(plan.tiles.size, area.usage.storedTiles)
@@ -162,13 +162,13 @@ class OfflineAreasTest {
         gateway.offline.value = true
         val plan = offline.planRegion(lauterbrunnen)
         val id = offline.start(plan, null)
-        val stopped = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status is AreaStatus.Incomplete } }!!
+        val stopped = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status is AreaStatus.Incomplete } }!!
         assertEquals(AreaStatus.Incomplete(plan.tiles.size), stopped.areas.single().status)
         assertEquals(0, requests.get(), "nothing sent while offline")
 
         gateway.offline.value = false
         offline.resume(id)
-        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status == AreaStatus.Complete } }
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status == AreaStatus.Complete } }
     }
 
     @Test
@@ -176,13 +176,13 @@ class OfflineAreasTest {
         val gate = CompletableDeferred<Unit>()
         val offline = areas(gateway(gate))
         val id = offline.start(offline.planRegion(lauterbrunnen), "A")
-        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status is AreaStatus.Downloading } }
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status is AreaStatus.Downloading } }
         offline.stop(id)
-        val stopped = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status is AreaStatus.Incomplete } }
+        val stopped = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status is AreaStatus.Incomplete } }
         assertNotNull(stopped)
 
         offline.resume(id)
-        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status is AreaStatus.Downloading } }
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status is AreaStatus.Downloading } }
         offline.delete(id)
         gate.complete(Unit)
         val empty = withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.isEmpty() == true } }!!
@@ -218,7 +218,7 @@ class OfflineAreasTest {
     fun theFinishedNoticeWaitsUntilSomeoneCollectsIt() = runBlocking<Unit> {
         val offline = areas()
         val id = offline.start(offline.planRegion(lauterbrunnen), "A")
-        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status == AreaStatus.Complete } }
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status == AreaStatus.Complete } }
         val notice = withTimeout(TIMEOUT) { offline.finished.first() }
         assertEquals(id, notice.id)
         assertEquals(AreaStatus.Complete, notice.status)
@@ -240,7 +240,7 @@ class OfflineAreasTest {
         val id = offline.start(offline.planRegion(lauterbrunnen), "A")
         withTimeout(TIMEOUT) { while (passed.get() < 4 + 3) kotlinx.coroutines.delay(10) } // all workers wait
         offline.stop(id)
-        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status is AreaStatus.Incomplete } }
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.singleOrNull()?.status is AreaStatus.Incomplete } }
         assertEquals(3, store.summary().values.sumOf { it.first }, "the three fetched tiles are stored, not dropped")
     }
 
