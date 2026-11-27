@@ -16,17 +16,23 @@ class BaseMap(private val gateway: Gateway, private val store: TileStore) : Offl
 
     suspend fun styleJson(): String = Res.readBytes(STYLE).decodeToString()
 
+    /** The vector tile URL template for downloads, from the TileJSON the style points at. */
+    suspend fun vectorTemplate(): String? = currentTemplate(
+        Json.parseToJsonElement(styleJson()).jsonObject["sources"]!!.jsonObject["openmaptiles"]!!.jsonObject["url"]!!.jsonPrimitive.content,
+    )
+
     /**
-     * The vector tile URL template, from the TileJSON the style points at. Asked fresh when online
-     * (the version path in it changes weekly, and an old one may be gone); the stored copy otherwise.
+     * The template from the TileJSON at [tileJsonUrl], only when the server confirms it is current
+     * (fresh, or "not modified" for the stored copy). Its version path changes weekly and an old
+     * one may be gone: every tile would then come back missing, be stored empty, and the area
+     * would look complete but stay blank. Unconfirmed, the download counts these tiles as failed.
      */
-    suspend fun vectorTemplate(): String? {
-        val url = Json.parseToJsonElement(styleJson()).jsonObject["sources"]!!.jsonObject["openmaptiles"]!!
-            .jsonObject["url"]!!.jsonPrimitive.content
-        val stored = store.resource(url)
-        val bytes = when (val result = gateway.get(url, ifNoneMatch = stored?.etag)) {
-            is FetchResult.Ok -> result.bytes.also { store.putResource(url, it, result.etag) }
-            else -> stored?.bytes
+    internal suspend fun currentTemplate(tileJsonUrl: String): String? {
+        val stored = store.resource(tileJsonUrl)
+        val bytes = when (val result = gateway.get(tileJsonUrl, ifNoneMatch = stored?.etag)) {
+            is FetchResult.Ok -> result.bytes.also { store.putResource(tileJsonUrl, it, result.etag) }
+            FetchResult.NotModified -> stored?.bytes
+            else -> null
         } ?: return null
         return Json.parseToJsonElement(bytes.decodeToString()).jsonObject["tiles"]!!.jsonArray[0].jsonPrimitive.content
     }

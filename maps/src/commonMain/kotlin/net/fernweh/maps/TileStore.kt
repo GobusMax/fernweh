@@ -61,14 +61,17 @@ class TileStore(
     }
 
     private fun open(db: SQLiteConnection) {
-        db.execSQL("PRAGMA journal_mode = WAL")
-        val version = db.long("PRAGMA user_version")
+        val hadTables = db.long("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'") > 0
         val hadTiles = db.long("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'tile'") > 0
-        // Space freed by deleting an area goes back to the system. Changing an existing file needs a VACUUM.
+        // Space freed by deleting an area goes back to the system. This must come before the switch
+        // to WAL, which writes the file header and fixes the mode for good; an existing file needs a
+        // VACUUM (once). If that fails (a full disk), the store still works, just without shrinking.
         if (db.long("PRAGMA auto_vacuum") != INCREMENTAL) {
             db.execSQL("PRAGMA auto_vacuum = INCREMENTAL")
-            if (hadTiles) db.execSQL("VACUUM")
+            if (hadTables) runCatching { db.execSQL("VACUUM") }
         }
+        db.execSQL("PRAGMA journal_mode = WAL")
+        val version = db.long("PRAGMA user_version")
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS tile (tile_set TEXT NOT NULL, z INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, " +
                 "data BLOB NOT NULL, PRIMARY KEY (tile_set, z, x, y)) WITHOUT ROWID",

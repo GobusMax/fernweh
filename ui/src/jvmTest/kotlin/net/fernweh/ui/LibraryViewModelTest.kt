@@ -115,7 +115,8 @@ class LibraryViewModelTest {
         val summary = (message.await() as LibraryMessage.Imported).summary
         assertEquals(1, summary.imported)
         assertEquals(listOf("notes.gpx" to ImportProblem.NOT_GPX), summary.failed)
-        assertEquals(null, inbox.pending.value, "shown once, then cleared")
+        // Marked shown right after it is handed to the screen; the screen may get it first.
+        assertEquals(null, real { inbox.pending.first { it == null } }, "shown once, then cleared")
     }
 
     @Test

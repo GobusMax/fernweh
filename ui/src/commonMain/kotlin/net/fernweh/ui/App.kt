@@ -10,20 +10,29 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import net.fernweh.designsystem.FernwehTheme
+import net.fernweh.maps.AreaStatus
+import net.fernweh.maps.OfflineArea
 import net.fernweh.ui.library.LibraryScreen
 import net.fernweh.ui.library.LibraryViewModel
 import net.fernweh.ui.map.MapScreen
@@ -32,10 +41,15 @@ import net.fernweh.ui.map.SelectAreaViewModel
 import net.fernweh.ui.offline.OfflineMapsScreen
 import net.fernweh.ui.offline.OfflineMapsViewModel
 import net.fernweh.ui.resources.Res
+import net.fernweh.ui.resources.area_not_finished
+import net.fernweh.ui.resources.area_ready
+import net.fernweh.ui.resources.area_unnamed
 import net.fernweh.ui.resources.nav_library
 import net.fernweh.ui.resources.nav_map
 import net.fernweh.ui.resources.nav_settings
+import net.fernweh.ui.resources.offline_maps
 import net.fernweh.ui.settings.SettingsScreen
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** The whole app, shared by every platform's entry point. */
@@ -46,9 +60,21 @@ fun App(graph: AppGraph, files: PlatformFiles) {
         // Files shared to the app open the library, where the import result is shown.
         LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library) } }
         val fullScreen = backStack.lastOrNull() == Route.SelectArea
+        val snackbar = remember { SnackbarHostState() }
+        // Shown wherever the user is when a download ends, not only on the map.
+        LaunchedEffect(graph.maps.offline) {
+            graph.maps.offline.finished.collect { area ->
+                if (snackbar.showSnackbar(area.notice(), getString(Res.string.offline_maps), duration = SnackbarDuration.Long) ==
+                    SnackbarResult.ActionPerformed
+                ) {
+                    if (backStack.lastOrNull() != Route.OfflineMaps) backStack.add(Route.OfflineMaps)
+                }
+            }
+        }
         // No insets for the shell itself: screens own the status bar; the navigation bar owns the bottom.
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 if (!fullScreen) {
                     NavigationBar {
@@ -62,6 +88,9 @@ fun App(graph: AppGraph, files: PlatformFiles) {
             // Only the bottom bar's space: each screen handles the status bar itself (top app bar or full-bleed map).
             NavDisplay(
                 backStack = backStack,
+                // Each destination gets its own view models, cleared when it leaves the back stack;
+                // otherwise `viewModel {}` returns the activity's instance and state survives a visit.
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding).fillMaxSize(),
                 entryProvider = entryProvider {
                     entry<Route.Map> {
@@ -92,7 +121,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                     entry<Route.OfflineMaps> {
                         OfflineMapsScreen(
                             viewModel { OfflineMapsViewModel(graph.maps.offline, graph.gateway, graph::freeBytes) },
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.pop(Route.OfflineMaps) },
                             onSelectArea = { backStack.add(Route.SelectArea) },
                             onShowOnMap = { bounds ->
                                 graph.showOnMap.value = bounds
@@ -104,7 +133,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                         SelectAreaScreen(
                             graph,
                             viewModel { SelectAreaViewModel(graph.maps.offline, graph.gateway) },
-                            onDone = { backStack.removeLastOrNull() },
+                            onDone = { backStack.pop(Route.SelectArea) },
                         )
                     }
                 },
@@ -122,6 +151,16 @@ private fun RowScope.TabItem(backStack: NavBackStack<NavKey>, route: Route.Tab, 
         // Long labels ("Einstellungen") at large text sizes break with a hyphen, not mid-word.
         label = { Text(label, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto), textAlign = TextAlign.Center) },
     )
+}
+
+/** Leaves [route] if it is on top; a second tap (or a late callback) does nothing, so the stack never empties. */
+private fun NavBackStack<NavKey>.pop(route: Route) {
+    if (size > 1 && lastOrNull() == route) removeAt(lastIndex)
+}
+
+private suspend fun OfflineArea.notice(): String {
+    val name = record.name ?: getString(Res.string.area_unnamed)
+    return getString(if (status == AreaStatus.Complete) Res.string.area_ready else Res.string.area_not_finished, name)
 }
 
 /** Tabs are top-level: switching replaces the stack instead of growing it; the current tab goes back to its start. */

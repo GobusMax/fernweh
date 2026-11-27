@@ -204,6 +204,46 @@ class OfflineAreasTest {
         assertTrue(store.missing(offline.planRegion(wengen).tiles).isEmpty(), "shared tiles stay with Wengen")
     }
 
+    @Test
+    fun aNewStoreGivesFreedSpaceBack() = runBlocking<Unit> {
+        val fresh = dir.resolve("fresh.db").toString()
+        TileStore(fresh, now = { 0L }).apply { areas() }.close()
+        val mode = BundledSQLiteDriver().open(fresh).run {
+            prepare("PRAGMA auto_vacuum").use { it.step(); it.getLong(0) }.also { close() }
+        }
+        assertEquals(2L, mode, "incremental auto-vacuum, set before the switch to WAL")
+    }
+
+    @Test
+    fun theFinishedNoticeWaitsUntilSomeoneCollectsIt() = runBlocking<Unit> {
+        val offline = areas()
+        val id = offline.start(offline.planRegion(lauterbrunnen), "A")
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status == AreaStatus.Complete } }
+        val notice = withTimeout(TIMEOUT) { offline.finished.first() }
+        assertEquals(id, notice.id)
+        assertEquals(AreaStatus.Complete, notice.status)
+    }
+
+    @Test
+    fun tilesFetchedBeforeStopAreKept() = runBlocking<Unit> {
+        val passed = AtomicInteger()
+        val blocked = CompletableDeferred<Unit>()
+        val gateway = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule(TileSets.MAPTERHORN_HOST, "terrain")),
+            MockEngine { request ->
+                if (passed.incrementAndGet() > 3) blocked.await()
+                respond(request.url.encodedPath, HttpStatusCode.OK)
+            },
+        )
+        val offline = areas(gateway)
+        val id = offline.start(offline.planRegion(lauterbrunnen), "A")
+        withTimeout(TIMEOUT) { while (passed.get() < 4 + 3) kotlinx.coroutines.delay(10) } // all workers wait
+        offline.stop(id)
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.single()?.status is AreaStatus.Incomplete } }
+        assertEquals(3, store.summary().values.sumOf { it.first }, "the three fetched tiles are stored, not dropped")
+    }
+
     private companion object {
         const val TIMEOUT = 20_000L
     }

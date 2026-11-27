@@ -155,5 +155,38 @@ class MapsTest {
         assertIs<MapResourceLoad.NotModified>(revalidated)
     }
 
+    @Test
+    fun resourcesThatCouldNotBeFetchedCountAsFailures() = runTest {
+        val failing = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule(TileSets.OPENFREEMAP_HOST, "base map")),
+            MockEngine { respond("", HttpStatusCode.ServiceUnavailable) },
+        )
+        val sprite = "https://tiles.openfreemap.org/sprites/ofm_f384/ofm.json"
+        val result = AreaDownloader(failing, store).fetch(emptyList(), emptyMap(), listOf(sprite)) {}
+        assertEquals(1, result.failed, "the area must not count as complete without its sprites")
+    }
+
+    @Test
+    fun aDownloadUsesTheVectorTemplateOnlyWhenTheServerConfirmsIt() = runTest {
+        val tileJson = "https://tiles.openfreemap.org/planet"
+        val old = """{"tiles":["https://tiles.openfreemap.org/planet/old/{z}/{x}/{y}.pbf"]}"""
+        store.putResource(tileJson, old.encodeToByteArray(), "\"old\"")
+        fun baseMap(status: HttpStatusCode, body: String = "") = BaseMap(
+            Gateway("Fernweh-Android/test", listOf(HostRule(TileSets.OPENFREEMAP_HOST, "base map")), MockEngine { respond(body, status) }),
+            store,
+        )
+        assertNull(baseMap(HttpStatusCode.ServiceUnavailable).currentTemplate(tileJson), "stale: tiles count as failed")
+        assertEquals(
+            "https://tiles.openfreemap.org/planet/old/{z}/{x}/{y}.pbf",
+            baseMap(HttpStatusCode.NotModified).currentTemplate(tileJson),
+        )
+        val fresh = """{"tiles":["https://tiles.openfreemap.org/planet/new/{z}/{x}/{y}.pbf"]}"""
+        assertEquals(
+            "https://tiles.openfreemap.org/planet/new/{z}/{x}/{y}.pbf",
+            baseMap(HttpStatusCode.OK, fresh).currentTemplate(tileJson),
+        )
+    }
+
     private fun estimate(bounds: Bounds, layers: List<AreaLayer>) = AreaEstimate.of(AreaPlanner.region(bounds, layers))
 }

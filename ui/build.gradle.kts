@@ -11,6 +11,7 @@ kotlin {
             api(project(":data"))
             implementation(libs.jb.navigation3.ui)
             implementation(libs.jb.lifecycle.viewmodel.compose)
+            implementation(libs.jb.lifecycle.viewmodel.navigation3)
             implementation(libs.serialization.json)
         }
         // Number and date formatting through java.text / java.time on Android and desktop.

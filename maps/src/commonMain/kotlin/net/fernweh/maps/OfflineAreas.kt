@@ -5,16 +5,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import net.fernweh.core.geo.LatLon
 
 sealed interface AreaStatus {
@@ -62,21 +65,30 @@ class OfflineAreas(
         }
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    private val _finished = MutableSharedFlow<OfflineArea>(extraBufferCapacity = 8)
+    private val _finished = Channel<OfflineArea>(Channel.BUFFERED)
 
-    /** Areas whose download just ended (completely or not), for a one-time notice; not replayed. */
-    val finished: SharedFlow<OfflineArea> = _finished.asSharedFlow()
+    /**
+     * Areas whose download just ended (completely or not), for a one-time notice. Kept until
+     * collected, so a notice is not lost while no screen shows it.
+     */
+    val finished: Flow<OfflineArea> = _finished.receiveAsFlow()
+
+    /** Refreshes write [records] in the order they read the store, so an older read never wins. */
+    private val refreshing = Mutex()
 
     init {
         scope.launch {
             refresh()
             for (id in queue) {
-                if (live.value[id] != AreaStatus.Queued) continue // stopped while waiting
                 val job = scope.launch(start = CoroutineStart.LAZY) {
                     // A failure (storage full, say) leaves the area incomplete for "Resume"; it must not end the queue.
                     runCatching { download(id) }.onFailure { if (it !is CancellationException) log("Offline area $id: $it") }
                 }
-                running.value = id to job // before it starts, so a "Stop" right away reaches it
+                running.value = id to job // from here on, "Stop" cancels the job itself
+                if (!claim(id)) { // stopped while waiting
+                    running.value = null
+                    continue
+                }
                 job.start()
                 job.join()
                 running.value = null
@@ -84,10 +96,20 @@ class OfflineAreas(
                 refresh()
                 // Stopped by the user: no notice, they know.
                 if (!job.isCancelled) records.value?.first?.firstOrNull { it.first.id == id }?.let { (record, usage) ->
-                    _finished.tryEmit(OfflineArea(record, usage, record.status(usage)))
+                    _finished.trySend(OfflineArea(record, usage, record.status(usage)))
                 }
             }
         }
+    }
+
+    /** Moves [id] from waiting to downloading, unless it was stopped meanwhile (in one atomic step). */
+    private fun claim(id: Long): Boolean {
+        var claimed = false
+        live.update { current ->
+            claimed = current[id] == AreaStatus.Queued
+            if (claimed) current + (id to AreaStatus.Downloading(DownloadProgress(0, 0, 0, 0))) else current
+        }
+        return claimed
     }
 
     /**
@@ -97,15 +119,18 @@ class OfflineAreas(
     suspend fun planRegion(bounds: Bounds): AreaPlan {
         val rough = AreaPlanner.roughEstimate(bounds, source.layers)
         if (rough.openFreeMapTiles > AreaEstimate.OFM_MAX_TILES * FAR_OVER) return AreaPlan(bounds, emptySet(), rough)
-        return plan(bounds, AreaPlanner.region(bounds, source.layers))
+        // Tens of thousands of tiles: listed off the main thread.
+        return plan(bounds, withContext(Dispatchers.Default) { AreaPlanner.region(bounds, source.layers) })
     }
 
     /**
      * The corridor around a trail's [lines]: the base map and terrain within 2 km, plus what
      * terrain plugins declare in [pluginLayers].
      */
-    suspend fun planTrail(lines: List<List<LatLon>>, pluginLayers: List<CorridorLayer> = emptyList()): AreaPlan =
-        plan(AreaPlanner.bounds(lines), AreaPlanner.corridor(lines, source.corridorLayers(TRAIL_RADIUS_M) + pluginLayers))
+    suspend fun planTrail(lines: List<List<LatLon>>, pluginLayers: List<CorridorLayer> = emptyList()): AreaPlan {
+        val layers = source.corridorLayers(TRAIL_RADIUS_M) + pluginLayers
+        return plan(AreaPlanner.bounds(lines), withContext(Dispatchers.Default) { AreaPlanner.corridor(lines, layers) })
+    }
 
     private suspend fun plan(bounds: Bounds, tiles: Set<TileKey>): AreaPlan =
         AreaPlan(bounds, tiles, AreaEstimate.of(store.missing(tiles)))
@@ -171,7 +196,7 @@ class OfflineAreas(
 
     private suspend fun download(id: Long) {
         val missing = store.missingTiles(id)
-        live.update { it + (id to AreaStatus.Downloading(DownloadProgress(0, missing.size, 0, 0))) }
+        live.update { if (it.containsKey(id)) it + (id to AreaStatus.Downloading(DownloadProgress(0, missing.size, 0, 0))) else it }
         val templates = source.templates()
         val result = downloader.fetch(missing, templates, source.offlineResources()) { p ->
             live.update { if (it.containsKey(id)) it + (id to AreaStatus.Downloading(p)) else it }
@@ -179,7 +204,7 @@ class OfflineAreas(
         store.setComplete(id, result.failed == 0)
     }
 
-    private suspend fun refresh() {
+    private suspend fun refresh() = refreshing.withLock {
         records.value = store.areas() to store.storedBytes()
     }
 

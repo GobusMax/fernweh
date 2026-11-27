@@ -41,6 +41,7 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -144,12 +145,14 @@ fun SelectAreaScreen(graph: AppGraph, viewModel: SelectAreaViewModel, onDone: ()
                 ui = ui,
                 onWorkOnline = viewModel::workOnline,
                 onDownload = {
-                    scope.launch {
-                        val name = if (map != null && frame != null) map.placeName(frame) else null
-                        val bounds = ui.plan?.bounds
-                        if (viewModel.download(name)) {
+                    // Claimed before anything suspends, so a double tap starts one download and leaves once.
+                    val plan = viewModel.claimDownload()
+                    if (plan != null) {
+                        scope.launch {
+                            val name = if (map != null && frame != null) map.placeName(frame) else null
+                            viewModel.download(plan, name)
                             // The map behind this screen shows the area being downloaded.
-                            graph.showOnMap.value = bounds
+                            graph.showOnMap.value = plan.bounds
                             onDone()
                         }
                     }
@@ -159,10 +162,13 @@ fun SelectAreaScreen(graph: AppGraph, viewModel: SelectAreaViewModel, onDone: ()
     }
 }
 
-/** Dims the map outside the frame and outlines it, so the area to download stands out. */
+/**
+ * Dims the map outside the frame and outlines it, so the area to download stands out. Decorative:
+ * the card below says in words what the frame means, so screen readers skip it.
+ */
 @Composable
 private fun FrameShade(frame: Rect) {
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val shade = Color.Black.copy(alpha = SHADE_ALPHA)
         drawRect(shade, Offset.Zero, Size(size.width, frame.top))
         drawRect(shade, Offset(0f, frame.bottom), Size(size.width, size.height - frame.bottom))

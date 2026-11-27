@@ -1,14 +1,19 @@
 package net.fernweh.maps
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import net.fernweh.net.FetchResult
 import net.fernweh.net.Gateway
 
-/** [done] counts tiles tried, [failed] those that could not be fetched (a missing tile is not a failure). */
+/**
+ * [done] counts tiles tried; [failed] counts tiles and resources (glyphs, sprites) that could not
+ * be fetched. A tile the provider does not have is not a failure.
+ */
 data class DownloadProgress(val done: Int, val total: Int, val bytes: Long, val failed: Int)
 
 /**
@@ -28,15 +33,32 @@ class AreaDownloader(private val gateway: Gateway, private val store: TileStore)
         resources: List<String>,
         onProgress: (DownloadProgress) -> Unit,
     ): DownloadProgress {
-        keepResources(resources)
+        val resourceFailures = keepResources(resources)
         val (jobs, unreachable) = keys.partition { templates[it.set] != null }
         val lock = Mutex()
-        var progress = DownloadProgress(unreachable.size, keys.size, 0, unreachable.size)
+        var progress = DownloadProgress(unreachable.size, keys.size, 0, unreachable.size + resourceFailures)
         onProgress(progress)
         val queue = Channel<TileKey>(Channel.UNLIMITED)
         jobs.forEach { queue.trySend(it) }
         queue.close()
         val batch = mutableListOf<Pair<TileKey, ByteArray>>()
+        // Stopped or not, tiles already fetched are kept: Resume must not ask for them again.
+        try {
+            fetchAll(queue, templates, lock, batch) { update -> progress = update(progress).also(onProgress) }
+        } finally {
+            if (batch.isNotEmpty()) withContext(NonCancellable) { store.putTiles(batch) }
+        }
+        return progress
+    }
+
+    /** Runs the workers over [queue]; [report] updates the progress under [lock]. */
+    private suspend fun fetchAll(
+        queue: Channel<TileKey>,
+        templates: Map<String, String?>,
+        lock: Mutex,
+        batch: MutableList<Pair<TileKey, ByteArray>>,
+        report: ((DownloadProgress) -> DownloadProgress) -> Unit,
+    ) {
         coroutineScope {
             repeat(WORKERS) {
                 launch {
@@ -44,30 +66,28 @@ class AreaDownloader(private val gateway: Gateway, private val store: TileStore)
                         val bytes = tileBytes(gateway.get(templates.getValue(key.set)!!.fillTemplate(key)))
                         val toStore = lock.withLock {
                             if (bytes != null) batch += key to bytes
-                            progress = progress.copy(
-                                done = progress.done + 1,
-                                bytes = progress.bytes + (bytes?.size ?: 0),
-                                failed = progress.failed + if (bytes == null) 1 else 0,
-                            )
-                            onProgress(progress)
+                            report { p ->
+                                p.copy(
+                                    done = p.done + 1,
+                                    bytes = p.bytes + (bytes?.size ?: 0),
+                                    failed = p.failed + if (bytes == null) 1 else 0,
+                                )
+                            }
                             if (batch.size >= BATCH) batch.toList().also { batch.clear() } else null
                         }
-                        toStore?.let { store.putTiles(it) }
+                        toStore?.let { withContext(NonCancellable) { store.putTiles(it) } }
                     }
                 }
             }
         }
-        if (batch.isNotEmpty()) store.putTiles(batch)
-        return progress
     }
 
-    /** Fetches the styles, glyphs and sprites not stored yet. */
-    private suspend fun keepResources(urls: List<String>) {
-        for (url in urls) {
-            if (store.resource(url) == null) {
-                (gateway.get(url) as? FetchResult.Ok)?.let { store.putResource(url, it.bytes, it.etag) }
-            }
-        }
+    /** Fetches the styles, glyphs and sprites not stored yet; returns how many could not be fetched. */
+    private suspend fun keepResources(urls: List<String>): Int = urls.count { url ->
+        if (store.resource(url) != null) return@count false
+        val ok = gateway.get(url) as? FetchResult.Ok
+        ok?.let { store.putResource(url, it.bytes, it.etag) }
+        ok == null
     }
 
     /** What to store for a tile: its bytes, empty if the provider has none, null if it failed. */

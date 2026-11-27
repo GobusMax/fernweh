@@ -15,7 +15,7 @@ containing whatever is still moving.
 | Module shape | AGP 9's: `:androidApp` (application) plus KMP libraries on `com.android.kotlin.multiplatform.library`. Convention plugins live in `build-logic/`. |
 | UI | Compose Multiplatform 1.12.2 with Material 3, plus Compose resources (en, de) |
 | Screen state | JetBrains `lifecycle-viewmodel` 2.11.0: one `UiState` per screen, sealed actions, results instead of exceptions from the data layer |
-| Navigation | Navigation 3 1.2.0: `sealed Route : NavKey` with explicitly registered serializers |
+| Navigation | Navigation 3 1.2.0: `sealed Route : NavKey` with explicitly registered serializers; one ViewModel store per back-stack entry (`lifecycle-viewmodel-navigation3` 2.11.0) |
 | DI | Hand-written constructor graph. Nothing DI-specific in `:plugin-api`. |
 | Database | Room 3 on bundled SQLite (see [0005](0005-database.md)) |
 | Network | Ktor client, in the host only |

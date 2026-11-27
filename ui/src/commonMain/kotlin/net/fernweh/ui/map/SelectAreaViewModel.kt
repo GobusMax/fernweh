@@ -14,17 +14,21 @@ import net.fernweh.maps.Bounds
 import net.fernweh.maps.OfflineAreas
 import net.fernweh.net.Gateway
 
-/** [plan] is null while the map moves or the plan is being worked out, so no stale size is shown. */
-data class SelectAreaUiState(val plan: AreaPlan? = null, val workOffline: Boolean = false) {
-    val canDownload: Boolean get() = plan != null && plan.toFetch.withinLimits && !workOffline
+/**
+ * [plan] is null while the map moves or the plan is being worked out, so no stale size is shown.
+ * [starting] is set once Download is pressed, so a second tap does nothing.
+ */
+data class SelectAreaUiState(val plan: AreaPlan? = null, val workOffline: Boolean = false, val starting: Boolean = false) {
+    val canDownload: Boolean get() = plan != null && plan.toFetch.withinLimits && !workOffline && !starting
 }
 
 /** Choosing an area to download: its size against the provider's limits, then the download. */
 class SelectAreaViewModel(private val offline: OfflineAreas, private val gateway: Gateway) : ViewModel() {
     private val plan = MutableStateFlow<AreaPlan?>(null)
+    private val starting = MutableStateFlow(false)
     private var planning: Job? = null
 
-    val state: StateFlow<SelectAreaUiState> = combine(plan, gateway.offline) { p, off -> SelectAreaUiState(p, off) }
+    val state: StateFlow<SelectAreaUiState> = combine(plan, gateway.offline, starting) { p, off, s -> SelectAreaUiState(p, off, s) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SelectAreaUiState())
 
     /** The map started moving: the frame's area is about to change. */
@@ -44,13 +48,20 @@ class SelectAreaViewModel(private val offline: OfflineAreas, private val gateway
         gateway.offline.value = false
     }
 
-    /** Starts the download of the area in the frame, named [name]; false if it cannot start. */
-    suspend fun download(name: String?): Boolean {
-        val current = state.value
-        val p = current.plan ?: return false
-        if (!current.canDownload) return false
-        offline.start(p, name)
-        return true
+    /**
+     * Claims the download of the area in the frame (synchronously, so a second tap gets null)
+     * and returns its plan, or null if it cannot start. Then [download] starts it.
+     */
+    fun claimDownload(): AreaPlan? {
+        val p = plan.value ?: return null
+        if (starting.value || gateway.offline.value || !p.toFetch.withinLimits) return null
+        starting.value = true
+        return p
+    }
+
+    /** Starts the download of [plan] (claimed with [claimDownload]), named [name]. */
+    suspend fun download(plan: AreaPlan, name: String?) {
+        offline.start(plan, name)
     }
 
     private companion object {
