@@ -3,6 +3,8 @@
 
     <!-- Only used through the app's gateway (docs/adr/0004, 0006). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To tell "no network" from "network up, requests failing" in the no-connection banner. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".FernwehApplication"

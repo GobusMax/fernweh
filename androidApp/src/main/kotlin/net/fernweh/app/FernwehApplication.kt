@@ -17,7 +17,7 @@ class FernwehApplication : Application() {
         File(filesDir, "tiles").mkdirs()
         moveStepOneTiles()
         val database = Room.databaseBuilder<FernwehDatabase>(this, getDatabasePath("library.db").path)
-        graph = AppGraph(filesDir.path, version, database) { Log.w("FernwehNet", it) }
+        graph = AppGraph(filesDir.path, version, database, log = { Log.w("FernwehNet", it) }, network = AndroidNetworkMonitor(this))
         graph.start()
     }
 

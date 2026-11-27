@@ -1,5 +1,8 @@
 package net.fernweh.maps
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import net.fernweh.net.FetchResult
 import net.fernweh.net.Gateway
 import net.fernweh.net.Refusal
@@ -19,6 +22,11 @@ import org.maplibre.compose.resource.MapResourceRequest
  * style's TileJSON is revalidated while online and served from the store otherwise.
  */
 class MapResources(private val gateway: Gateway, private val store: TileStore) : MapResourceProvider {
+
+    private val _tilesMissing = MutableStateFlow(false)
+
+    /** True after a tile could not be loaded (from the store or the network), false after one could. */
+    val tilesMissing: StateFlow<Boolean> = _tilesMissing.asStateFlow()
 
     override fun accepts(request: MapResourceRequest): Boolean =
         request.url.startsWith("https://") || request.url.startsWith("http://")
@@ -42,13 +50,15 @@ class MapResources(private val gateway: Gateway, private val store: TileStore) :
      * not stored (MapLibre's ambient cache keeps them).
      */
     private suspend fun tile(url: String, key: TileKey, priorEtag: String?, hasPriorData: Boolean): MapResourceLoad {
-        store.tile(key)?.let { return if (it.isEmpty()) MapResourceLoad.NoContent() else MapResourceLoad.Bytes(it) }
-        return when (val result = gateway.get(url, ifNoneMatch = priorEtag)) {
-            is FetchResult.Ok -> MapResourceLoad.Bytes(result.bytes, etag = result.etag)
-            FetchResult.NotModified -> if (hasPriorData) MapResourceLoad.NotModified() else notModifiedWithoutBody()
-            FetchResult.NotFound -> MapResourceLoad.NoContent()
-            else -> result.toFailure()
-        }
+        val load = store.tile(key)?.let { if (it.isEmpty()) MapResourceLoad.NoContent() else MapResourceLoad.Bytes(it) }
+            ?: when (val result = gateway.get(url, ifNoneMatch = priorEtag)) {
+                is FetchResult.Ok -> MapResourceLoad.Bytes(result.bytes, etag = result.etag)
+                FetchResult.NotModified -> if (hasPriorData) MapResourceLoad.NotModified() else notModifiedWithoutBody()
+                FetchResult.NotFound -> MapResourceLoad.NoContent()
+                else -> result.toFailure()
+            }
+        _tilesMissing.value = load is MapResourceLoad.Failed
+        return load
     }
 
     /** Styles, TileJSON, glyphs and sprites are kept, so maps of downloaded areas draw offline. */

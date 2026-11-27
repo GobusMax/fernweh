@@ -188,5 +188,18 @@ class MapsTest {
         )
     }
 
+    @Test
+    fun tilesMissingSetAndClearedByTileLoads() = runTest {
+        gateway.offline.value = true
+        val missing = "https://tiles.openfreemap.org/planet/v1/14/1/1.pbf"
+        assertEquals(false, resources.tilesMissing.value)
+        resources.resolve(missing, MapResourceKind.Tile, null, false)
+        assertEquals(true, resources.tilesMissing.value)
+        val key = TileKey("openfreemap", 14, 2, 2)
+        store.putTiles(listOf(key to byteArrayOf(1)))
+        resources.resolve("https://tiles.openfreemap.org/planet/v1/14/2/2.pbf", MapResourceKind.Tile, null, false)
+        assertEquals(false, resources.tilesMissing.value, "a stored tile counts as loaded")
+    }
+
     private fun estimate(bounds: Bounds, layers: List<AreaLayer>) = AreaEstimate.of(AreaPlanner.region(bounds, layers))
 }

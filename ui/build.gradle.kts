@@ -9,6 +9,8 @@ kotlin {
             implementation(project(":designsystem"))
             implementation(project(":maps"))
             api(project(":data"))
+            // AppGraph takes a platform NetworkMonitor.
+            api(project(":net"))
             implementation(libs.jb.navigation3.ui)
             implementation(libs.jb.lifecycle.viewmodel.compose)
             implementation(libs.jb.lifecycle.viewmodel.navigation3)

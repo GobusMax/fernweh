@@ -91,4 +91,42 @@ class GatewayTest {
         assertTrue("GatewayTest" in line && "socket closed" in line && "IllegalStateException: inner" in line, line)
         assertTrue(g.log.value.single().outcome.startsWith("failed: "), g.log.value.single().outcome)
     }
+
+    @Test
+    fun connectionProblemPrecedence() {
+        val bools = listOf(false, true)
+        val cases = bools.flatMap { off -> bools.flatMap { visible -> bools.map { failing -> Triple(off, visible, failing) } } }
+        for ((off, visible, failing) in cases) {
+            val expected = when {
+                off -> ConnectionProblem.WORK_OFFLINE
+                !visible -> ConnectionProblem.NO_NETWORK
+                failing -> ConnectionProblem.UNREACHABLE
+                else -> null
+            }
+            assertEquals(expected, connectionProblem(off, visible, failing), "offline=$off visible=$visible failing=$failing")
+        }
+    }
+
+    @Test
+    fun failingFollowsConnectionErrorsAndRecovers() = runTest {
+        var calls = 0
+        val gateway = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule("tiles.example.org", "map tiles")),
+            MockEngine { if (calls++ == 0) throw java.io.IOException("no route to host") else respond("ok", HttpStatusCode.OK) },
+        )
+        assertEquals(false, gateway.failing.value)
+        gateway.get("https://tiles.example.org/a")
+        assertEquals(true, gateway.failing.value)
+        gateway.get("https://tiles.example.org/b")
+        assertEquals(false, gateway.failing.value)
+    }
+
+    @Test
+    fun refusalsDoNotCountAsFailing() = runTest {
+        val gateway = gateway()
+        gateway.offline.value = true
+        gateway.get("https://tiles.example.org/a")
+        assertEquals(false, gateway.failing.value)
+    }
 }

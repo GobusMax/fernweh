@@ -5,6 +5,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Clock
 import net.fernweh.core.id.HybridClock
 import net.fernweh.data.FernwehDatabase
@@ -16,7 +20,11 @@ import net.fernweh.maps.CorridorLayer
 import net.fernweh.maps.MapServices
 import net.fernweh.maps.MapView
 import net.fernweh.maps.TileSets
+import net.fernweh.net.AlwaysOnline
+import net.fernweh.net.ConnectionProblem
 import net.fernweh.net.Gateway
+import net.fernweh.net.NetworkMonitor
+import net.fernweh.net.connectionProblem
 import net.fernweh.net.HostRule
 
 /**
@@ -28,6 +36,7 @@ class AppGraph(
     appVersion: String,
     database: RoomDatabase.Builder<FernwehDatabase>,
     log: (String) -> Unit = {},
+    network: NetworkMonitor = AlwaysOnline,
 ) {
     private val now = { Clock.System.now().toEpochMilliseconds() }
 
@@ -49,6 +58,15 @@ class AppGraph(
     val library = Library(database.buildLibraryDatabase(), platformBlobFiles("$dataDir/blobs"), HybridClock(now), now)
 
     val inbox = ImportInbox(library)
+
+    /**
+     * Why the map is missing tiles, for the no-connection banner; null while it has what it needs
+     * (docs/plans/m1-step4-design.md, goal 9).
+     */
+    val connectionProblem: StateFlow<ConnectionProblem?> =
+        combine(gateway.offline, network.available, gateway.failing, maps.tilesMissing) { off, visible, failing, missing ->
+            if (missing) connectionProblem(off, visible, failing) else null
+        }.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** Where the map looks; screens with a map start here and leave it where the user left it. */
     val mapView = MutableStateFlow(MapView(lat = 46.593, lon = 7.908, zoom = 12.5))

@@ -73,6 +73,14 @@ class Gateway(
     private val _stats = MutableStateFlow(GatewayStats())
     val stats: StateFlow<GatewayStats> = _stats.asStateFlow()
 
+    private val _failing = MutableStateFlow(false)
+
+    /**
+     * True after a request failed without an answer (no connection, blocked, timed out); false
+     * again after any answer. Refusals by the gateway itself (offline switch) don't count.
+     */
+    val failing: StateFlow<Boolean> = _failing.asStateFlow()
+
     private val _log = MutableStateFlow<List<LoggedRequest>>(emptyList())
     val log: StateFlow<List<LoggedRequest>> = _log.asStateFlow()
 
@@ -140,6 +148,7 @@ class Gateway(
                 in REDIRECTS -> FetchResult.Failed(status, "redirect")
                 else -> FetchResult.Failed(status, "HTTP $status")
             }
+            _failing.value = false
             val size = (result as? FetchResult.Ok)?.bytes?.size ?: 0
             _stats.update { it.copy(requests = it.requests + 1, bytes = it.bytes + size) }
             record(url, rule.purpose, response.status.value.toString(), size)
@@ -148,6 +157,7 @@ class Gateway(
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             val reason = describe(e)
+            _failing.value = true
             record(url, rule.purpose, "failed: $reason", 0)
             onFailure("GET ${url.host}${url.encodedPath} failed: $reason")
             return null
