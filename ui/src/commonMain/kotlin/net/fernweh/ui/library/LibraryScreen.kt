@@ -1,5 +1,6 @@
 package net.fernweh.ui.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +57,7 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.LabeledFab
 import net.fernweh.ui.RenameDialog
 import net.fernweh.ui.sizeText
-import net.fernweh.ui.OfflineOffer
+import net.fernweh.ui.OfflineOfferDialog
 import net.fernweh.ui.TrailMessage
 import net.fernweh.ui.actionLabel
 import net.fernweh.ui.text
@@ -70,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The user's trails: search, sort, import, share, make available offline, rename, delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, modifier: Modifier = Modifier) {
+fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var confirmDeleteAll by remember { mutableStateOf(false) }
@@ -121,14 +123,18 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, modifi
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
                     items(trails, key = { it.id }) { trail ->
-                        TrailRow(trail, state.offline[trail.id], viewModel::onAction)
+                        TrailRow(trail, state.offline[trail.id], viewModel::onAction) { onOpen(trail.id) }
                         HorizontalDivider()
                     }
                 }
             }
         }
     }
-    state.offlineOffer?.let { OfflineOfferDialog(it, viewModel::onAction) }
+    state.offlineOffer?.let {
+        OfflineOfferDialog(it, onConfirm = { viewModel.onAction(LibraryAction.ConfirmOffline) }) {
+            viewModel.onAction(LibraryAction.DismissOffline)
+        }
+    }
     if (confirmDeleteAll) {
         val count = state.trails?.size ?: 0
         AlertDialog(
@@ -215,7 +221,7 @@ private fun EmptyLibrary(onImport: () -> Unit) {
 }
 
 @Composable
-private fun TrailRow(trail: TrailSummary, offline: AreaStatus?, onAction: (LibraryAction) -> Unit) {
+private fun TrailRow(trail: TrailSummary, offline: AreaStatus?, onAction: (LibraryAction) -> Unit, onOpen: () -> Unit) {
     val name = trail.name.ifEmpty { stringResource(Res.string.unnamed) }
     val date = Formats.date(trail.startedAt ?: trail.createdAt)
     val km = Formats.decimal(trail.distanceM / 1000, 1)
@@ -235,7 +241,13 @@ private fun TrailRow(trail: TrailSummary, offline: AreaStatus?, onAction: (Libra
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }) {
+        val showOnMap = stringResource(Res.string.show_on_map)
+        Column(
+            Modifier.weight(1f).clickable(onClick = onOpen).clearAndSetSemantics {
+                contentDescription = spoken
+                onClick(label = showOnMap) { onOpen(); true }
+            },
+        ) {
             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val numbers = listOfNotNull(
                 date,
@@ -281,23 +293,6 @@ private fun TrailRow(trail: TrailSummary, offline: AreaStatus?, onAction: (Libra
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
-}
-
-/** Asks before a trail's map is downloaded, with its size. */
-@Composable
-private fun OfflineOfferDialog(offer: OfflineOffer, onAction: (LibraryAction) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onAction(LibraryAction.DismissOffline) },
-        title = { Text(stringResource(Res.string.make_offline_title, offer.name)) },
-        text = {
-            Text(
-                if (offer.alreadyStored) stringResource(Res.string.make_offline_text_stored)
-                else stringResource(Res.string.make_offline_text, sizeText(offer.approxBytes)),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onAction(LibraryAction.ConfirmOffline) }) { Text(stringResource(Res.string.download)) } },
-        dismissButton = { TextButton(onClick = { onAction(LibraryAction.DismissOffline) }) { Text(stringResource(Res.string.cancel)) } },
-    )
 }
 
 /** The trail's offline map in words, with an icon once it is complete. */

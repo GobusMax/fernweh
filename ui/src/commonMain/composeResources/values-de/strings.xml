@@ -174,4 +174,19 @@
     <string name="description_title">Beschreibung</string>
     <string name="ok">OK</string>
     <string name="whats_here_title">Welche Tour?</string>
+
+    <string name="location_label">Mein Standort</string>
+    <string name="location_state_off">Aus</string>
+    <string name="location_state_follow">Folgt dir, Norden oben</string>
+    <string name="location_state_heading">Folgt dir in deiner Richtung</string>
+    <string name="location_rationale_title">Zeigen, wo du bist?</string>
+    <string name="location_rationale_text">Fernweh zeigt deine Position auf der Karte und kann dir folgen. Dein Standort bleibt auf diesem Telefon.</string>
+    <string name="continue_label">Weiter</string>
+    <string name="not_now">Nicht jetzt</string>
+    <string name="location_denied">Standortzugriff ist für Fernweh aus.</string>
+    <string name="open_settings">Einstellungen</string>
+    <string name="problem_work_offline">„Offline arbeiten“ ist an. Heruntergeladene Karten und deine Touren funktionieren weiter.</string>
+    <string name="problem_no_network">Keine Verbindung, oder der Netzwerkzugriff ist für Fernweh aus. Heruntergeladene Karten und deine Touren funktionieren weiter.</string>
+    <string name="problem_unreachable">Der Kartenserver ist nicht erreichbar: Eine Firewall blockiert Fernweh vielleicht, oder der Server ist gestört. Heruntergeladene Karten und deine Touren funktionieren weiter.</string>
+    <string name="map_empty_text">Importiere GPX-Dateien, um deine Touren auf der Karte zu sehen.</string>
 </resources>

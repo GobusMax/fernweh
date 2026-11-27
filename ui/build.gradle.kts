@@ -12,6 +12,7 @@ kotlin {
             // AppGraph takes a platform NetworkMonitor.
             api(project(":net"))
             implementation(libs.jb.navigation3.ui)
+            implementation(libs.jb.navigationevent.compose)
             implementation(libs.jb.lifecycle.viewmodel.compose)
             implementation(libs.jb.lifecycle.viewmodel.navigation3)
             implementation(libs.serialization.json)

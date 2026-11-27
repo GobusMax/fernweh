@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.Hyphens
@@ -36,6 +38,7 @@ import net.fernweh.maps.OfflineArea
 import net.fernweh.ui.library.LibraryScreen
 import net.fernweh.ui.library.LibraryViewModel
 import net.fernweh.ui.map.MapScreen
+import net.fernweh.ui.map.MapViewModel
 import net.fernweh.ui.map.SelectAreaScreen
 import net.fernweh.ui.map.SelectAreaViewModel
 import net.fernweh.ui.offline.OfflineMapsScreen
@@ -56,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun App(graph: AppGraph, files: PlatformFiles) {
     FernwehTheme {
-        val backStack = rememberNavBackStack(routeConfiguration, Route.Map)
+        val backStack = rememberNavBackStack(routeConfiguration, Route.Map())
         // Files shared to the app open the library, where the import result is shown.
         LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library) } }
         val fullScreen = backStack.lastOrNull() == Route.SelectArea
@@ -64,6 +67,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
             TrailActions(graph.library, graph.maps.offline, files, graph.gateway, graph.pluginCorridorLayers)
         }
         val snackbar = remember { SnackbarHostState() }
+        val scope = rememberCoroutineScope()
         // Shown wherever the user is when a download ends, not only on the map.
         LaunchedEffect(graph.maps.offline) {
             graph.maps.offline.finished.collect { area ->
@@ -81,7 +85,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
             bottomBar = {
                 if (!fullScreen) {
                     NavigationBar {
-                        TabItem(backStack, Route.Map, AppIcons.Map, stringResource(Res.string.nav_map))
+                        TabItem(backStack, Route.Map(), AppIcons.Map, stringResource(Res.string.nav_map))
                         TabItem(backStack, Route.Library, AppIcons.Library, stringResource(Res.string.nav_library))
                         TabItem(backStack, Route.Settings, AppIcons.Settings, stringResource(Res.string.nav_settings))
                     }
@@ -96,11 +100,17 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding).fillMaxSize(),
                 entryProvider = entryProvider {
-                    entry<Route.Map> {
+                    // One map entry whatever its trail: selecting another trail updates the route in place.
+                    entry<Route.Map>(clazzContentKey = { "map" }) { key ->
                         MapScreen(
                             graph,
+                            viewModel { MapViewModel(graph.library, graph.settings, trailActions, graph.connectionProblem, key.trailId) },
                             onSelectArea = { backStack.add(Route.SelectArea) },
                             onOfflineMaps = { backStack.add(Route.OfflineMaps) },
+                            onImport = {
+                                scope.launch { graph.inbox.import(files.pickGpx().map { it.name to it.bytes }) }
+                            },
+                            onSelectionChange = { backStack.selectOnMap(it) },
                         )
                     }
                     entry<Route.Library> {
@@ -109,6 +119,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                                 LibraryViewModel(graph.library, graph.inbox, files, trailActions, graph.maps.offline)
                             },
                             onOfflineMaps = { backStack.add(Route.OfflineMaps) },
+                            onOpen = { backStack.openTrailOnMap(it) },
                         )
                     }
                     entry<Route.Settings> {
@@ -121,7 +132,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             onSelectArea = { backStack.add(Route.SelectArea) },
                             onShowOnMap = { bounds ->
                                 graph.showOnMap.value = bounds
-                                backStack.showTab(Route.Map)
+                                backStack.showTab(Route.Map())
                             },
                         )
                     }
@@ -141,7 +152,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
 @Composable
 private fun RowScope.TabItem(backStack: NavBackStack<NavKey>, route: Route.Tab, icon: ImageVector, label: String) {
     NavigationBarItem(
-        selected = backStack.firstOrNull() == route,
+        selected = backStack.firstOrNull()?.let { it::class == route::class } == true,
         onClick = { backStack.showTab(route) },
         icon = { Icon(icon, contentDescription = null) },
         // Long labels ("Einstellungen") at large text sizes break with a hyphen, not mid-word.
@@ -159,9 +170,3 @@ private suspend fun OfflineArea.notice(): String {
     return getString(if (status == AreaStatus.Complete) Res.string.area_ready else Res.string.area_not_finished, name)
 }
 
-/** Tabs are top-level: switching replaces the stack instead of growing it; the current tab goes back to its start. */
-private fun NavBackStack<NavKey>.showTab(route: Route.Tab) {
-    if (size == 1 && firstOrNull() == route) return
-    clear()
-    add(route)
-}

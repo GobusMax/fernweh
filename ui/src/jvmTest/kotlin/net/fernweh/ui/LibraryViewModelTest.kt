@@ -38,6 +38,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -91,13 +92,20 @@ class LibraryViewModelTest {
     }
     private val offline = OfflineAreas(store, terrainOnly, AreaDownloader(gateway, store), scope)
 
-    private fun viewModel() = LibraryViewModel(library, inbox, files, TrailActions(library, offline, files, gateway, emptyList()), offline)
+    private fun viewModel() =
+        LibraryViewModel(library, inbox, files, TrailActions(library, offline, files, gateway, emptyList()), offline).tracked()
+
+    /** View models made by a test; their scopes end with it, before Main is reset. */
+    private val created = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    private fun <T : androidx.lifecycle.ViewModel> T.tracked(): T = also { created += it }
 
     @BeforeTest
     fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun close() {
+        created.forEach { it.viewModelScope.cancel() }
         scope.cancel()
         Dispatchers.resetMain()
         db.close()

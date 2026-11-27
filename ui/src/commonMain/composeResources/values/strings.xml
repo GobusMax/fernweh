@@ -174,4 +174,19 @@
     <string name="description_title">Description</string>
     <string name="ok">OK</string>
     <string name="whats_here_title">Which trail?</string>
+
+    <string name="location_label">My location</string>
+    <string name="location_state_off">Off</string>
+    <string name="location_state_follow">Following you, north up</string>
+    <string name="location_state_heading">Following you in your direction</string>
+    <string name="location_rationale_title">Show where you are?</string>
+    <string name="location_rationale_text">Fernweh shows your position on the map and can follow you. Your location stays on this phone.</string>
+    <string name="continue_label">Continue</string>
+    <string name="not_now">Not now</string>
+    <string name="location_denied">Location access is off for Fernweh.</string>
+    <string name="open_settings">Settings</string>
+    <string name="problem_work_offline">Work offline is on. Downloaded maps and your trails still work.</string>
+    <string name="problem_no_network">No connection, or network access is off for Fernweh. Downloaded maps and your trails still work.</string>
+    <string name="problem_unreachable">The map server can’t be reached: a firewall may be blocking Fernweh, or the server is down. Downloaded maps and your trails still work.</string>
+    <string name="map_empty_text">Import GPX files to see your trails on the map.</string>
 </resources>

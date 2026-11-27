@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -51,18 +52,24 @@ class SelectAreaViewModelTest {
     }
     private val offline = OfflineAreas(store, terrainOnly, AreaDownloader(gateway, store), scope)
 
+    /** View models made by a test; their scopes end with it, before Main is reset. */
+    private val created = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    private fun <T : androidx.lifecycle.ViewModel> T.tracked(): T = also { created += it }
+
     @BeforeTest
     fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun close() {
+        created.forEach { it.viewModelScope.cancel() }
         scope.cancel()
         Dispatchers.resetMain()
     }
 
     @Test
     fun aDoubleTapStartsOneDownload() = runTest {
-        val vm = SelectAreaViewModel(offline, gateway)
+        val vm = SelectAreaViewModel(offline, gateway).tracked()
         vm.onFrame(Bounds(7.88, 46.57, 7.94, 46.61))
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.canDownload } } }
 

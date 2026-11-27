@@ -31,7 +31,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.fernweh.core.pace.PacePreset
 import net.fernweh.core.track.Profile
@@ -93,26 +96,34 @@ fun TrailSheetContent(
     onAction: (MapAction) -> Unit,
     onHeight: (SheetHeight) -> Unit,
     onShowRange: (Double, Double) -> Unit,
+    onHeaderHeight: (Dp) -> Unit = {},
 ) {
     val words = rememberTrailWords()
     val trail = view.details.summary
+    val density = LocalDensity.current
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = height == SheetHeight.FULL).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            trail.name.ifBlank { words.unnamed },
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            keyNumbers(view, words),
-            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        HeightButtons(height, onHeight)
+        // The header is what Peek shows; its height (it grows with the font size) sets Peek's.
+        Column(
+            Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                trail.name.ifBlank { words.unnamed },
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                keyNumbers(view, words),
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            HeightButtons(height, onHeight)
+        }
         if (height == SheetHeight.HALF || height == SheetHeight.FULL) {
             ProfileOrNote(view, cursorM, words) { onAction(MapAction.Cursor(it)) }
             Numbers(view, words)

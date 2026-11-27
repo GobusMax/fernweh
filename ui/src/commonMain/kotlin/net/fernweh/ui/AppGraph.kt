@@ -9,10 +9,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import net.fernweh.core.id.HybridClock
 import net.fernweh.data.FernwehDatabase
 import net.fernweh.data.Library
+import net.fernweh.data.SavedView
+import net.fernweh.data.Settings
 import net.fernweh.data.buildLibraryDatabase
 import net.fernweh.data.platformBlobFiles
 import net.fernweh.maps.Bounds
@@ -55,7 +58,12 @@ class AppGraph(
 
     val maps = MapServices(gateway, "$dataDir/tiles/tiles.db", scope, now, log)
 
-    val library = Library(database.buildLibraryDatabase(), platformBlobFiles("$dataDir/blobs"), HybridClock(now), now)
+    private val db = database.buildLibraryDatabase()
+
+    val library = Library(db, platformBlobFiles("$dataDir/blobs"), HybridClock(now), now)
+
+    /** The user's settings (pace, last map view), in the library database. */
+    val settings = Settings(db)
 
     val inbox = ImportInbox(library)
 
@@ -80,8 +88,15 @@ class AppGraph(
     /** Free space where offline maps are stored. */
     fun freeBytes(): Long = usableBytes(dataDir)
 
+    /** Remembers where the map looks, for the next start. */
+    fun saveMapView(view: MapView) {
+        mapView.value = view
+        scope.launch { settings.setMapView(SavedView(view.lat, view.lon, view.zoom)) }
+    }
+
     /** Call once at app start, before any map is shown. */
     fun start() {
         maps.install()
+        scope.launch { settings.mapView()?.let { mapView.value = MapView(it.lat, it.lon, it.zoom) } }
     }
 }

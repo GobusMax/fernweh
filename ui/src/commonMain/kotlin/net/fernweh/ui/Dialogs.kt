@@ -17,6 +17,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.cancel
+import net.fernweh.ui.resources.download
+import net.fernweh.ui.resources.make_offline_text
+import net.fernweh.ui.resources.make_offline_text_stored
+import net.fernweh.ui.resources.make_offline_title
 import net.fernweh.ui.resources.name_label
 import net.fernweh.ui.resources.rename
 import net.fernweh.ui.resources.save
@@ -43,6 +47,23 @@ internal fun RenameDialog(current: String, onDismiss: () -> Unit, onSave: (Strin
         confirmButton = {
             TextButton(onClick = { onSave(name.text) }, enabled = name.text.isNotBlank()) { Text(stringResource(Res.string.save)) }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
+}
+
+/** Asks before a trail's map is downloaded, with its size (or that it is all on the phone already). */
+@Composable
+fun OfflineOfferDialog(offer: OfflineOffer, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.make_offline_title, offer.name)) },
+        text = {
+            Text(
+                if (offer.alreadyStored) stringResource(Res.string.make_offline_text_stored)
+                else stringResource(Res.string.make_offline_text, sizeText(offer.approxBytes)),
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(Res.string.download)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

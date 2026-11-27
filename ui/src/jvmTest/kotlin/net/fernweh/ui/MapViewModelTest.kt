@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -87,17 +88,23 @@ class MapViewModelTest {
     private val actions = TrailActions(library, offline, NoFiles, gateway, emptyList())
     private val problem = MutableStateFlow<ConnectionProblem?>(null)
 
-    private fun viewModel(initialTrailId: String? = null) = MapViewModel(library, settings, actions, problem, initialTrailId)
+    private fun viewModel(initialTrailId: String? = null) = MapViewModel(library, settings, actions, problem, initialTrailId).tracked()
 
     private suspend fun import(bytes: ByteArray, name: String) = (library.import(bytes, name) as ImportResult.Imported).id
 
     private suspend fun MapViewModel.await(predicate: (MapUiState) -> Boolean) = real { state.first(predicate) }
+
+    /** View models made by a test; their scopes end with it, before Main is reset. */
+    private val created = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    private fun <T : androidx.lifecycle.ViewModel> T.tracked(): T = also { created += it }
 
     @BeforeTest
     fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun close() {
+        created.forEach { it.viewModelScope.cancel() }
         scope.cancel()
         Dispatchers.resetMain()
         db.close()

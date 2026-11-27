@@ -60,6 +60,20 @@ object AppIcons {
             "L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z",
     )
 
+    private const val CROSSHAIR =
+        "M20.94,11c-0.46,-4.17 -3.77,-7.48 -7.94,-7.94L13,1h-2v2.06C6.83,3.52 3.52,6.83 3.06,11L1,11v2h2.06" +
+            "c0.46,4.17 3.77,7.48 7.94,7.94L11,23h2v-2.06c4.17,-0.46 7.48,-3.77 7.94,-7.94L23,13v-2h-2.06z" +
+            "M12,19c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z"
+
+    /** Location off: the crosshair. */
+    val LocationOff = icon("LocationOff", CROSSHAIR)
+
+    /** Following, north up: the crosshair with a dot. */
+    val LocationOn = icon("LocationOn", "M12,8c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4z$CROSSHAIR")
+
+    /** Following in the user's direction: the navigation arrow. */
+    val Heading = icon("Heading", "M12,2L4.5,20.29l0.71,0.71L12,18l6.79,3 0.71,-0.71z")
+
     private const val VIEWPORT = 24f
 
     private fun icon(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, VIEWPORT, VIEWPORT, autoMirror = true)
