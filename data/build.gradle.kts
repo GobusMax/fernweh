@@ -19,6 +19,7 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.coroutines.test)
             implementation(libs.turbine)
+            implementation(libs.room3.testing)
         }
         // The GPX corpus lives with :core's tests.
         jvmTest { resources.srcDir("../core/src/jvmTest/resources") }

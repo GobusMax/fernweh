@@ -1,5 +1,6 @@
 package net.fernweh.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -77,12 +78,17 @@ interface TrailDao {
 @Database(
     entities = [
         TrailEntity::class, TrailFts::class, GeometryEntity::class, WaypointEntity::class, PluginDataEntity::class, SourceFileEntity::class,
+        SettingEntity::class,
     ],
-    version = 1,
+    version = 2,
+    // 2: settings table (pace, map view).
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(FernwehDatabaseConstructor::class)
 abstract class FernwehDatabase : RoomDatabase() {
     abstract fun trails(): TrailDao
+
+    abstract fun settings(): SettingDao
 }
 
 @Suppress("KotlinNoActualForExpect")
