@@ -32,7 +32,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import net.fernweh.core.geo.Geo
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.HillshadeMethod
 import org.maplibre.compose.expressions.value.LineJoin
@@ -77,7 +79,8 @@ fun rememberFernwehMapState(
         content = {
             TerrainShading()
             Outlines(currentOutlines.value)
-            if (overlay != null && trailStyle != null) TrailLayers(overlay, trailStyle)
+            // Trails go above roads but below the labels, which stay readable.
+            if (overlay != null && trailStyle != null) Anchor.Below(FIRST_LABEL_LAYER) { TrailLayers(overlay, trailStyle) }
         },
     )
 }
@@ -123,6 +126,7 @@ private fun Outlines(outlines: List<Bounds>) {
 }
 
 private val OUTLINE = Color(0xFF2F5D8C)
+private const val FIRST_LABEL_LAYER = "waterway_line_label"
 private const val CARDINALS = 4
 private const val SNAP_DEGREES = 10.0
 private const val HEADING_SPREAD = 0.3f
@@ -239,8 +243,20 @@ suspend fun MapState.placeName(frame: DpRect): String? {
 /** Changes the zoom by [delta], keeping the centre (the non-drag way to zoom). */
 suspend fun MapState.zoomBy(delta: Double) = animateCamera(CameraUpdate(zoom = cameraPosition.zoom + delta))
 
-/** Shows [bounds] whole, in the part of the map not covered by the insets given to [FernwehMap]. */
-suspend fun MapState.show(bounds: Bounds) = fitCameraToBounds(BoundingBox(bounds.west, bounds.south, bounds.east, bounds.north))
+/**
+ * Shows [bounds] whole, with a margin, in the part of the map not covered by the insets given to
+ * [FernwehMap] (status bar, sheet), and clear of MapLibre's attribution at the bottom.
+ */
+suspend fun MapState.show(bounds: Bounds) = fitCameraToBounds(
+    BoundingBox(bounds.west, bounds.south, bounds.east, bounds.north),
+    CameraFit(fitPadding = DpPadding(FIT_MARGIN, FIT_MARGIN, FIT_MARGIN_END, FIT_MARGIN_BOTTOM)),
+)
+
+private val FIT_MARGIN = 32.dp
+
+/** Clear of the map buttons at the right edge. */
+private val FIT_MARGIN_END = 88.dp
+private val FIT_MARGIN_BOTTOM = 64.dp
 
 /** The map's rotation in degrees clockwise from north. */
 val MapState.bearing: Double get() = cameraPosition.bearing

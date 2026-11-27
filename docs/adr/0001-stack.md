@@ -34,6 +34,12 @@ Keep this list current. Each entry is a place where an upstream release may brea
 - **Material 3 for Compose Multiplatform 1.12.2** is `1.12.0-alpha03`, the pairing JetBrains ships (Material3 1.5.0-alpha22). The stable 1.9.0 is a year older.
 - **maplibre-compose** is pre-1.0, with breaking changes expected between minor versions. It is used only inside `:maps`.
 - **`-Xexpect-actual-classes`** is passed in Room modules, because Room generates the `actual` of the database constructor.
+- **Opt-ins in use:**
+  - `@ExperimentalMaterial3Api` for TopAppBar;
+  - `@ExperimentalLayoutApi` for FlowRow (trail page);
+  - `@ExperimentalCoroutinesApi` for `flatMapLatest`;
+  - `@ExperimentalTestApi` for Compose UI tests (`runComposeUiTest`, v2) in `:designsystem`.
+- **navigationevent-compose 1.1.0** (`NavigationBackHandler`, for the map sheet's Back) is an early 1.x API from AndroidX.
 
 ## Consequences
 - **compileSdk 37:** Compose 1.12 and lifecycle 2.11 require it. AGP installed platform 37 automatically, since the SDK licence was already accepted.

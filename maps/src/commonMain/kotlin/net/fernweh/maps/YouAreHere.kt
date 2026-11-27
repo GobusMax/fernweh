@@ -29,12 +29,7 @@ class YouAreHere internal constructor(private val location: LocationState, priva
             Fix(m.position.latitude, m.position.longitude, location.mostAccurateBearing()?.let(::degrees))
         }
 
-    val permission: Permission
-        get() = when (location.permission) {
-            is LocationPermission.Granted -> Permission.GRANTED
-            is LocationPermission.NotGranted -> Permission.DENIED
-            else -> Permission.UNKNOWN
-        }
+    val permission: Permission get() = permissionOf(location.permission)
 
     fun requestPermission() = location.requestPermission()
 
@@ -54,4 +49,14 @@ fun rememberYouAreHere(active: Boolean): YouAreHere {
     val location = rememberLocationState(headingProvider = rememberDefaultHeadingProvider(), enabled = active)
     val settings = rememberSystemSettingsLauncher()
     return remember(location, settings) { YouAreHere(location, settings) }
+}
+
+/**
+ * Android reports "not granted" before the app has ever asked, too; only when it may not ask
+ * again ([LocationPermission.NotGranted.canRequest] false) is it a refusal that needs the settings.
+ */
+internal fun permissionOf(permission: LocationPermission): YouAreHere.Permission = when (permission) {
+    is LocationPermission.Granted -> YouAreHere.Permission.GRANTED
+    is LocationPermission.NotGranted -> if (permission.canRequest == false) YouAreHere.Permission.DENIED else YouAreHere.Permission.UNKNOWN
+    else -> YouAreHere.Permission.UNKNOWN
 }

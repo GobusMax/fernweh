@@ -12,3 +12,4 @@ changes is superseded by a new record, not edited away.
 | [0005](0005-database.md) | Room 3 on bundled SQLite (spike result) |
 | [0006](0006-map-plumbing.md) | Map plumbing: every request through one gateway, our own tile store, OpenGL ES (spike result) |
 | [0007](0007-offline-areas.md) | Offline areas: shared tiles with reference counts, limits on what is fetched, trail corridors, user-started downloads |
+| [0008](0008-map-screen.md) | Map screen: one sheet with three heights, selection in the route, linked profile, explained numbers, no-connection causes |

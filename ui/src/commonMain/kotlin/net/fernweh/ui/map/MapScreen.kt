@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -129,7 +130,7 @@ fun MapScreen(
             FernwehMap(
                 map,
                 Modifier.fillMaxSize(),
-                insets = PaddingValues(bottom = sheet.visibleHeight),
+                insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = sheet.visibleHeight),
                 overlay = overlay,
                 trailStyle = trailStyle,
                 onPanStart = { location.follow = Follow.OFF },
@@ -193,6 +194,9 @@ private class LocationControl {
     var locating by mutableStateOf(false)
     var asking by mutableStateOf(false)
 
+    /** The system was asked; if it then still says no, follow-me stops instead of waiting forever. */
+    var requested by mutableStateOf(false)
+
     fun tap(you: YouAreHere, onDenied: () -> Unit) {
         when (you.permission) {
             YouAreHere.Permission.GRANTED -> {
@@ -209,12 +213,14 @@ private class LocationControl {
         asking = false
         locating = true
         follow = Follow.NORTH_UP
+        requested = true
         you.requestPermission()
     }
 
     fun stop() {
         follow = Follow.OFF
         locating = false
+        requested = false
     }
 }
 
@@ -285,7 +291,11 @@ private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl
             map.moveTo(fix.lat, fix.lon, if (follow == Follow.HEADING) fix.bearing ?: 0.0 else 0.0)
         }
     }
-    LaunchedEffect(you.permission) { if (you.permission == YouAreHere.Permission.DENIED) location.stop() }
+    LaunchedEffect(you.permission) {
+        val refused = you.permission == YouAreHere.Permission.DENIED ||
+            location.requested && you.permission != YouAreHere.Permission.GRANTED
+        if (refused) location.stop()
+    }
 }
 
 @Composable

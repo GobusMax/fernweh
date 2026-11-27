@@ -129,7 +129,7 @@
     <string name="section_flat">Flach</string>
     <string name="descent_m">↓&#160;%1$s&#160;m</string>
     <string name="grade_percent">%1$s&#160;%</string>
-    <string name="estimate_hm">%1$s&#160;h %2$s&#160;min</string>
+    <string name="estimate_hm">%1$s&#160;h&#160;%2$s&#160;min</string>
     <string name="estimate_m">%1$s&#160;min</string>
     <string name="estimate_about">≈&#160;%1$s</string>
     <string name="trail_summary">%1$s. %2$s, %3$s, %4$s. Etwa %5$s Gehzeit im Tempo „%6$s“.</string>
