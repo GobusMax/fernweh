@@ -155,4 +155,50 @@ class LibraryTest {
         assertEquals("\"lauter\"* \"wen\"*", Library.ftsQuery("  lauter   wen "))
         assertNull(Library.ftsQuery("  "))
     }
+
+    @Test
+    fun trailLinesListEveryTrailSimplified() = runTest {
+        import("lauterbrunnen-synthetic.gpx")
+        val line = library.trailLines().first().single()
+        val original = library.document(line.id)!!.lines().first()
+        val drawn = line.lines.single()
+        assertTrue(drawn.size < original.size, "${drawn.size} < ${original.size}")
+        assertEquals(original.first(), drawn.first())
+        assertEquals(original.last(), drawn.last())
+        assertEquals("Lauterbrunnen loop", line.name)
+    }
+
+    @Test
+    fun detailsHaveProfileAndWaypoints() = runTest {
+        val loop = import("lauterbrunnen-synthetic.gpx").id
+        val details = library.details(loop)!!
+        assertEquals(details.summary.distanceM, details.profile.lengthM, 1.0)
+        assertTrue(!details.profile.hasElevation, "the synthetic loop has no <ele>")
+        assertTrue(library.details(import("rigi.gpx").id)!!.profile.hasElevation)
+        val tour = import("osmand.gpx").id
+        assertEquals(2, library.details(tour)!!.waypoints.size)
+    }
+
+    @Test
+    fun detailsOfADeletedTrailAreNull() = runTest {
+        val id = import("rigi.gpx").id
+        library.delete(id)
+        assertNull(library.details(id))
+        assertNull(library.details("no-such-trail"))
+    }
+
+    @Test
+    fun trailLinesFollowDeletes() = runTest {
+        val id = import("rigi.gpx").id
+        assertEquals(1, library.trailLines().first().size)
+        library.delete(id)
+        assertEquals(0, library.trailLines().first().size)
+    }
+
+    @Test
+    fun summariesKeepOrderAndSkipUnknown() = runTest {
+        val a = import("rigi.gpx").id
+        val b = import("osmand.gpx").id
+        assertEquals(listOf(b, a), library.summaries(listOf(b, "gone", a)).map { it.id })
+    }
 }

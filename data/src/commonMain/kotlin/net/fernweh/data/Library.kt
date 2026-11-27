@@ -8,16 +8,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import net.fernweh.core.geo.LatLon
 import net.fernweh.core.gpx.GpxDocument
 import net.fernweh.core.gpx.GpxException
 import net.fernweh.core.gpx.GpxMetadata
-import net.fernweh.core.gpx.GpxPoint
 import net.fernweh.core.gpx.GpxReader
 import net.fernweh.core.gpx.GpxWaypoint
 import net.fernweh.core.gpx.GpxWriter
 import net.fernweh.core.id.HybridClock
 import net.fernweh.core.id.Uuid7
 import net.fernweh.core.share.ShareSafely
+import net.fernweh.core.track.Profile
 import net.fernweh.core.track.TrackCodec
 import net.fernweh.core.track.TrackStats
 import kotlin.random.Random
@@ -37,6 +38,18 @@ data class TrailSummary(
     val ascentM: Double?,
     val descentM: Double?,
     val durationMs: Long?,
+)
+
+/** A trail as the map draws it: simplified lines, one per track segment (or route). */
+data class TrailLine(val id: String, val name: String, val lines: List<List<LatLon>>)
+
+/** A trail with everything its page shows. [lines] and [profile] are in full detail. */
+data class TrailDetails(
+    val summary: TrailSummary,
+    val description: String?,
+    val lines: List<List<LatLon>>,
+    val profile: Profile,
+    val waypoints: List<GpxWaypoint>,
 )
 
 enum class ImportProblem { NOT_GPX, BAD_COORDINATES, NO_POINTS, TOO_LARGE }
@@ -66,7 +79,7 @@ class Library(
     private val now: () -> Long,
     private val random: Random = Random.Default,
 ) {
-    private val dao = db.trails()
+    internal val dao = db.trails()
 
     fun trails(query: String = "", sort: SortOrder = SortOrder.NEWEST): Flow<List<TrailSummary>> {
         val match = ftsQuery(query)
@@ -239,15 +252,6 @@ class Library(
         name = name, description = desc, symbol = sym, type = type,
         rest = point.rest?.let { StoredDocument.json.encodeToString(Raw.serializer(), Raw.of(it)) },
         updatedAt = stamp, rev = 1, deletedAt = null,
-    )
-
-    private fun WaypointEntity.toGpx() = GpxWaypoint(
-        GpxPoint(lat, lon, ele, time, rest?.let { StoredDocument.json.decodeFromString(Raw.serializer(), it).toRaw() }),
-        name, description, symbol, type,
-    )
-
-    private fun TrailEntity.summary() = TrailSummary(
-        uuid, name, Origin.valueOf(origin), createdAt, startedAt, distanceM, ascentM, descentM, durationMs,
     )
 
     private fun GpxDocument.withName(name: String): GpxDocument =
