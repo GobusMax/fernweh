@@ -30,6 +30,8 @@ style:
     ignoreAnnotated: ['Composable']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
+    # An enum entry names its values (PacePreset.FAST(0.75)).
+    ignoreEnums: true
     excludes: ['**/commonTest/**', '**/jvmTest/**', '**/androidDeviceTest/**', '**/*.kts']
   ReturnCount:
     max: 3
