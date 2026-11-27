@@ -1,0 +1,81 @@
+package net.fernweh.designsystem
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class ElevationProfileTest {
+    private val series = ProfileSeries(
+        distancesM = doubleArrayOf(0.0, 1000.0, 2000.0, 3000.0),
+        elevationsM = doubleArrayOf(500.0, 500.0, 600.0, 500.0),
+        partStarts = intArrayOf(0),
+        sectionStartsM = doubleArrayOf(0.0, 1000.0, 2000.0),
+    )
+
+    @Test
+    fun setProgressMovesTheCursor() = runComposeUiTest {
+        var cursor: Double? = null
+        setContent { Profile(cursorM = 10.0) { cursor = it } }
+        onNodeWithTag(TAG).performSemanticsAction(SemanticsActions.SetProgress) { it(500f) }
+        assertEquals(500.0, cursor!!, 1e-6)
+    }
+
+    @Test
+    fun nextSectionActionJumps() = runComposeUiTest {
+        var cursor: Double? = null
+        setContent { Profile(cursorM = 10.0) { cursor = it } }
+        val actions = onNodeWithTag(TAG).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        actions.single { it.label == "Next section" }.action()
+        assertEquals(1000.0, cursor!!, 1e-6)
+    }
+
+    @Test
+    fun descriptionFollowsCursor() = runComposeUiTest {
+        setContent { Profile(cursorM = 1500.0) {} }
+        onNodeWithTag(TAG).assertContentDescriptionEquals("at 1500 m")
+        val range = onNodeWithTag(TAG).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals(1500f, range.current, 1e-3f)
+        assertEquals(3000f, range.range.endInclusive, 1e-3f)
+    }
+
+    @Test
+    fun infoButtonOpensItsText() = runComposeUiTest {
+        setContent { MaterialTheme { InfoButton("Ascent", "Smoothed at 5 m.", "About ascent", "OK") } }
+        onNodeWithContentDescription("About ascent").performClick()
+        onNodeWithText("Smoothed at 5 m.").assertExists()
+        onNodeWithText("OK").performClick()
+        onNodeWithText("Smoothed at 5 m.").assertDoesNotExist()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Profile(cursorM: Double?, onCursor: (Double) -> Unit) = MaterialTheme {
+        ElevationProfile(
+            series = series,
+            cursorM = cursorM,
+            onCursor = onCursor,
+            describe = { "at ${it.toInt()} m" },
+            nextSectionLabel = "Next section",
+            previousSectionLabel = "Previous section",
+            modifier = Modifier.size(300.dp, 120.dp).testTag(TAG),
+        )
+    }
+
+    private companion object {
+        const val TAG = "profile"
+    }
+}
