@@ -19,6 +19,7 @@ data class TrailWords(
     val down: String,
     val grade: String,
     val hoursMinutes: String,
+    val height: String,
     val minutes: String,
     val summary: String,
     val summaryFlat: String,
@@ -59,6 +60,11 @@ fun summaryParagraph(view: TrailView, words: TrailWords): String {
         fill(words.summaryFlat, name, words.distance(trail.distanceM), time, pace)
     }
 }
+
+/** Where the profile cursor is, in words: distance, then elevation and slope where known ("1.2 km, 1420 m, climbing"). */
+fun describeProfilePoint(words: TrailWords, distanceM: Double, eleM: Double?, slope: String?): String =
+    listOfNotNull(words.distance(distanceM), eleM?.let { fill(words.height, words.number(it, 0)) }, slope?.takeIf { it.isNotBlank() })
+        .joinToString(", ")
 
 /** One section in words: "Climb, 1.2 km, ↑ 140 m, 12 %"; a flat stretch is just kind and length. */
 fun sectionLine(section: Section, words: TrailWords): String {

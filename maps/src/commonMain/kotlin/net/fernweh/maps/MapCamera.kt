@@ -1,0 +1,99 @@
+package net.fernweh.maps
+
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import net.fernweh.core.geo.Geo
+import org.maplibre.compose.camera.CameraFit
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.map.MapState
+import org.maplibre.compose.util.DpPadding
+import org.maplibre.spatialk.geojson.BoundingBox
+import org.maplibre.spatialk.geojson.Point
+import org.maplibre.spatialk.geojson.Position
+
+// Camera and query helpers on the map, so screens never handle MapLibre's types beyond MapState.
+
+/**
+ * The direction to draw on screen for a [heading] (degrees from north) while the map is turned by
+ * [mapBearing]: the markers are drawn in screen space, so the map's rotation is taken off.
+ */
+internal fun headingOnScreen(heading: Double, mapBearing: Double): Float =
+    (((heading - mapBearing) % FULL_TURN + FULL_TURN) % FULL_TURN).toFloat()
+
+private const val FULL_TURN = 360.0
+
+/** Where the map looks now. */
+fun MapState.view(): MapView = cameraPosition.let { MapView(it.center.latitude, it.center.longitude, it.zoom) }
+
+/** Current visible bounds of [state], or null while the map has no viewport. */
+fun MapState.visibleBounds(): Bounds? = getVisibleBounds()?.let {
+    Bounds(it.southwest.longitude, it.southwest.latitude, it.northeast.longitude, it.northeast.latitude)
+}
+
+/** The map rectangle under [frame] (screen coordinates in the map), or null while the map has no viewport. */
+fun MapState.boundsOf(frame: DpRect): Bounds? {
+    val corners = listOf(
+        DpOffset(frame.left, frame.top),
+        DpOffset(frame.right, frame.top),
+        DpOffset(frame.left, frame.bottom),
+        DpOffset(frame.right, frame.bottom),
+    ).map { positionFromScreenLocation(it) ?: return null }
+    return Bounds(
+        corners.minOf { it.longitude }.coerceAtLeast(-MAX_LON),
+        corners.minOf { it.latitude }.coerceAtLeast(-MAX_LAT),
+        corners.maxOf { it.longitude }.coerceAtMost(MAX_LON),
+        corners.maxOf { it.latitude }.coerceAtMost(MAX_LAT),
+    )
+}
+
+/**
+ * A name for the area under [frame], from the place labels the map shows there: the largest
+ * kind of place present (city, then town, village, other), and of those the one nearest the
+ * middle. Null when no place is labelled. Works offline: it reads what is drawn.
+ */
+suspend fun MapState.placeName(frame: DpRect): String? {
+    val middle = positionFromScreenLocation(DpOffset((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2)) ?: return null
+    return queryRenderedFeatures(frame, PLACE_LAYERS).mapNotNull { feature ->
+        val props = feature.properties ?: return@mapNotNull null
+        val name = (props["name:latin"] ?: props["name"])?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        val at = (feature.geometry as? Point)?.coordinates
+        if (name == null || at == null) return@mapNotNull null
+        val rank = PLACE_CLASSES.indexOf(props["class"]?.jsonPrimitive?.contentOrNull).let { if (it < 0) PLACE_CLASSES.size else it }
+        Triple(name, rank, Geo.distance(at.latitude, at.longitude, middle.latitude, middle.longitude))
+    }.minWithOrNull(compareBy({ it.second }, { it.third }))?.first
+}
+
+/** Changes the zoom by [delta], keeping the centre (the non-drag way to zoom). */
+suspend fun MapState.zoomBy(delta: Double) = animateCamera(CameraUpdate(zoom = cameraPosition.zoom + delta))
+
+/**
+ * Shows [bounds] whole, with a margin, in the part of the map not covered by the insets given to
+ * [FernwehMap] (status bar, sheet), and clear of MapLibre's attribution at the bottom.
+ */
+suspend fun MapState.show(bounds: Bounds) = fitCameraToBounds(
+    BoundingBox(bounds.west, bounds.south, bounds.east, bounds.north),
+    CameraFit(fitPadding = DpPadding(FIT_MARGIN, FIT_MARGIN, FIT_MARGIN_END, FIT_MARGIN_BOTTOM)),
+)
+
+private val FIT_MARGIN = 32.dp
+
+/** Clear of the map buttons at the right edge. */
+private val FIT_MARGIN_END = 88.dp
+private val FIT_MARGIN_BOTTOM = 64.dp
+
+/** The map's rotation in degrees clockwise from north. */
+val MapState.bearing: Double get() = cameraPosition.bearing
+
+suspend fun MapState.northUp() = animateCamera(CameraUpdate(bearing = 0.0))
+
+/** Centres the map on a position (follow mode), turning it to [bearing] when given. */
+suspend fun MapState.moveTo(lat: Double, lon: Double, bearing: Double?) =
+    animateCamera(CameraUpdate(center = Position(lon, lat), bearing = bearing))
+
+private const val MAX_LAT = 85.0
+private const val MAX_LON = 180.0
+private val PLACE_LAYERS = setOf("label_city_capital", "label_city", "label_town", "label_village", "label_other")
+private val PLACE_CLASSES = listOf("city", "town", "village")

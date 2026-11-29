@@ -67,6 +67,7 @@ fun rememberTrailWords(): TrailWords {
         down = stringResource(Res.string.descent_m),
         grade = stringResource(Res.string.grade_percent),
         hoursMinutes = stringResource(Res.string.estimate_hm),
+        height = stringResource(Res.string.height_m),
         minutes = stringResource(Res.string.estimate_m),
         summary = stringResource(Res.string.trail_summary),
         summaryFlat = stringResource(Res.string.trail_summary_flat),
@@ -118,7 +119,7 @@ fun TrailSheetContent(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                keyNumbers(view, words),
+                keyNumbers(view, words, stringResource(Res.string.estimate_about)),
                 style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -132,12 +133,12 @@ fun TrailSheetContent(
     }
 }
 
-private fun keyNumbers(view: TrailView, words: TrailWords): String {
+private fun keyNumbers(view: TrailView, words: TrailWords, about: String): String {
     val trail = view.details.summary
     return listOfNotNull(
         words.distance(trail.distanceM),
         trail.ascentM?.let { words.ascent(it) },
-        fill("≈ %1\$s", words.duration(view.estimate.movingSeconds)),
+        fill(about, words.duration(view.estimate.movingSeconds)),
     ).joinToString("  ·  ")
 }
 
@@ -159,8 +160,6 @@ private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, 
         return
     }
     val series = remember(profile, view.sections) { profile.toSeries(view.sections) }
-    val at = stringResource(Res.string.profile_at)
-    val height = stringResource(Res.string.height_m)
     val kinds = mapOf(
         SectionKind.CLIMB to stringResource(Res.string.profile_climbing),
         SectionKind.DESCENT to stringResource(Res.string.profile_descending),
@@ -171,9 +170,8 @@ private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, 
         cursorM = cursorM,
         onCursor = onCursor,
         describe = { d ->
-            val ele = profile.at(d).ele?.let { fill(height, words.number(it, 0)) }.orEmpty()
-            val kind = view.sections.firstOrNull { d >= it.fromM && d <= it.toM }?.kind?.let { kinds[it] }.orEmpty()
-            fill(at, words.distance(d), ele, kind)
+            val kind = view.sections.firstOrNull { d >= it.fromM && d <= it.toM }?.kind?.let { kinds[it] }
+            describeProfilePoint(words, d, profile.at(d).ele, kind)
         },
         nextSectionLabel = stringResource(Res.string.next_section),
         previousSectionLabel = stringResource(Res.string.previous_section),
@@ -202,7 +200,10 @@ private fun Numbers(view: TrailView, words: TrailWords) {
         elevations.maxOrNull()?.let { Number(stringResource(Res.string.label_highest), fill(height, words.number(it, 0))) }
         elevations.minOrNull()?.let { Number(stringResource(Res.string.label_lowest), fill(height, words.number(it, 0))) }
         trail.durationMs?.let { Number(stringResource(Res.string.label_recorded), words.duration(it / MS_PER_SECOND)) }
-        Number(stringResource(Res.string.label_estimate), fill("≈ %1\$s", words.duration(view.estimate.movingSeconds)))
+        Number(
+            stringResource(Res.string.label_estimate),
+            stringResource(Res.string.estimate_about, words.duration(view.estimate.movingSeconds)),
+        )
     }
 }
 

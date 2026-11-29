@@ -160,8 +160,6 @@
     <string name="ascent_info_text">Ein Anstieg oder Abfall zählt, sobald er 5&#160;m vom letzten Wendepunkt erreicht. So bleibt GPS-Rauschen draußen. Apps glätten unterschiedlich, daher können ihre Summen abweichen.</string>
     <string name="elevation_source_file">Höhen aus der Datei (GPS oder Barometer)</string>
     <string name="no_elevation">Diese Tour hat keine Höhendaten.</string>
-    <string name="profile_at">%1$s, %2$s, %3$s</string>
-    <string name="profile_at_flat">%1$s</string>
     <string name="profile_climbing">steigend</string>
     <string name="profile_descending">fallend</string>
     <string name="profile_level">eben</string>

@@ -1,8 +1,13 @@
 package net.fernweh.maps
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.transformLatest
 import net.fernweh.net.FetchResult
 import net.fernweh.net.Gateway
 import net.fernweh.net.Refusal
@@ -23,10 +28,10 @@ import org.maplibre.compose.resource.MapResourceRequest
  */
 class MapResources(private val gateway: Gateway, private val store: TileStore) : MapResourceProvider {
 
-    private val _tilesMissing = MutableStateFlow(false)
+    private val _tileLoads = MutableSharedFlow<TileLoad>(extraBufferCapacity = TILE_EVENTS)
 
-    /** True after a tile could not be loaded (from the store or the network), false after one could. */
-    val tilesMissing: StateFlow<Boolean> = _tilesMissing.asStateFlow()
+    /** How each tile load ended, for [missingTiles]. */
+    val tileLoads: SharedFlow<TileLoad> = _tileLoads.asSharedFlow()
 
     override fun accepts(request: MapResourceRequest): Boolean =
         request.url.startsWith("https://") || request.url.startsWith("http://")
@@ -50,14 +55,22 @@ class MapResources(private val gateway: Gateway, private val store: TileStore) :
      * not stored (MapLibre's ambient cache keeps them).
      */
     private suspend fun tile(url: String, key: TileKey, priorEtag: String?, hasPriorData: Boolean): MapResourceLoad {
-        val load = store.tile(key)?.let { if (it.isEmpty()) MapResourceLoad.NoContent() else MapResourceLoad.Bytes(it) }
+        val stored = store.tile(key)?.let { if (it.isEmpty()) MapResourceLoad.NoContent() else MapResourceLoad.Bytes(it) }
+        val fromStore = stored != null
+        val load = stored
             ?: when (val result = gateway.get(url, ifNoneMatch = priorEtag)) {
                 is FetchResult.Ok -> MapResourceLoad.Bytes(result.bytes, etag = result.etag)
                 FetchResult.NotModified -> if (hasPriorData) MapResourceLoad.NotModified() else notModifiedWithoutBody()
                 FetchResult.NotFound -> MapResourceLoad.NoContent()
                 else -> result.toFailure()
             }
-        _tilesMissing.value = load is MapResourceLoad.Failed
+        _tileLoads.tryEmit(
+            when {
+                load is MapResourceLoad.Failed -> TileLoad.FAILED
+                fromStore -> TileLoad.STORED
+                else -> TileLoad.NETWORK
+            },
+        )
         return load
     }
 
@@ -103,5 +116,25 @@ private fun Int?.toError() = when {
     else -> MapResourceError.Other
 }
 
+/** How a tile load ended. */
+enum class TileLoad { FAILED, STORED, NETWORK }
+
+/**
+ * Whether the map is missing tiles: true from a failed load until [windowMs] pass without another
+ * failure, or until a tile arrives from the network (connected again). Tiles from the store don't
+ * clear it: at the edge of a downloaded area they load beside the missing ones.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun missingTiles(loads: Flow<TileLoad>, windowMs: Long): Flow<Boolean> = loads
+    .filter { it != TileLoad.STORED }
+    .transformLatest { load ->
+        if (load == TileLoad.FAILED) {
+            emit(true)
+            delay(windowMs)
+        }
+        emit(false)
+    }
+
+private const val TILE_EVENTS = 64
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private const val HTTP_SERVER_ERROR = 500

@@ -4,7 +4,10 @@ import androidx.room3.RoomDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -88,15 +91,44 @@ class AppGraph(
     /** Free space where offline maps are stored. */
     fun freeBytes(): Long = usableBytes(dataDir)
 
-    /** Remembers where the map looks, for the next start. */
+    private val _mapViewReady = MutableStateFlow(false)
+
+    /** True once the saved map view is read; maps wait for it, so they open where they were left. */
+    val mapViewReady: StateFlow<Boolean> = _mapViewReady.asStateFlow()
+
+    /**
+     * Remembers where the map looks, for the next start. Writes are conflated: the last view is
+     * stored once the camera has rested for a moment (follow-me moves it every second).
+     */
     fun saveMapView(view: MapView) {
         mapView.value = view
-        scope.launch { settings.setMapView(SavedView(view.lat, view.lon, view.zoom)) }
     }
 
     /** Call once at app start, before any map is shown. */
     fun start() {
         maps.install()
-        scope.launch { settings.mapView()?.let { mapView.value = MapView(it.lat, it.lon, it.zoom) } }
+        scope.launch { loadMapView() }
+    }
+
+    /** Reads the saved map view, then keeps saving changes (one writer, so no older view wins). */
+    @OptIn(FlowPreview::class)
+    internal suspend fun loadMapView() {
+        if (_mapViewReady.value) return
+        settings.mapView()?.let { mapView.value = MapView(it.lat, it.lon, it.zoom) }
+        var stored = mapView.value
+        _mapViewReady.value = true
+        scope.launch {
+            // The state flow hands over its current value, so a view set before this collects isn't lost.
+            mapView.debounce(SAVE_AFTER_MS).collect {
+                if (it != stored) {
+                    settings.setMapView(SavedView(it.lat, it.lon, it.zoom))
+                    stored = it
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val SAVE_AFTER_MS = 2_000L
     }
 }

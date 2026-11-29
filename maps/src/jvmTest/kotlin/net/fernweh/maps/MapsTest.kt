@@ -3,6 +3,7 @@ package net.fernweh.maps
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import net.fernweh.net.Gateway
 import net.fernweh.net.HostRule
@@ -16,6 +17,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MapsTest {
     private val fetched = mutableListOf<String>()
     private val gateway = Gateway(
@@ -189,16 +191,17 @@ class MapsTest {
     }
 
     @Test
-    fun tilesMissingSetAndClearedByTileLoads() = runTest {
+    fun tileLoadsReportHowTheyEnded() = runTest {
+        val seen = mutableListOf<TileLoad>()
+        val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { resources.tileLoads.collect { seen += it } }
         gateway.offline.value = true
-        val missing = "https://tiles.openfreemap.org/planet/v1/14/1/1.pbf"
-        assertEquals(false, resources.tilesMissing.value)
-        resources.resolve(missing, MapResourceKind.Tile, null, false)
-        assertEquals(true, resources.tilesMissing.value)
-        val key = TileKey("openfreemap", 14, 2, 2)
-        store.putTiles(listOf(key to byteArrayOf(1)))
+        resources.resolve("https://tiles.openfreemap.org/planet/v1/14/1/1.pbf", MapResourceKind.Tile, null, false)
+        store.putTiles(listOf(TileKey("openfreemap", 14, 2, 2) to byteArrayOf(1)))
         resources.resolve("https://tiles.openfreemap.org/planet/v1/14/2/2.pbf", MapResourceKind.Tile, null, false)
-        assertEquals(false, resources.tilesMissing.value, "a stored tile counts as loaded")
+        gateway.offline.value = false
+        resources.resolve("https://tiles.openfreemap.org/planet/v1/14/3/3.pbf", MapResourceKind.Tile, null, false)
+        assertEquals(listOf(TileLoad.FAILED, TileLoad.STORED, TileLoad.NETWORK), seen)
+        job.cancel()
     }
 
     private fun estimate(bounds: Bounds, layers: List<AreaLayer>) = AreaEstimate.of(AreaPlanner.region(bounds, layers))

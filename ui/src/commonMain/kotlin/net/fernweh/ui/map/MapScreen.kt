@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,12 +43,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.compose.map.MapState
 import net.fernweh.core.geo.LatLon
 import net.fernweh.data.TrailDetails
@@ -84,9 +88,6 @@ import net.fernweh.ui.text
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** Follow-me: off, following with north up, following in the user's direction. */
-private enum class Follow { OFF, NORTH_UP, HEADING }
-
 private val trailStyle = TrailStyle(
     line = TrailColors.line,
     lineCasing = TrailColors.lineCasing,
@@ -113,7 +114,13 @@ fun MapScreen(
     val state by viewModel.state.collectAsState()
     val sheet = rememberMapSheetState()
     val overlay = remember { TrailOverlay() }
-    val map = rememberFernwehMapState(graph.maps.baseMap, graph.mapView.value, overlay = overlay, trailStyle = trailStyle)
+    // The saved map view is read before the map is created, so the map opens where it was left.
+    val ready by graph.mapViewReady.collectAsState()
+    val map = if (ready) {
+        rememberFernwehMapState(graph.maps.baseMap, graph.mapView.value, overlay = overlay, trailStyle = trailStyle)
+    } else {
+        null
+    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val location = remember { LocationControl() }
@@ -133,7 +140,7 @@ fun MapScreen(
                 insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = sheet.visibleHeight),
                 overlay = overlay,
                 trailStyle = trailStyle,
-                onPanStart = { location.follow = Follow.OFF },
+                onPanStart = { location.panned() },
             )
         }
         Column(
@@ -150,7 +157,7 @@ fun MapScreen(
         Controls(
             follow = location.follow,
             onSelectArea = onSelectArea,
-            onFollow = { location.tap(you) { scope.launch { offerLocationSettings(snackbar, you) } } },
+            onFollow = { location.tap(you.permission) { scope.launch { offerLocationSettings(snackbar, you) } } },
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = sheet.visibleHeight + CONTROLS_ABOVE),
         )
         MapSheet(
@@ -181,46 +188,14 @@ fun MapScreen(
             viewModel.onAction(MapAction.DismissOffline)
         }
     }
-    if (location.asking) LocationRationale(onContinue = { location.start(you) }, onDismiss = { location.asking = false })
-}
-
-/**
- * Follow-me and the location dot: asks for permission only when the button is tapped, with the
- * reason first; a refusal points to the app's settings. Tracking runs only while [locating].
- */
-@Stable
-private class LocationControl {
-    var follow by mutableStateOf(Follow.OFF)
-    var locating by mutableStateOf(false)
-    var asking by mutableStateOf(false)
-
-    /** The system was asked; if it then still says no, follow-me stops instead of waiting forever. */
-    var requested by mutableStateOf(false)
-
-    fun tap(you: YouAreHere, onDenied: () -> Unit) {
-        when (you.permission) {
-            YouAreHere.Permission.GRANTED -> {
-                locating = true
-                follow = Follow.entries[(follow.ordinal + 1) % Follow.entries.size]
-            }
-            YouAreHere.Permission.UNKNOWN -> asking = true
-            YouAreHere.Permission.DENIED -> onDenied()
-        }
-    }
-
-    /** The user agreed to the reason: ask the system and follow once allowed. */
-    fun start(you: YouAreHere) {
-        asking = false
-        locating = true
-        follow = Follow.NORTH_UP
-        requested = true
-        you.requestPermission()
-    }
-
-    fun stop() {
-        follow = Follow.OFF
-        locating = false
-        requested = false
+    if (location.asking) {
+        LocationRationale(
+            onContinue = {
+                location.agreed()
+                you.requestPermission()
+            },
+            onDismiss = { location.asking = false },
+        )
     }
 }
 
@@ -291,11 +266,17 @@ private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl
             map.moveTo(fix.lat, fix.lon, if (follow == Follow.HEADING) fix.bearing ?: 0.0 else 0.0)
         }
     }
-    LaunchedEffect(you.permission) {
-        val refused = you.permission == YouAreHere.Permission.DENIED ||
-            location.requested && you.permission != YouAreHere.Permission.GRANTED
-        if (refused) location.stop()
+    // The system's permission dialog pauses the app; once it is back, its answer is known.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(location.awaitingAnswer) {
+        if (!location.awaitingAnswer) return@LaunchedEffect
+        // No pause within a moment: the system answered without a dialog.
+        withTimeoutOrNull(DIALOG_APPEARS_MS) { lifecycle.currentStateFlow.first { !it.isAtLeast(Lifecycle.State.RESUMED) } }
+        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+        delay(ANSWER_SETTLE_MS)
+        location.answered(you.permission)
     }
+    LaunchedEffect(you.permission) { if (you.permission == YouAreHere.Permission.DENIED) location.stop() }
 }
 
 @Composable
@@ -457,6 +438,10 @@ private fun boundsAround(points: List<LatLon>): Bounds? {
 
 private const val MIN_SPAN_DEGREES = 0.004
 private val CONTROL = 48.dp
+
+/** After the permission dialog, the location state needs a moment to show the answer. */
+private const val ANSWER_SETTLE_MS = 500L
+private const val DIALOG_APPEARS_MS = 1_500L
 private val PEEK_DEFAULT = 176.dp
 private val HANDLE_AND_PADDING = 56.dp
 

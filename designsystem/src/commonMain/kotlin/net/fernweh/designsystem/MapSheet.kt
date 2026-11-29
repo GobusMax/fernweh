@@ -120,11 +120,15 @@ fun MapSheet(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val container = constraints.maxHeight.toFloat()
         val peek = with(density) { peekHeight.toPx() }
-        val anchors = remember(container, peek, topInset) {
+        val gap = with(density) { HALF_ABOVE_PEEK.toPx() }
+        val anchors = remember(container, peek, topInset, gap) {
+            val peekAt = (container - peek).coerceAtLeast(topInset)
+            // With large text Peek grows; Half then rises above it, so "expand" always shows more.
+            val halfAt = minOf(container * (1 - HALF_FRACTION), peekAt - gap).coerceAtLeast(topInset)
             DraggableAnchors {
                 SheetHeight.HIDDEN at container
-                SheetHeight.PEEK at (container - peek).coerceAtLeast(topInset)
-                SheetHeight.HALF at container * (1 - HALF_FRACTION)
+                SheetHeight.PEEK at peekAt
+                SheetHeight.HALF at halfAt
                 SheetHeight.FULL at topInset
             }
         }
@@ -224,4 +228,5 @@ private class SheetScrollConnection(private val drag: AnchoredDraggableState<She
 private const val FLING_VELOCITY = 600f
 
 private const val HALF_FRACTION = 0.45f
+private val HALF_ABOVE_PEEK = 120.dp
 private val HANDLE_TOUCH = 48.dp

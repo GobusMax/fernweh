@@ -1,0 +1,48 @@
+package net.fernweh.ui
+
+import androidx.room3.Room
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import net.fernweh.data.FernwehDatabase
+import net.fernweh.data.SavedView
+import net.fernweh.data.Settings
+import net.fernweh.data.buildLibraryDatabase
+import net.fernweh.maps.MapView
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class AppGraphTest {
+    private val dir = Files.createTempDirectory("graph")
+    private val dbPath = dir.resolve("library.db").toString()
+
+    private fun graph() = AppGraph(dir.toString(), "test", Room.databaseBuilder<FernwehDatabase>(dbPath))
+
+    private suspend fun stored(): SavedView? {
+        val db = Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase()
+        return Settings(db).mapView().also { db.close() }
+    }
+
+    @Test
+    fun theSavedMapViewIsReadyBeforeTheMapIsShown() = runBlocking<Unit> {
+        Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase().also {
+            Settings(it).setMapView(SavedView(47.0, 8.5, 11.0))
+            it.close()
+        }
+        val graph = graph()
+        graph.loadMapView()
+        withTimeout(5_000) { graph.mapViewReady.first { it } }
+        assertEquals(MapView(47.0, 8.5, 11.0), graph.mapView.value)
+    }
+
+    @Test
+    fun mapViewSavesAreConflatedToTheLast() = runBlocking<Unit> {
+        val graph = graph()
+        graph.loadMapView()
+        repeat(5) { graph.saveMapView(MapView(46.0 + it, 7.0, 12.0)) }
+        delay(3_500)
+        assertEquals(SavedView(50.0, 7.0, 12.0), stored())
+    }
+}

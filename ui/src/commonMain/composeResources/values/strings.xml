@@ -160,8 +160,6 @@
     <string name="ascent_info_text">A climb or drop counts once it reaches 5&#160;m from the last turning point. This keeps GPS noise out. Apps smooth differently, so their totals can differ.</string>
     <string name="elevation_source_file">Elevations from the file (GPS or barometer)</string>
     <string name="no_elevation">This trail has no elevation data.</string>
-    <string name="profile_at">%1$s, %2$s, %3$s</string>
-    <string name="profile_at_flat">%1$s</string>
     <string name="profile_climbing">climbing</string>
     <string name="profile_descending">descending</string>
     <string name="profile_level">level</string>

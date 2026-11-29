@@ -15,7 +15,7 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
 - **Decisions and plans:** read `ARCHITECTURE.md` and `docs/adr/` before structural changes. A new structural decision gets a new ADR. The current milestone plan is in `docs/plans/`.
 - **Network:** only `:net` opens connections (through `Gateway`). New hosts are declared as `HostRule`s, or as connectors for plugins.
 - **Versions:** pinned in `gradle/libs.versions.toml`, each at least two weeks old when added. Gradle plugins are applied only through `build-logic` conventions. Keep the list of experimental APIs in ADR 0001 current.
-- **Platform-free shared code:** no `java.*` or `android.*` in commonMain, and maplibre-compose types stay inside `:maps`.
+- **Platform-free shared code:** no `java.*` or `android.*` in commonMain, and maplibre-compose types stay inside `:maps` (except `MapState`, which screens hold; ADR 0008).
 - **Plugins:**
   - They return data and the host draws.
   - They have no network code. They declare connectors, and the host makes the requests.

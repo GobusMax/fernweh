@@ -1,5 +1,6 @@
 package net.fernweh.designsystem
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -52,5 +53,27 @@ class MapSheetTest {
                 Text("Trail")
             }
         }
+    }
+
+    @Test
+    fun halfIsNeverBelowAVeryTallPeek() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.PEEK)
+        lateinit var scope: kotlinx.coroutines.CoroutineScope
+        setContent {
+            scope = androidx.compose.runtime.rememberCoroutineScope()
+            MaterialTheme {
+                Box(Modifier.size(400.dp, 600.dp)) {
+                    MapSheet(state, peekHeight = 400.dp, handleLabel = "Sheet", expandLabel = "Expand", collapseLabel = "Collapse") {
+                        Text("T")
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val peek = state.visibleHeight.value
+        assertEquals(400f, peek, 1f)
+        scope.launch { state.show(SheetHeight.HALF) }
+        waitForIdle()
+        kotlin.test.assertTrue(state.visibleHeight.value > peek, "Half (${state.visibleHeight}) must show more than Peek ($peek)")
     }
 }
