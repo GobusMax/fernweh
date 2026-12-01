@@ -138,7 +138,9 @@ class Library(
         return StoredDocument.decode(geometry).toDocument(dao.waypoints(trail.id).map { it.toGpx() })
     }
 
-    suspend fun rename(id: String, name: String) {
+    /** Renames the trail; with [onlyIfNamed], only while it still has that name (an automatic name the user didn't change). */
+    suspend fun rename(id: String, name: String, onlyIfNamed: String? = null) {
+        if (onlyIfNamed != null && dao.trail(id)?.name != onlyIfNamed) return
         dao.rename(id, name.trim(), clock.next())
     }
 

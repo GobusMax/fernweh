@@ -59,6 +59,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import net.fernweh.core.geo.LatLon
 import net.fernweh.data.MapTurning
 import net.fernweh.data.TrailDetails
+import net.fernweh.data.details
 import net.fernweh.designsystem.MapSheet
 import net.fernweh.designsystem.MapSheetState
 import net.fernweh.designsystem.SheetHeight
@@ -211,8 +212,11 @@ fun MapScreen(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = covered + 8.dp))
     }
     Dialogs(state, viewModel, location, you)
-    // A finished recording opens as the selected trail.
-    RecordStartFlow(starter, recording, you, location, snackbar) { viewModel.onAction(MapAction.Select(it)) }
+    // A finished recording opens as the selected trail, then takes the name of the place it went through.
+    RecordStartFlow(starter, recording, you, location, snackbar) { trailId ->
+        viewModel.onAction(MapAction.Select(trailId))
+        map?.let { scope.launch { nameRecording(graph, it, trailId) } }
+    }
 }
 
 /** The recorded track, while there is one, for the map. */
@@ -297,6 +301,22 @@ private suspend fun nameArea(graph: AppGraph, map: MapState, bounds: Bounds, id:
         val name = map.placeNameIn(bounds) ?: map.placeNameIn(bounds, around = NEAR_MARGIN)?.let { getString(Res.string.area_near, it) }
         if (name != null) {
             graph.maps.offline.rename(id, name, onlyIfUnnamed = true)
+            return
+        }
+    }
+}
+
+/**
+ * A finished recording is named after its start time; once the map shows it, the largest place
+ * labelled along it replaces that name, unless the user renamed it meanwhile.
+ */
+private suspend fun nameRecording(graph: AppGraph, map: MapState, trailId: String) {
+    val details = graph.library.details(trailId) ?: return
+    val bounds = boundsOf(details) ?: return
+    repeat(NAMING_TRIES) {
+        delay(NAMING_WAIT_MS)
+        map.placeNameIn(bounds)?.let {
+            graph.library.rename(trailId, it, onlyIfNamed = details.summary.name)
             return
         }
     }

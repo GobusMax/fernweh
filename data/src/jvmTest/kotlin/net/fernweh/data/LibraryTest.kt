@@ -213,4 +213,14 @@ class LibraryTest {
         library.setPace(rigi, null)
         assertNull(library.summary(rigi).first()?.pace)
     }
+
+    @Test
+    fun renameOnlyIfStillNamed() = runTest {
+        val rigi = import("rigi.gpx").id
+        val auto = library.summary(rigi).first()!!.name
+        library.rename(rigi, "Rigi Kaltbad", onlyIfNamed = auto)
+        assertEquals("Rigi Kaltbad", library.summary(rigi).first()!!.name)
+        library.rename(rigi, "Somewhere else", onlyIfNamed = auto)
+        assertEquals("Rigi Kaltbad", library.summary(rigi).first()!!.name, "a name changed meanwhile stays")
+    }
 }
