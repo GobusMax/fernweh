@@ -77,10 +77,11 @@ class TrailActions(
 
     /** Deletes the trail and its offline map; the message says which trail is gone. */
     suspend fun delete(id: String): TrailMessage? {
-        val name = library.summaries(listOf(id)).firstOrNull()?.name ?: return null
+        val name = library.summaries(listOf(id)).firstOrNull()?.name
         library.delete(id)
+        // Also when the trail is already gone: its offline map must not stay behind.
         offline.deleteTrail(id)
-        return TrailMessage.Deleted(name)
+        return name?.let { TrailMessage.Deleted(it) }
     }
 
     /** Works out the trail's corridor, or why it cannot be downloaded. */

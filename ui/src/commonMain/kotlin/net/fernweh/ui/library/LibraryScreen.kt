@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -65,6 +66,7 @@ import net.fernweh.ui.TrailMessage
 import net.fernweh.ui.actionLabel
 import net.fernweh.ui.map.deleteText
 import net.fernweh.ui.resources.Res
+import net.fernweh.ui.timingFor
 import net.fernweh.ui.resources.export_first
 import net.fernweh.ui.resources.exported_copy
 import net.fernweh.ui.resources.*
@@ -87,12 +89,12 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, onOpen
         viewModel.messages.collect { message ->
             val trail = (message as? LibraryMessage.Trail)?.message
             val action = trail?.actionLabel()
-            // Messages without an action stay 10 s and can be closed.
+            // Messages with an action wait for the user; others stay 10 s. All can be closed.
             val shown = snackbar.showSnackbar(
                 message.text(),
                 actionLabel = action,
-                withDismissAction = action == null,
-                duration = SnackbarDuration.Long,
+                withDismissAction = true,
+                duration = timingFor(action),
             )
             if (shown == SnackbarResult.ActionPerformed) {
                 if (trail == TrailMessage.WorkOfflineOn) viewModel.workOnline() else onOfflineMaps()
@@ -174,6 +176,7 @@ private fun DeleteAllDialog(count: Int, exported: Boolean, onExport: () -> Unit,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.delete_all_title)) },
         text = {
+            // The export sits with the text that recommends it, where it can wrap at any text size.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(pluralStringResource(Res.plurals.delete_all_text, count, count))
                 if (exported) {
@@ -182,6 +185,8 @@ private fun DeleteAllDialog(count: Int, exported: Boolean, onExport: () -> Unit,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                } else {
+                    OutlinedButton(onClick = onExport) { Text(stringResource(Res.string.export_first)) }
                 }
             }
         },
@@ -191,12 +196,7 @@ private fun DeleteAllDialog(count: Int, exported: Boolean, onExport: () -> Unit,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(Res.string.delete_all_confirm)) }
         },
-        dismissButton = {
-            Row {
-                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
-                if (!exported) TextButton(onClick = onExport) { Text(stringResource(Res.string.export_first)) }
-            }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 

@@ -1,5 +1,7 @@
 package net.fernweh.ui
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
@@ -47,9 +49,16 @@ val routeConfiguration = SavedStateConfiguration {
     }
 }
 
-/** What a tab showed when the user left it: the map's trail and sheet height. */
+/** What a tab showed when the user left it: the map's trail and sheet height. Saved with the app's state. */
 class TabMemory {
     var map: Route.Map = Route.Map()
+
+    companion object {
+        val Saver: Saver<TabMemory, Any> = listSaver(
+            save = { listOf(it.map.trailId, it.map.sheet) },
+            restore = { TabMemory().apply { map = Route.Map(it[0], it[1]) } },
+        )
+    }
 }
 
 /**

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -41,7 +42,7 @@ data class LibraryUiState(
     /** What deleting each trail's offline map frees, by trail id. */
     val offlineBytes: Map<String, Long> = emptyMap(),
     val offlineOffer: OfflineOffer? = null,
-    /** True once "Export all" saved a copy, so deleting everything can say a copy exists. */
+    /** True while the last "Export all" holds every trail there is, so deleting everything can say a copy exists. */
     val exportedAll: Boolean = false,
 )
 
@@ -80,14 +81,16 @@ class LibraryViewModel(
     private val query = MutableStateFlow("")
     private val sort = MutableStateFlow(SortOrder.NEWEST)
     private val offer = MutableStateFlow<PendingOffline?>(null)
-    private val exported = MutableStateFlow(false)
+    /** The trails the last "Export all" saved; the copy counts only while they are still all there is. */
+    private val exportedIds = MutableStateFlow<Set<String>?>(null)
+    private val allIds = library.trails("", SortOrder.NEWEST).map { trails -> trails.map { it.id }.toSet() }
 
     val state: StateFlow<LibraryUiState> = combine(query, sort) { q, s -> q to s }
         .flatMapLatest { (q, s) -> library.trails(q, s).map { LibraryUiState(q, s, it) } }
         .combine(actions.offlineStatus) { ui, areas -> ui.copy(offline = areas) }
         .combine(actions.offlineBytes) { ui, bytes -> ui.copy(offlineBytes = bytes) }
         .combine(offer) { ui, o -> ui.copy(offlineOffer = o?.offer) }
-        .combine(exported) { ui, e -> ui.copy(exportedAll = e) }
+        .combine(combine(exportedIds, allIds) { e, all -> e != null && e == all }) { ui, e -> ui.copy(exportedAll = e) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     private val _messages = Channel<LibraryMessage>(Channel.BUFFERED)
@@ -112,8 +115,9 @@ class LibraryViewModel(
             is LibraryAction.Rename -> viewModelScope.launch { actions.rename(action.id, action.name) }
             is LibraryAction.Delete -> viewModelScope.launch { actions.delete(action.id)?.let { tell(it) } }
             LibraryAction.ExportAll -> viewModelScope.launch {
+                val ids = allIds.first()
                 if (files.save(EXPORT_NAME, ZIP_MIME, library.exportAll())) {
-                    exported.value = true
+                    exportedIds.value = ids
                     _messages.send(LibraryMessage.ExportedAll)
                 }
             }

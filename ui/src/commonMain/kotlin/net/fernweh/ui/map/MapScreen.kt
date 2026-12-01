@@ -88,6 +88,7 @@ import net.fernweh.ui.OfflineOfferDialog
 import net.fernweh.ui.TrailMessage
 import net.fernweh.ui.actionLabel
 import net.fernweh.ui.resources.Res
+import net.fernweh.ui.timingFor
 import net.fernweh.ui.resources.*
 import net.fernweh.ui.text
 import org.jetbrains.compose.resources.getString
@@ -115,6 +116,7 @@ fun MapScreen(
     onSelectArea: () -> Unit,
     onOfflineMaps: () -> Unit,
     onImport: () -> Unit,
+    initialTrailId: String?,
     initialSheet: String?,
     onSelectionChange: (String?, String?) -> Unit,
 ) {
@@ -142,7 +144,7 @@ fun MapScreen(
 
     SyncOverlay(overlay, state, if (location.locating) you.fix else null, viewModel)
     // Back from another tab, the sheet returns at the height it had (and the camera where it was).
-    val restored = remember { SheetHeight.entries.firstOrNull { it.name == initialSheet } }
+    val restored = remember { SheetRestore.of(initialTrailId, initialSheet) }
     ScreenEffects(state, viewModel, sheet, map, snackbar, restored, onSelectionChange, onOfflineMaps)
     if (map != null) MapEffects(graph, map, location, you, turning)
 
@@ -251,7 +253,7 @@ private fun ScreenEffects(
     sheet: MapSheetState,
     map: MapState?,
     snackbar: SnackbarHostState,
-    restored: SheetHeight?,
+    restored: SheetRestore?,
     onSelectionChange: (String?, String?) -> Unit,
     onOfflineMaps: () -> Unit,
 ) {
@@ -259,40 +261,22 @@ private fun ScreenEffects(
     LaunchedEffect(state.selectedId, sheet.current) {
         onSelectionChange(state.selectedId, sheet.current.takeIf { it != SheetHeight.HIDDEN }?.name)
     }
-    var restore by remember { mutableStateOf(restored) }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { m ->
             val action = m.actionLabel()
-            // Messages without an action stay 10 s and can be closed.
+            // Messages with an action wait for the user; others stay 10 s. All can be closed.
             val shown = snackbar.showSnackbar(
                 m.text(),
                 actionLabel = action,
-                withDismissAction = action == null,
-                duration = SnackbarDuration.Long,
+                withDismissAction = true,
+                duration = timingFor(action),
             )
             if (shown == SnackbarResult.ActionPerformed) {
                 if (m == TrailMessage.WorkOfflineOn) viewModel.workOnline() else onOfflineMaps()
             }
         }
     }
-    // A new selection (or "What's here") lifts the sheet and fits the trail into the map above it.
-    val selected = state.selected?.details
-    LaunchedEffect(selected?.summary?.id, state.whatsHere != null) {
-        when {
-            state.whatsHere != null -> sheet.show(SheetHeight.HALF)
-            selected != null -> {
-                val back = restore
-                restore = null
-                if (back != null) {
-                    sheet.show(back)
-                } else {
-                    if (sheet.current == SheetHeight.HIDDEN || sheet.current == SheetHeight.PEEK) sheet.show(SheetHeight.HALF)
-                    boundsOf(selected)?.let { map?.show(it) }
-                }
-            }
-            !state.loadingSelection -> sheet.show(SheetHeight.HIDDEN)
-        }
-    }
+    SelectionEffect(state, sheet, map, restored)
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = sheet.current != SheetHeight.HIDDEN || state.selectedId != null || state.whatsHere != null,
@@ -301,6 +285,39 @@ private fun ScreenEffects(
             if (down == null || down == SheetHeight.HIDDEN) viewModel.onAction(MapAction.Deselect) else scope.launch { sheet.show(down) }
         },
     )
+}
+
+/**
+ * A new selection (or "What's here") lifts the sheet and fits the trail into the map above it;
+ * the trail the map comes back to from another tab returns at its height, the camera as it was.
+ */
+@Composable
+private fun SelectionEffect(state: MapUiState, sheet: MapSheetState, map: MapState?, restored: SheetRestore?) {
+    var restore by remember { mutableStateOf(restored) }
+    val selected = state.selected?.details
+    LaunchedEffect(selected?.summary?.id, state.whatsHere != null) {
+        when {
+            state.whatsHere != null -> {
+                restore = null
+                sheet.show(SheetHeight.HALF)
+            }
+            selected != null -> {
+                val back = restore?.forTrail(selected.summary.id)
+                restore = null
+                if (back != null) {
+                    sheet.show(back)
+                } else {
+                    if (sheet.current == SheetHeight.HIDDEN || sheet.current == SheetHeight.PEEK) sheet.show(SheetHeight.HALF)
+                    boundsOf(selected)?.let { map?.show(it) }
+                }
+            }
+            !state.loadingSelection -> {
+                // The remembered trail is gone: the next one chosen opens as new.
+                if (state.selectedId == null) restore = null
+                sheet.show(SheetHeight.HIDDEN)
+            }
+        }
+    }
 }
 
 /** The camera: remembered between starts, "Show on map" requests, follow-me, and north up when turning is off. */

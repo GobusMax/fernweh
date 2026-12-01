@@ -326,7 +326,23 @@ private fun TrailButtons(view: TrailView, onAction: (MapAction) -> Unit) {
 /** What deleting a trail removes: its file, and its offline map with the space that frees. */
 @Composable
 fun deleteText(offlineBytes: Long?): String =
-    offlineBytes?.let { stringResource(Res.string.delete_text_offline, sizeText(it)) } ?: stringResource(Res.string.delete_text)
+    freedSize(offlineBytes)?.let { stringResource(Res.string.delete_text_offline, sizeText(it)) } ?: stringResource(Res.string.delete_text)
+
+/** The space deleting an offline map frees, worth naming; none when its tiles serve other areas too. */
+fun freedSize(offlineBytes: Long?): Long? = offlineBytes?.takeIf { it > 0 }
+
+/** The sheet height to return to when the map comes back showing [trailId] (from another tab). */
+data class SheetRestore(val trailId: String, val height: SheetHeight) {
+    fun forTrail(id: String): SheetHeight? = height.takeIf { id == trailId }
+
+    companion object {
+        /** From the map's route: its trail and the sheet height's name; null when either is missing. */
+        fun of(trailId: String?, sheet: String?): SheetRestore? {
+            val height = SheetHeight.entries.firstOrNull { it.name == sheet }
+            return if (trailId != null && height != null) SheetRestore(trailId, height) else null
+        }
+    }
+}
 
 /** Several trails were under the finger: which one? (OsmAnd's "What's here".) */
 @Composable

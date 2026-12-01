@@ -69,7 +69,8 @@ readable at a glance.
   - The summary paragraph and the sections list are gone: they repeated the numbers and the profile.
 
 ## Consequences
-- Offline areas without a name are named when first shown on the map: the largest place labelled inside, else "Near" the closest one; with nothing labelled (a glacier) the row shows the centre's coordinates.
+- Offline areas without a name are named when first shown on the map: the largest settlement labelled inside (a lake only when there is none), else "Near" the closest one; with nothing labelled (a glacier) the row shows the centre's coordinates.
+- Messages with an action wait for the user; others stay 10 s; all can be closed.
 - `:maps` exposes `TrailOverlay`, `TrailStyle`, `TurnGesture`, `YouAreHere` and a few camera helpers. MapLibre types still stay in `:maps`, apart from `MapState`.
 - Compose UI tests of `:designsystem` run on the desktop JVM (`org.jetbrains.compose.ui:ui-test` 1.12.2, skiko for the build machine).
 - The offline switch is still in memory. It moves into the settings table in step 7.

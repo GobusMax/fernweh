@@ -1,5 +1,7 @@
 package net.fernweh.designsystem
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
@@ -143,5 +145,31 @@ class ElevationProfileTest {
         onNodeWithTag(CURSOR_LABEL_TAG).assertDoesNotExist()
         cursor = 1500.0
         onNodeWithTag(CURSOR_LABEL_TAG).assertExists()
+    }
+
+    @Test
+    fun cursorLabelIsNotCutOffAtLargeText() = runComposeUiTest {
+        setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, fontScale = 2f),
+            ) {
+                MaterialTheme {
+                    ElevationProfile(
+                        series = series,
+                        cursorM = 1500.0,
+                        onCursor = {},
+                        describe = { "" },
+                        nextSectionLabel = "Next section",
+                        previousSectionLabel = "Previous section",
+                        cursorLabel = "1.5 km, 550 m",
+                        modifier = Modifier.width(300.dp),
+                    )
+                }
+            }
+        }
+        val label = onNodeWithTag(CURSOR_LABEL_TAG).fetchSemanticsNode()
+        val lineHeight = with(label.layoutInfo.density) { 20.sp.toPx() } // labelLarge's line height at this scale
+        kotlin.test.assertTrue(label.size.height >= lineHeight - 1, "label ${label.size.height} px tall, its line needs $lineHeight px")
     }
 }

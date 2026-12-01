@@ -50,4 +50,14 @@ class RouteTest {
         stack.selectOnMap(null, sheet = null)
         assertEquals(Route.Map(), stack.first())
     }
+
+    @Test
+    fun tabMemorySurvivesRecreation() {
+        val memory = TabMemory().apply { map = Route.Map("a", sheet = "FULL") }
+        val scope = object : androidx.compose.runtime.saveable.SaverScope {
+            override fun canBeSaved(value: Any) = true
+        }
+        val saved = with(TabMemory.Saver) { scope.save(memory) }!!
+        assertEquals(Route.Map("a", sheet = "FULL"), TabMemory.Saver.restore(saved)!!.map)
+    }
 }

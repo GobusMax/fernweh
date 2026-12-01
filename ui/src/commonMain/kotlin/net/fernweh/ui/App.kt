@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
@@ -60,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 fun App(graph: AppGraph, files: PlatformFiles) {
     FernwehTheme {
         val backStack = rememberNavBackStack(routeConfiguration, Route.Map())
-        val tabs = remember { TabMemory() }
+        val tabs = rememberSaveable(saver = TabMemory.Saver) { TabMemory() }
         // Files shared to the app open the library, where the import result is shown.
         LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library, tabs) } }
         val fullScreen = backStack.lastOrNull() == Route.SelectArea
@@ -111,6 +112,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             onImport = {
                                 scope.launch { graph.inbox.import(files.pickGpx().map { it.name to it.bytes }) }
                             },
+                            initialTrailId = key.trailId,
                             initialSheet = key.sheet,
                             onSelectionChange = { id, sheet -> backStack.selectOnMap(id, sheet) },
                         )

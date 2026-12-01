@@ -1,5 +1,6 @@
 package net.fernweh.ui
 
+import androidx.compose.material3.SnackbarDuration
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.nothing_left
 import net.fernweh.ui.resources.offline_maps
@@ -26,3 +27,9 @@ suspend fun TrailMessage.actionLabel(): String? = when (this) {
     TrailMessage.WorkOfflineOn -> getString(Res.string.turn_off)
     else -> null
 }
+
+/**
+ * How long a message stays: one with an action waits for the user (it is their way out); one
+ * without stays 10 s. Both can be closed.
+ */
+fun timingFor(action: String?): SnackbarDuration = if (action == null) SnackbarDuration.Long else SnackbarDuration.Indefinite

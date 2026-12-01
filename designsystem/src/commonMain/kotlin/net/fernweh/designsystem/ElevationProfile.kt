@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -56,19 +58,26 @@ fun ElevationProfile(
     lowest: String? = null,
     rangeDescription: String? = null,
     cursorLabel: String? = null,
+    chartHeight: Dp = CHART_HEIGHT,
 ) {
     val length = series.lengthM
     val onCursorNow = rememberUpdatedState(onCursor)
     val at = cursorM ?: 0.0
     val line = MaterialTheme.colorScheme.primary
     val cursorColour = MaterialTheme.colorScheme.onSurface
-    Row(modifier.profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) }) {
+    // The label row is as tall as its text at the user's font size, with or without a cursor.
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+    val labelRow = maxOf(LABEL_ROW, with(LocalDensity.current) { labelStyle.lineHeight.toDp() })
+    Row(
+        modifier.height(chartHeight + labelRow)
+            .profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) },
+    ) {
         if (highest != null && lowest != null) {
-            RangeLabels(series, highest, lowest, rangeDescription, Modifier.fillMaxHeight().padding(top = LABEL_ROW, end = 8.dp))
+            RangeLabels(series, highest, lowest, rangeDescription, Modifier.fillMaxHeight().padding(top = labelRow, end = 8.dp))
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             val fraction = if (cursorM == null || length <= 0) null else (cursorM / length).coerceIn(0.0, 1.0)
-            CursorLabel(cursorLabel.takeIf { fraction != null }, fraction ?: 0.0)
+            CursorLabel(cursorLabel.takeIf { fraction != null }, fraction ?: 0.0, labelStyle, labelRow)
             Canvas(
                 Modifier.weight(1f).fillMaxWidth()
                     .pointerInput(series) {
@@ -119,20 +128,20 @@ private fun RangeLabels(series: ProfileSeries, highest: String, lowest: String, 
  * readers hear the same from the profile itself, so the label is hidden from them.
  */
 @Composable
-private fun CursorLabel(label: String?, fraction: Double) {
+private fun CursorLabel(label: String?, fraction: Double, style: TextStyle, height: Dp) {
     Layout(
         content = {
             if (label != null) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    style = style,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     modifier = Modifier.clearAndSetSemantics { testTag = CURSOR_LABEL_TAG },
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth().height(LABEL_ROW),
+        modifier = Modifier.fillMaxWidth().height(height),
     ) { measurables, constraints ->
         val text = measurables.firstOrNull()?.measure(constraints.copy(minWidth = 0, minHeight = 0))
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -229,5 +238,6 @@ private const val EPSILON_M = 0.5
 private const val MIN_SPAN_M = 10.0
 private val PAD = 4.dp
 
-/** Space above the chart for the cursor label, kept even without a cursor. */
+/** Space above the chart for the cursor label (at least; it grows with the font), kept even without a cursor. */
 private val LABEL_ROW = 20.dp
+private val CHART_HEIGHT = 120.dp

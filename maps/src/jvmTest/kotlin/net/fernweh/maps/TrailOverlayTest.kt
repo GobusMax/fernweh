@@ -60,4 +60,13 @@ class TrailOverlayTest {
         assertEquals(false, seen.last(), "tiles from the network: connected again")
         job.cancel()
     }
+
+    @Test
+    fun lakesOnlyNameAFrameWithoutSettlements() {
+        val hamlet = PlaceCandidate("Bort", placeClass = "hamlet", distanceM = 2_000.0, water = false)
+        val lake = PlaceCandidate("Bachalpsee", placeClass = "lake", distanceM = 100.0, water = true)
+        assertEquals("Bort", pickPlace(listOf(lake, hamlet), nearest = false))
+        assertEquals("Bort", pickPlace(listOf(lake, hamlet), nearest = true), "near a settlement, not a lake")
+        assertEquals("Bachalpsee", pickPlace(listOf(lake), nearest = false))
+    }
 }

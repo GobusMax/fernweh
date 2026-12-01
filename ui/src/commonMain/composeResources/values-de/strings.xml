@@ -198,4 +198,5 @@
     <string name="coord_east">%1$s°&#160;O</string>
     <string name="coord_west">%1$s°&#160;W</string>
     <string name="area_near">Bei %1$s</string>
+    <string name="coord_pair">%1$s / %2$s</string>
 </resources>

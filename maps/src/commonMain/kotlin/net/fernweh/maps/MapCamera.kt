@@ -65,14 +65,29 @@ suspend fun MapState.placeNameIn(bounds: Bounds, around: Dp = 0.dp): String? {
  */
 suspend fun MapState.placeName(frame: DpRect, nearest: Boolean = false): String? {
     val middle = positionFromScreenLocation(DpOffset((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2)) ?: return null
-    return queryRenderedFeatures(frame, PLACE_LAYERS).mapNotNull { feature ->
+    suspend fun candidates(layers: Set<String>, water: Boolean) = queryRenderedFeatures(frame, layers).mapNotNull { feature ->
         val props = feature.properties ?: return@mapNotNull null
         val name = (props["name:latin"] ?: props["name"])?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
         val at = (feature.geometry as? Point)?.coordinates
         if (name == null || at == null) return@mapNotNull null
-        val rank = PLACE_CLASSES.indexOf(props["class"]?.jsonPrimitive?.contentOrNull).let { if (it < 0) PLACE_CLASSES.size else it }
-        Triple(name, rank, Geo.distance(at.latitude, at.longitude, middle.latitude, middle.longitude))
-    }.minWithOrNull(if (nearest) compareBy { it.third } else compareBy({ it.second }, { it.third }))?.first
+        val distance = Geo.distance(at.latitude, at.longitude, middle.latitude, middle.longitude)
+        PlaceCandidate(name, props["class"]?.jsonPrimitive?.contentOrNull, distance, water)
+    }
+    return pickPlace(candidates(PLACE_LAYERS, water = false) + candidates(WATER_LAYERS, water = true), nearest)
+}
+
+/** A labelled place in a frame: its [placeClass] ("town"…), distance from the frame's middle, and whether it is water. */
+internal data class PlaceCandidate(val name: String, val placeClass: String?, val distanceM: Double, val water: Boolean)
+
+/**
+ * The name for a frame: settlements first (the largest kind, then the nearest; or just the
+ * nearest when [nearest]); a lake only when no settlement is labelled.
+ */
+internal fun pickPlace(candidates: List<PlaceCandidate>, nearest: Boolean): String? {
+    val pool = candidates.filter { !it.water }.ifEmpty { candidates }
+    fun rank(c: PlaceCandidate) = PLACE_CLASSES.indexOf(c.placeClass).let { if (it < 0) PLACE_CLASSES.size else it }
+    val order = if (nearest) compareBy<PlaceCandidate> { it.distanceM } else compareBy({ rank(it) }, { it.distanceM })
+    return pool.minWithOrNull(order)?.name
 }
 
 /** Changes the zoom by [delta], keeping the centre (the non-drag way to zoom). */
@@ -104,6 +119,8 @@ suspend fun MapState.moveTo(lat: Double, lon: Double, bearing: Double?) =
 
 private const val MAX_LAT = 85.0
 private const val MAX_LON = 180.0
-// Settlements first (by PLACE_CLASSES); a lake's name names a frame without any.
-private val PLACE_LAYERS = setOf("label_city_capital", "label_city", "label_town", "label_village", "label_other", "water_name_point_label")
+private val PLACE_LAYERS = setOf("label_city_capital", "label_city", "label_town", "label_village", "label_other")
+
+/** A lake's name names a frame without any settlement. */
+private val WATER_LAYERS = setOf("water_name_point_label")
 private val PLACE_CLASSES = listOf("city", "town", "village")

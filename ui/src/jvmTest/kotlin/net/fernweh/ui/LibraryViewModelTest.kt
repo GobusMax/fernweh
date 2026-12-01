@@ -214,4 +214,25 @@ class LibraryViewModelTest {
         val bytes = real { vm.state.first { (it.offlineBytes[trail.id] ?: 0L) > 0L && it.offline[trail.id] == AreaStatus.Complete } }
         assertTrue(bytes.offlineBytes.getValue(trail.id) > 0L)
     }
+
+    @Test
+    fun aCopyStopsCountingOnceTrailsChange() = runTest {
+        library.import(gpx("Old loop", 50, 0.0001), "a.gpx")
+        val vm = viewModel()
+        vm.awaitTrails(1)
+        vm.onAction(LibraryAction.ExportAll)
+        real { vm.state.first { it.exportedAll } }
+        library.import(gpx("New loop", 60, 0.0002), "b.gpx")
+        assertEquals(false, real { vm.state.first { it.trails?.size == 2 } }.exportedAll, "the copy lacks the new trail")
+    }
+
+    @Test
+    fun deletingATrailAlreadyGoneStillRemovesItsOfflineMap() = runTest {
+        val actions = TrailActions(library, offline, files, gateway, emptyList())
+        val line = listOf(listOf(net.fernweh.core.geo.LatLon(46.59, 7.90), net.fernweh.core.geo.LatLon(46.60, 7.92)))
+        offline.start(offline.planTrail(line), "Ghost", AreaKind.TRAIL, trailId = "ghost")
+        real { offline.summary.first { s -> s?.areas?.size == 1 } }
+        actions.delete("ghost")
+        real { offline.summary.first { s -> s?.areas?.isEmpty() == true } }
+    }
 }

@@ -1,5 +1,7 @@
 package net.fernweh.ui
 
+import net.fernweh.ui.map.freedSize
+import net.fernweh.ui.map.SheetRestore
 import net.fernweh.core.pace.PacePreset
 import net.fernweh.core.pace.TimeEstimate
 import net.fernweh.core.track.Profile
@@ -74,5 +76,25 @@ class TrailTextTest {
         assertEquals("1.2${NB}km, 1420${NB}m, climbing", describeProfilePoint(words, 1200.0, 1420.0, "climbing"))
         assertEquals("1.2${NB}km, climbing", describeProfilePoint(words, 1200.0, null, "climbing"))
         assertEquals("1.2${NB}km, 1420${NB}m", describeProfilePoint(words, 1200.0, 1420.0, null))
+    }
+
+    @Test
+    fun messagesWithAnActionWaitForTheUser() {
+        assertEquals(androidx.compose.material3.SnackbarDuration.Indefinite, timingFor(action = "Turn off"))
+        assertEquals(androidx.compose.material3.SnackbarDuration.Long, timingFor(action = null))
+    }
+
+    @Test
+    fun deleteMentionsOnlyASizeThatIsFreed() {
+        assertEquals(6_100_000L, freedSize(6_100_000L))
+        assertEquals(null, freedSize(0L), "tiles shared with another area free nothing")
+        assertEquals(null, freedSize(null))
+    }
+
+    @Test
+    fun aSavedSheetHeightOnlyReturnsWithItsTrail() {
+        val restore = SheetRestore(trailId = "a", height = net.fernweh.designsystem.SheetHeight.FULL)
+        assertEquals(net.fernweh.designsystem.SheetHeight.FULL, restore.forTrail("a"))
+        assertEquals(null, restore.forTrail("b"), "a trail chosen after the remembered one is gone opens as new")
     }
 }

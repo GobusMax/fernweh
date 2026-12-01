@@ -5,6 +5,7 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.coord_east
 import net.fernweh.ui.resources.coord_north
+import net.fernweh.ui.resources.coord_pair
 import net.fernweh.ui.resources.coord_south
 import net.fernweh.ui.resources.coord_west
 import org.jetbrains.compose.resources.stringResource
@@ -16,6 +17,8 @@ data class CoordinateWords(
     val south: String,
     val east: String,
     val west: String,
+    /** Joins latitude and longitude; not a comma where numbers have decimal commas. */
+    val pair: String,
     val number: (Double, Int) -> String,
 )
 
@@ -23,7 +26,7 @@ data class CoordinateWords(
 fun coordinates(lat: Double, lon: Double, words: CoordinateWords): String {
     val latText = (if (lat >= 0) words.north else words.south).replace("%1\$s", words.number(abs(lat), 2))
     val lonText = (if (lon >= 0) words.east else words.west).replace("%1\$s", words.number(abs(lon), 2))
-    return "$latText, $lonText"
+    return pair(words.pair, latText, lonText)
 }
 
 @Composable
@@ -32,5 +35,8 @@ fun rememberCoordinateWords() = CoordinateWords(
     south = stringResource(Res.string.coord_south),
     east = stringResource(Res.string.coord_east),
     west = stringResource(Res.string.coord_west),
+    pair = stringResource(Res.string.coord_pair),
     number = Formats::decimal,
 )
+
+private fun pair(template: String, first: String, second: String) = template.replace("%1\$s", first).replace("%2\$s", second)
