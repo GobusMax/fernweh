@@ -25,7 +25,7 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.map.label
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.cancel
-import net.fernweh.ui.resources.hiking_pace
+import net.fernweh.ui.resources.pace_default_option
 import net.fernweh.ui.resources.pace_brisk_suits
 import net.fernweh.ui.resources.pace_fast_suits
 import net.fernweh.ui.resources.pace_leisurely_suits
@@ -36,31 +36,42 @@ import net.fernweh.ui.resources.pace_signs_suits
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The pace for walking times: one choice, each with its factor and whom it suits, and the rule behind it. */
+/**
+ * Choosing a walking pace. In Settings ([timeAt] null) each pace shows its factor and whom it
+ * suits. For a trail, each pace also shows the trail's time at that pace, and [default] adds
+ * "Default (<pace>)" on top, which [onChoose] reports as null. The rule behind the times closes
+ * the list.
+ */
 @Composable
-fun PaceDialog(current: PacePreset, onChoose: (PacePreset) -> Unit, onDismiss: () -> Unit) {
+@Suppress("LongParameterList")
+fun PaceDialog(
+    title: String,
+    current: PacePreset?,
+    onChoose: (PacePreset?) -> Unit,
+    onDismiss: () -> Unit,
+    default: PacePreset? = null,
+    timeAt: ((PacePreset) -> String)? = null,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.hiking_pace)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                default?.let { d ->
+                    PaceOption(
+                        selected = current == null,
+                        title = stringResource(Res.string.pace_default_option, stringResource(d.label())),
+                        detail = null,
+                        time = timeAt?.invoke(d),
+                    ) { onChoose(null) }
+                }
                 PacePreset.entries.forEach { pace ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .selectable(selected = pace == current, role = Role.RadioButton) { onChoose(pace) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = pace == current, onClick = null)
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
-                            Text(
-                                stringResource(pace.suits()),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    PaceOption(
+                        selected = pace == current,
+                        title = stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)),
+                        detail = stringResource(pace.suits()),
+                        time = timeAt?.invoke(pace),
+                    ) { onChoose(pace) }
                 }
                 Text(
                     stringResource(Res.string.pace_rule),
@@ -72,6 +83,31 @@ fun PaceDialog(current: PacePreset, onChoose: (PacePreset) -> Unit, onDismiss: (
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
+}
+
+@Composable
+private fun PaceOption(selected: Boolean, title: String, detail: String?, time: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title)
+            detail?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        time?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
 }
 
 private fun PacePreset.suits(): StringResource = when (this) {

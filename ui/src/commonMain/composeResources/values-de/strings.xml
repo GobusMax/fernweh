@@ -124,41 +124,22 @@
         <item quantity="other">%1$d Gebiete · %2$s</item>
     </plurals>
 
-    <string name="section_climb">Anstieg</string>
-    <string name="section_descent">Abstieg</string>
-    <string name="section_flat">Flach</string>
     <string name="descent_m">↓&#160;%1$s&#160;m</string>
-    <string name="grade_percent">%1$s&#160;%</string>
     <string name="estimate_hm">%1$s&#160;h&#160;%2$s&#160;min</string>
     <string name="estimate_m">%1$s&#160;min</string>
     <string name="estimate_about">≈&#160;%1$s</string>
-    <string name="trail_summary">%1$s. %2$s, %3$s, %4$s. Etwa %5$s Gehzeit im Tempo „%6$s“.</string>
-    <string name="trail_summary_flat">%1$s. %2$s. Etwa %3$s Gehzeit im Tempo „%4$s“; die Tour hat keine Höhendaten, Anstiege zählen daher nicht.</string>
     <string name="pace_fast">Schnell</string>
     <string name="pace_brisk">Zügig</string>
     <string name="pace_signs">Wegweiser</string>
     <string name="pace_relaxed">Entspannt</string>
     <string name="pace_leisurely">Gemütlich</string>
-    <string name="show_details">Details zeigen</string>
-    <string name="show_map">Karte zeigen</string>
     <string name="sheet_handle">Tourdetails</string>
     <string name="sheet_expand">Aufklappen</string>
     <string name="sheet_collapse">Zuklappen</string>
     <string name="label_distance">Strecke</string>
     <string name="label_ascent">Aufstieg</string>
     <string name="label_descent">Abstieg</string>
-    <string name="label_highest">Höchster Punkt</string>
-    <string name="label_lowest">Tiefster Punkt</string>
     <string name="label_recorded">Aufgezeichnete Zeit</string>
-    <string name="label_estimate">Gehzeit</string>
-    <string name="about_estimate">Über die Gehzeit</string>
-    <string name="estimate_info_title">So wird die Gehzeit geschätzt</string>
-    <string name="estimate_info_text">Wegweiserzeiten (DIN 33466): 4&#160;km/h in der Ebene, 300&#160;m hinauf oder 500&#160;m hinunter pro Stunde; der längere Anteil zählt ganz, der kürzere halb. Reine Gehzeit ohne Pausen, im Tempo „%1$s“ (×%2$s). Das Tempo stellst du in den Einstellungen ein.</string>
-    <string name="estimate_info_flat">Diese Tour hat keine Höhendaten, daher zählt nur die Strecke.</string>
-    <string name="about_ascent">Über den Aufstieg</string>
-    <string name="ascent_info_title">So wird der Aufstieg gezählt</string>
-    <string name="ascent_info_text">Ein Anstieg oder Abfall zählt, sobald er 5&#160;m vom letzten Wendepunkt erreicht. So bleibt GPS-Rauschen draußen. Apps glätten unterschiedlich, daher können ihre Summen abweichen.</string>
-    <string name="elevation_source_file">Höhen aus der Datei (GPS oder Barometer)</string>
     <string name="no_elevation">Diese Tour hat keine Höhendaten.</string>
     <string name="profile_climbing">steigend</string>
     <string name="profile_descending">fallend</string>
@@ -167,7 +148,6 @@
     <string name="next_section">Nächster Abschnitt</string>
     <string name="previous_section">Vorheriger Abschnitt</string>
     <string name="elevation_profile">Höhenprofil</string>
-    <string name="sections_title">Abschnitte</string>
     <string name="waypoints_title">Wegpunkte</string>
     <string name="description_title">Beschreibung</string>
     <string name="ok">OK</string>
@@ -188,7 +168,7 @@
     <string name="problem_unreachable">Der Kartenserver ist nicht erreichbar: Eine Firewall blockiert Fernweh vielleicht, oder der Server ist gestört. Heruntergeladene Karten und deine Touren funktionieren weiter.</string>
     <string name="map_empty_text">Importiere GPX-Dateien, um deine Touren auf der Karte zu sehen.</string>
 
-    <string name="hiking_pace">Gehtempo</string>
+    <string name="hiking_pace">Standard-Gehtempo</string>
     <string name="pace_option">%1$s (×%2$s)</string>
     <string name="pace_fast_suits">sehr fit, leichtes Gepäck, wenige Stopps</string>
     <string name="pace_brisk_suits">fit, etwas schneller als die Wegweiser</string>
@@ -196,4 +176,16 @@
     <string name="pace_relaxed_suits">Fotostopps, oder weniger fit</string>
     <string name="pace_leisurely_suits">mit Kindern oder schwerem Rucksack</string>
     <string name="pace_rule">Die Gehzeiten folgen der Regel hinter den Wegweiserzeiten (DIN 33466): 4&#160;km/h in der Ebene, 300&#160;m hinauf oder 500&#160;m hinunter pro Stunde; der längere Anteil zählt ganz, der kürzere halb. Pausen sind nicht enthalten.</string>
+    <string name="show_whole_trail">Ganze Tour zeigen</string>
+    <string name="walking_time_spoken">Gehzeit etwa %1$s, Tempo „%2$s“</string>
+    <string name="profile_range">Höhe von %1$s bis %2$s</string>
+    <string name="trail_pace_title">Gehtempo für diese Tour</string>
+    <string name="pace_default_option">Standard (%1$s)</string>
+    <string name="map_turning">Karte mit zwei Fingern drehen</string>
+    <string name="turning_off">Aus</string>
+    <string name="turning_off_text">Norden bleibt immer oben.</string>
+    <string name="turning_clear">Nur bei deutlicher Drehung</string>
+    <string name="turning_clear_text">Beim Zoomen mit zwei Fingern dreht sich die Karte nicht versehentlich.</string>
+    <string name="turning_easy">Leicht</string>
+    <string name="turning_easy_text">Die Karte dreht sich, sobald sich deine Finger drehen.</string>
 </resources>

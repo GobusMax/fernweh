@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -50,12 +51,12 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.maplibre.compose.map.MapState
 import net.fernweh.core.geo.LatLon
+import net.fernweh.data.MapTurning
 import net.fernweh.data.TrailDetails
 import net.fernweh.designsystem.MapSheet
 import net.fernweh.designsystem.MapSheetState
@@ -69,8 +70,10 @@ import net.fernweh.maps.MapTrail
 import net.fernweh.maps.OfflineArea
 import net.fernweh.maps.TrailOverlay
 import net.fernweh.maps.TrailStyle
+import net.fernweh.maps.TurnGesture
 import net.fernweh.maps.YouAreHere
 import net.fernweh.maps.moveTo
+import net.fernweh.maps.northUp
 import net.fernweh.maps.rememberFernwehMapState
 import net.fernweh.maps.rememberYouAreHere
 import net.fernweh.maps.show
@@ -87,6 +90,7 @@ import net.fernweh.ui.resources.*
 import net.fernweh.ui.text
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.maplibre.compose.map.MapState
 
 private val trailStyle = TrailStyle(
     line = TrailColors.line,
@@ -126,11 +130,14 @@ fun MapScreen(
     val location = remember { LocationControl() }
     val you = rememberYouAreHere(active = location.locating)
     var peek by remember { mutableStateOf(PEEK_DEFAULT) }
+    var half by remember { mutableStateOf<Dp?>(null) }
     val summary by graph.maps.offline.summary.collectAsState()
+    val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
+    SideEffect { location.headingAllowed = turning != MapTurning.OFF }
 
     SyncOverlay(overlay, state, if (location.locating) you.fix else null, viewModel)
     ScreenEffects(state, viewModel, sheet, map, snackbar, onSelectionChange, onOfflineMaps)
-    if (map != null) MapEffects(graph, map, location, you)
+    if (map != null) MapEffects(graph, map, location, you, turning)
 
     Box(Modifier.fillMaxSize()) {
         if (map != null) {
@@ -138,8 +145,7 @@ fun MapScreen(
                 map,
                 Modifier.fillMaxSize(),
                 insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = sheet.visibleHeight),
-                overlay = overlay,
-                trailStyle = trailStyle,
+                turning = turning.gesture(),
                 onPanStart = { location.panned() },
             )
         }
@@ -166,18 +172,21 @@ fun MapScreen(
             handleLabel = stringResource(Res.string.sheet_handle),
             expandLabel = stringResource(Res.string.sheet_expand),
             collapseLabel = stringResource(Res.string.sheet_collapse),
+            halfHeight = half?.let { it + HANDLE_AND_PADDING }.takeIf { state.selected != null },
+            // Dragged below its lowest height, the sheet closes: nothing stays selected without it.
+            onHidden = { viewModel.onAction(MapAction.Deselect) },
         ) {
             SheetBody(
                 state,
                 sheet.current,
                 viewModel,
-                onHeight = { scope.launch { sheet.show(it) } },
-                onPeek = { peek = it },
-            ) { view, from, to ->
-                viewModel.onAction(MapAction.Cursor(from))
+                onPeek = { peek = it + HANDLE_AND_PADDING },
+                onHalf = { half = it },
+                onClose = { viewModel.onAction(MapAction.Deselect) },
+            ) { view ->
                 scope.launch {
-                    sheet.show(SheetHeight.PEEK)
-                    rangeBounds(view.details, from, to)?.let { map?.show(it) }
+                    if (sheet.current == SheetHeight.FULL) sheet.show(SheetHeight.HALF)
+                    boundsOf(view.details)?.let { map?.show(it) }
                 }
             }
         }
@@ -247,9 +256,10 @@ private fun ScreenEffects(
     )
 }
 
-/** The camera: remembered between starts, "Show on map" requests, and follow-me. */
+/** The camera: remembered between starts, "Show on map" requests, follow-me, and north up when turning is off. */
 @Composable
-private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl, you: YouAreHere) {
+private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl, you: YouAreHere, turning: MapTurning) {
+    LaunchedEffect(map, turning) { if (turning == MapTurning.OFF) map.northUp() }
     LaunchedEffect(map) { snapshotFlow { map.isCameraMoving }.filter { !it }.collect { graph.saveMapView(map.view()) } }
     LaunchedEffect(map) {
         graph.showOnMap.filterNotNull().collect { bounds ->
@@ -280,13 +290,15 @@ private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun SheetBody(
     state: MapUiState,
     height: SheetHeight,
     viewModel: MapViewModel,
-    onHeight: (SheetHeight) -> Unit,
-    onPeek: (androidx.compose.ui.unit.Dp) -> Unit,
-    onShowRange: (TrailView, Double, Double) -> Unit,
+    onPeek: (Dp) -> Unit,
+    onHalf: (Dp) -> Unit,
+    onClose: () -> Unit,
+    onShowWhole: (TrailView) -> Unit,
 ) {
     val whatsHere = state.whatsHere
     val view = state.selected
@@ -296,10 +308,12 @@ private fun SheetBody(
             view = view,
             height = height,
             cursorM = state.cursorM,
+            defaultPace = state.pace,
             onAction = viewModel::onAction,
-            onHeight = onHeight,
-            onShowRange = { from, to -> onShowRange(view, from, to) },
-            onHeaderHeight = { onPeek(it + HANDLE_AND_PADDING) },
+            onShowWhole = { onShowWhole(view) },
+            onClose = onClose,
+            onHeaderHeight = onPeek,
+            onHalfHeight = onHalf,
         )
         state.loadingSelection -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
     }
@@ -422,9 +436,6 @@ private fun DownloadChip(area: OfflineArea, onClick: () -> Unit) {
 private fun boundsOf(details: TrailDetails): Bounds? =
     boundsAround(details.lines.flatten() + details.waypoints.map { LatLon(it.point.lat, it.point.lon) })
 
-private fun rangeBounds(details: TrailDetails, fromM: Double, toM: Double): Bounds? =
-    boundsAround(details.profile.points.filter { it.distanceM in fromM..toM }.map { LatLon(it.lat, it.lon) })
-
 private fun boundsAround(points: List<LatLon>): Bounds? {
     if (points.isEmpty()) return null
     val pad = MIN_SPAN_DEGREES / 2
@@ -438,6 +449,12 @@ private fun boundsAround(points: List<LatLon>): Bounds? {
 
 private const val MIN_SPAN_DEGREES = 0.004
 private val CONTROL = 48.dp
+
+private fun MapTurning.gesture(): TurnGesture = when (this) {
+    MapTurning.OFF -> TurnGesture.Off
+    MapTurning.CLEAR_TWIST -> TurnGesture.ClearTwist
+    MapTurning.EASY -> TurnGesture.Easy
+}
 
 /** After the permission dialog, the location state needs a moment to show the answer. */
 private const val ANSWER_SETTLE_MS = 500L

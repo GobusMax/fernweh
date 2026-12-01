@@ -36,10 +36,8 @@ class TrailOverlayTest {
     }
 
     @Test
-    fun headingOnScreenAccountsForMapRotation() {
-        assertEquals(0f, headingOnScreen(heading = 90.0, mapBearing = 90.0), 1e-4f)
-        assertEquals(20f, headingOnScreen(heading = 10.0, mapBearing = 350.0), 1e-4f)
-        assertEquals(270f, headingOnScreen(heading = 0.0, mapBearing = 90.0), 1e-4f)
+    fun cursorPointIsLongitudeFirst() {
+        assertEquals("""{"type":"Point","coordinates":[7.9,46.5]}""", pointGeoJson(LatLon(46.5, 7.9)))
     }
 
     @Test

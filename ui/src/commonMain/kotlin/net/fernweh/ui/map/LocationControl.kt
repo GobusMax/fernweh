@@ -23,15 +23,29 @@ class LocationControl {
         private set
     var asking by mutableStateOf(false)
 
+    /**
+     * Whether follow-me may turn the map to the user's direction; false when the user keeps north
+     * up (two-finger turning off). Switching it off while heading leaves the map north up.
+     */
+    var headingAllowed: Boolean = true
+        set(value) {
+            field = value
+            if (!value && follow == Follow.HEADING) follow = Follow.NORTH_UP
+        }
+
     /** The system was asked and has not answered yet. */
     var awaitingAnswer by mutableStateOf(false)
         private set
 
-    /** The location button: cycles off → north up → heading → off once allowed. */
+    /** The location button: cycles off → north up → heading (when [headingAllowed]) → off once allowed. */
     fun tap(permission: Permission, onDeniedForGood: () -> Unit) {
         when (permission) {
             Permission.GRANTED -> {
-                follow = Follow.entries[(follow.ordinal + 1) % Follow.entries.size]
+                follow = when (follow) {
+                    Follow.OFF -> Follow.NORTH_UP
+                    Follow.NORTH_UP -> if (headingAllowed) Follow.HEADING else Follow.OFF
+                    Follow.HEADING -> Follow.OFF
+                }
                 locating = follow != Follow.OFF
             }
             Permission.UNKNOWN -> asking = true

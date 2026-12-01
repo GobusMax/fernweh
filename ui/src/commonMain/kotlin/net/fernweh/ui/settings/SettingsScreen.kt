@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import net.fernweh.core.pace.PacePreset
+import net.fernweh.data.MapTurning
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -35,6 +36,7 @@ import net.fernweh.ui.map.label
 import net.fernweh.ui.sizeText
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.hiking_pace
+import net.fernweh.ui.resources.map_turning
 import net.fernweh.ui.resources.offline_maps
 import net.fernweh.ui.resources.pace_option
 import net.fernweh.ui.resources.offline_maps_none
@@ -53,6 +55,8 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
     val summary by graph.maps.offline.summary.collectAsState()
     val pace by graph.settings.pace.collectAsState(PacePreset.SIGNPOSTS)
     var choosingPace by rememberSaveable { mutableStateOf(false) }
+    val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
+    var choosingTurning by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Scaffold(
         modifier = modifier,
@@ -72,6 +76,12 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
                     Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
                 },
                 modifier = Modifier.clickable { choosingPace = true },
+            )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.map_turning)) },
+                supportingContent = { Text(stringResource(turning.label())) },
+                modifier = Modifier.clickable { choosingTurning = true },
             )
             HorizontalDivider()
             ListItem(
@@ -98,12 +108,23 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
     }
     if (choosingPace) {
         PaceDialog(
+            title = stringResource(Res.string.hiking_pace),
             current = pace,
-            onChoose = {
+            onChoose = { chosen ->
                 choosingPace = false
-                scope.launch { graph.settings.setPace(it) }
+                chosen?.let { scope.launch { graph.settings.setPace(it) } }
             },
             onDismiss = { choosingPace = false },
+        )
+    }
+    if (choosingTurning) {
+        TurningDialog(
+            current = turning,
+            onChoose = {
+                choosingTurning = false
+                scope.launch { graph.settings.setMapTurning(it) }
+            },
+            onDismiss = { choosingTurning = false },
         )
     }
 }

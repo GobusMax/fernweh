@@ -1,6 +1,6 @@
-# 0008 Map screen: one sheet, linked profile, explained numbers
+# 0008 Map screen: one glanceable sheet, linked profile
 
-Status: accepted (2026-11-27, M1 step 4; design in `docs/plans/m1-step4-design.md`)
+Status: accepted (2026-11-27, M1 step 4; design in `docs/plans/m1-step4-design.md`); amended 2026-12-01 after the user's first use (`docs/plans/m1-step4-feedback-1.md`)
 
 ## Context
 Step 4 turns the map tab into the app's main screen:
@@ -11,13 +11,20 @@ Step 4 turns the map tab into the app's main screen:
 
 The user chose:
 - one sheet on the map whose full height is the trail page;
-- one time per trail at a pace set in Settings (DIN 33466).
+- one time per trail (DIN 33466), at a pace chosen per trail; Settings holds the default.
+
+First use showed the sheet repeating each number up to three times, in sentences, with buttons
+and info rows taking the space the map and the profile need. The amended rule: each fact once,
+readable at a glance.
 
 ## Decision
 - **Layout:**
-  - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Peek, Half (45 %) and Full.
-    - Peek's height follows the header (name, numbers, buttons), so large text fits; Half then rises to stay at least 120 dp above Peek.
-    - "Show details" / "Show map" and the handle's expand/collapse actions change the height without dragging.
+  - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Peek, Half and Full.
+    - Peek is the header: name, "Show whole trail" (fits the trail into the visible map; from Full the sheet drops to Half first), close; then distance, ↑, ↓ and the walking time.
+    - Half adds the profile, with the highest and lowest point as its labels. Its height is measured from that content (at most 75 % of the screen, at least 120 dp above Peek), so nothing is cut off at any text size.
+    - Full adds the description, waypoints, recorded time and the actions. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
+    - Tapping the handle steps up (from Full back to Half): the non-drag way to change height; the handle also has expand/collapse actions for screen readers.
+    - Dragging below Peek closes the sheet and clears the selection, like close and Back: a trail is never selected without its sheet.
     - A new selection replaces the content; nothing stacks.
   - **Back:** steps the sheet down, then clears the selection.
 - **Selection in the route:**
@@ -30,35 +37,37 @@ The user chose:
   - Library trails and the selected trail are GeoJSON line layers with casings.
   - Colours are fixed tokens (`TrailColors`), at least 3:1 against Liberty's areas; selection is also wider, not only another colour.
   - Taps reach 14 dp beyond a line. Several distinct trails under the finger give a "Which trail?" list.
-  - The profile cursor and the user's position are Compose markers placed over the map (`MapOverlayScope.placedAt`), so moving them doesn't rebuild a map source, and they are hidden from screen readers.
+  - The profile cursor (a GeoJSON point under a circle layer) and the user's position (MapLibre's `LocationIndicatorLayer`, dot and direction) are map layers above the labels, so they move with the map; Compose markers over the map trailed behind the camera. Screen readers get both from the sheet.
 - **Camera and controls:**
   - `viewportInsets` covers the sheet, so fitting a trail keeps it clear of the sheet, and MapLibre's own controls stay above it.
   - Those controls are the compass shown only while rotated, the scale and the attribution.
   - Tilt is off; rotation snaps to the cardinal directions.
+  - "Turn map with two fingers" (Settings): Off (rotation gestures off, north always up), only with a clear twist (25° before it turns), or Easy (MapLibre's 3°, the default). Uses `camera.rotate.enabled` and the transform binding's `startAngle`.
 - **Location:**
   - maplibre-compose's location state with the platform provider (no Google Play services).
   - Permission is asked only on tapping the location button, with the reason first. A refusal points to the app's settings.
   - Tracking runs only after the user asked for it. "Don't allow" (or dismissing the system dialog) ends follow-me; the answer is read when the app resumes after the dialog.
-  - Follow cycles off → north up → heading → off. A pan ends following but keeps the dot; off by the button stops tracking.
-  - The heading cone is drawn in screen space, so it is turned by the heading minus the map's bearing.
+  - Follow cycles off → north up → heading → off; with turning off it skips heading. A pan ends following but keeps the dot; off by the button stops tracking.
 - **Numbers:**
   - **Sections:** zigzag turning points at 5 m (the ascent threshold), FLAT below 3 %, at least 200 m.
   - **Time:** DIN 33466 per section times the pace, moving time without breaks; distance only when the trail has no elevations.
-  - **Explanations:** info popups state the ascent smoothing and the time assumptions, and a label says the elevations come from the file (terrain elevations arrive with the plugin host).
+  - **Pace per trail:** the time is a button; its dialog lists "Default (<pace>)" and every pace with this trail's time, and states the rule. Stored as `trail.pace` (schema 3, null = default; it bumps `rev` but doesn't mark the trail edited).
+  - The info rows about ascent smoothing and the elevation source are gone: not worth the space every day. The source label returns when terrain elevations arrive with the plugin host.
 - **No connection:** the banner shows only while the map is missing tiles (a failed tile keeps it up for 10 s; tiles from the store don't clear it, tiles from the network do), naming one of three causes:
   1. "Work offline" is on;
   2. no network visible to the app (no connection, or network access off for the app, as on GrapheneOS);
   3. a network is up but requests fail (firewall, server down).
 - **Settings table:**
-  - `setting(key, value)` in the library database (schema 2, auto-migration, migration test) holds the pace and the last map view.
+  - `setting(key, value)` in the library database (schema 2, auto-migration, migration test) holds the default pace, the map's turning and the last map view.
   - The map waits for the saved view before it opens; changes are saved by one writer, 2 s after the camera rests.
   - Unknown values fall back to defaults.
 - **Accessibility:**
-  - The profile is one adjustable element (1 % per swipe, next/previous section actions, the cursor described in words).
-  - Sections are a list with "Show on map".
-  - The summary paragraph is the trail page's heading content.
+  - The profile is one adjustable element (1 % per swipe, next/previous section actions, the cursor described in words); its range is spoken ("Elevation from 1,431 m to 1,642 m").
+  - The numbers row speaks its labels ("Ascent, 19 m"); the walking-time button says time and pace.
+  - The summary paragraph and the sections list are gone: they repeated the numbers and the profile.
 
 ## Consequences
-- `:maps` exposes `TrailOverlay`, `TrailStyle`, `YouAreHere` and a few camera helpers. MapLibre types still stay in `:maps`, apart from `MapState`.
+- `:maps` exposes `TrailOverlay`, `TrailStyle`, `TurnGesture`, `YouAreHere` and a few camera helpers. MapLibre types still stay in `:maps`, apart from `MapState`.
+- Switching tabs still rebuilds the map route without its trail (unchanged; not part of this round).
 - Compose UI tests of `:designsystem` run on the desktop JVM (`org.jetbrains.compose.ui:ui-test` 1.12.2, skiko for the build machine).
 - The offline switch is still in memory. It moves into the settings table in step 7.

@@ -3,9 +3,16 @@ package net.fernweh.designsystem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -15,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -23,12 +31,14 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 
 /**
- * The elevation profile with a cursor. Tapping or dragging sideways moves the cursor (vertical
- * drags are left to the sheet around it). For screen readers it is one adjustable element:
- * swiping up or down moves the cursor by 1 % of the trail, custom actions jump to the next or
- * previous section, and [describe] says where the cursor is.
+ * The elevation profile with a cursor, and the [highest] and [lowest] point as labels at its top
+ * and bottom ([rangeDescription] says them to screen readers). Tapping or dragging sideways moves
+ * the cursor (vertical drags are left to the sheet around it). For screen readers the chart is one
+ * adjustable element: swiping up or down moves the cursor by 1 % of the trail, custom actions jump
+ * to the next or previous section, and [describe] says where the cursor is.
  */
 @Composable
+@Suppress("LongParameterList")
 fun ElevationProfile(
     series: ProfileSeries,
     cursorM: Double?,
@@ -37,22 +47,39 @@ fun ElevationProfile(
     nextSectionLabel: String,
     previousSectionLabel: String,
     modifier: Modifier = Modifier,
+    highest: String? = null,
+    lowest: String? = null,
+    rangeDescription: String? = null,
 ) {
     val length = series.lengthM
     val onCursorNow = rememberUpdatedState(onCursor)
     val at = cursorM ?: 0.0
     val line = MaterialTheme.colorScheme.primary
     val cursorColour = MaterialTheme.colorScheme.onSurface
-    Canvas(
-        modifier
-            .pointerInput(series) {
-                detectTapGestures { onCursorNow.value(distanceAt(it.x, size.width.toFloat(), length)) }
+    Row(modifier.profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) }) {
+        if (highest != null && lowest != null) {
+            Column(
+                Modifier.fillMaxHeight().padding(end = 8.dp).clearAndSetSemantics { rangeDescription?.let { contentDescription = it } },
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End,
+            ) {
+                val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+                Text(highest, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(lowest, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            .pointerInput(series) {
-                detectHorizontalDragGestures { change, _ -> onCursorNow.value(distanceAt(change.position.x, size.width.toFloat(), length)) }
-            }
-            .profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) },
-    ) { drawProfile(series, cursorM, line, cursorColour) }
+        }
+        Canvas(
+            Modifier.weight(1f).fillMaxHeight()
+                .pointerInput(series) {
+                    detectTapGestures { onCursorNow.value(distanceAt(it.x, size.width.toFloat(), length)) }
+                }
+                .pointerInput(series) {
+                    detectHorizontalDragGestures { change, _ ->
+                        onCursorNow.value(distanceAt(change.position.x, size.width.toFloat(), length))
+                    }
+                },
+        ) { drawProfile(series, cursorM, line, cursorColour) }
+    }
 }
 
 /** One adjustable element: progress over the trail's length, and jumps between sections. */

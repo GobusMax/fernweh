@@ -1,23 +1,10 @@
 package net.fernweh.maps
 
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import org.maplibre.compose.interaction.BearingTargets
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.overlay.MapOverlay
-import org.maplibre.compose.overlay.MapOverlayScope
-import org.maplibre.compose.overlay.include
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -42,6 +29,7 @@ import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.HillshadeLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MapState
+import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.GeoJsonData
@@ -79,8 +67,12 @@ fun rememberFernwehMapState(
         content = {
             TerrainShading()
             Outlines(currentOutlines.value)
-            // Trails go above roads but below the labels, which stay readable.
-            if (overlay != null && trailStyle != null) Anchor.Below(FIRST_LABEL_LAYER) { TrailLayers(overlay, trailStyle) }
+            if (overlay != null && trailStyle != null) {
+                // Trails go above roads but below the labels, which stay readable; the profile
+                // cursor and the user's position go on top of everything.
+                Anchor.Below(FIRST_LABEL_LAYER) { TrailLayers(overlay, trailStyle) }
+                MarkerLayers(overlay, trailStyle)
+            }
         },
     )
 }
@@ -129,72 +121,51 @@ private val OUTLINE = Color(0xFF2F5D8C)
 private const val FIRST_LABEL_LAYER = "waterway_line_label"
 private const val CARDINALS = 4
 private const val SNAP_DEGREES = 10.0
-private const val HEADING_SPREAD = 0.3f
-private const val HEADING_ALPHA = 0.45f
 private val CASING_WIDTH = 5.dp
 private val LINE_WIDTH = 2.5.dp
 
 /**
  * The map view. [insets] is the part of the map covered by other UI (status bar, sheet): the
  * camera fits into what is left, and MapLibre's controls (compass, scale, attribution) stay clear
- * of it. Tilt is off; rotation snaps to the four cardinal directions; [onPanStart] is called when
- * the user starts panning (it ends follow mode). The profile cursor and the user's position from
- * [overlay] are drawn as small markers above the map, hidden from screen readers: the trail page
- * says the same in words.
+ * of it. Tilt is off; [turning] says whether and how readily two fingers turn the map (turns snap
+ * to the four cardinal directions); [onPanStart] is called when the user starts panning (it ends
+ * follow mode).
  */
 @Composable
 fun FernwehMap(
     state: MapState,
     modifier: Modifier = Modifier,
     insets: PaddingValues = PaddingValues(0.dp),
-    overlay: TrailOverlay? = null,
-    trailStyle: TrailStyle? = null,
+    turning: TurnGesture = TurnGesture.Easy,
     onPanStart: () -> Unit = {},
 ) {
     val onPan = rememberUpdatedState(onPanStart)
-    val interactions = remember {
+    val interactions = remember(turning.enabled) {
         MapInteractions {
             camera {
                 pitch { enabled = false }
-                rotate { snapping { targets = BearingTargets.evenlySpaced(count = CARDINALS); tolerance = SNAP_DEGREES } }
+                rotate {
+                    enabled = turning.enabled
+                    snapping { targets = BearingTargets.evenlySpaced(count = CARDINALS); tolerance = SNAP_DEGREES }
+                }
                 pan { onStart { onPan.value() } }
             }
         }
     }
-    MaplibreMap(
-        modifier = modifier,
-        state = state,
-        viewportInsets = insets,
-        interactions = interactions,
-        overlay = {
-            include(MapOverlay.Default)
-            if (overlay != null && trailStyle != null) Markers(overlay, trailStyle, mapBearing = state.cameraPosition.bearing)
-        },
-    )
+    val ui = remember(turning.startDegrees) { MapUiOptions { bindings { transform { rotate { startAngle = turning.startDegrees } } } } }
+    MaplibreMap(modifier = modifier, state = state, viewportInsets = insets, interactions = interactions, uiOptions = ui)
 }
 
-@Composable
-private fun MapOverlayScope.Markers(overlay: TrailOverlay, style: TrailStyle, mapBearing: Double) {
-    overlay.cursor?.let { at ->
-        Box(
-            Modifier.placedAt(Position(at.lon, at.lat)).size(16.dp).clearAndSetSemantics {}
-                .background(Color.White, CircleShape).padding(3.dp).background(style.cursor, CircleShape),
-        )
-    }
-    overlay.you?.let { fix ->
-        Box(Modifier.placedAt(Position(fix.lon, fix.lat)).size(40.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            fix.bearing?.let { bearing ->
-                Canvas(Modifier.size(40.dp).rotate(headingOnScreen(bearing, mapBearing))) {
-                    val path = Path().apply {
-                        moveTo(size.width / 2, 0f)
-                        lineTo(size.width * HEADING_SPREAD, size.height / 2)
-                        lineTo(size.width * (1 - HEADING_SPREAD), size.height / 2)
-                        close()
-                    }
-                    drawPath(path, style.you.copy(alpha = HEADING_ALPHA))
-                }
-            }
-            Box(Modifier.size(18.dp).background(Color.White, CircleShape).padding(3.dp).background(style.you, CircleShape))
-        }
+/**
+ * How two fingers turn the map: not at all, or once they have twisted by [startDegrees]. A larger
+ * angle keeps a pinch from turning the map by accident.
+ */
+data class TurnGesture(val enabled: Boolean, val startDegrees: Double) {
+    companion object {
+        val Off = TurnGesture(enabled = false, startDegrees = 0.0)
+        val ClearTwist = TurnGesture(enabled = true, startDegrees = 25.0)
+
+        /** MapLibre's own behaviour. */
+        val Easy = TurnGesture(enabled = true, startDegrees = 3.0)
     }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import net.fernweh.core.gpx.GpxReader
 import net.fernweh.core.gpx.GpxWriter
 import net.fernweh.core.id.HybridClock
+import net.fernweh.core.pace.PacePreset
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.util.zip.ZipInputStream
@@ -200,5 +201,16 @@ class LibraryTest {
         val a = import("rigi.gpx").id
         val b = import("osmand.gpx").id
         assertEquals(listOf(b, a), library.summaries(listOf(b, "gone", a)).map { it.id })
+    }
+
+    @Test
+    fun paceIsKeptPerTrailUntilReset() = runTest {
+        val rigi = import("rigi.gpx").id
+        assertNull(library.summary(rigi).first()?.pace, "a new trail walks at the default pace")
+        library.setPace(rigi, PacePreset.RELAXED)
+        assertEquals(PacePreset.RELAXED, library.summary(rigi).first()?.pace)
+        assertEquals(PacePreset.RELAXED, library.details(rigi)?.summary?.pace)
+        library.setPace(rigi, null)
+        assertNull(library.summary(rigi).first()?.pace)
     }
 }

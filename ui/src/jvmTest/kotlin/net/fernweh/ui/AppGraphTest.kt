@@ -15,7 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppGraphTest {
-    private val dir = Files.createTempDirectory("graph")
+    // The app creates the tiles folder at start (FernwehApplication); without it the tile store can't open.
+    private val dir = Files.createTempDirectory("graph").also { Files.createDirectories(it.resolve("tiles")) }
     private val dbPath = dir.resolve("library.db").toString()
 
     private fun graph() = AppGraph(dir.toString(), "test", Room.databaseBuilder<FernwehDatabase>(dbPath))

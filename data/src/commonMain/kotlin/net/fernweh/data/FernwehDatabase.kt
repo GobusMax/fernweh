@@ -49,6 +49,10 @@ interface TrailDao {
     @Query("UPDATE trail SET name = :name, edited = 1, updated_at = :stamp, rev = rev + 1 WHERE uuid = :uuid")
     suspend fun rename(uuid: String, name: String, stamp: Long)
 
+    /** The pace is the app's, not the file's: it doesn't mark the trail as edited. */
+    @Query("UPDATE trail SET pace = :pace, updated_at = :stamp, rev = rev + 1 WHERE uuid = :uuid")
+    suspend fun setPace(uuid: String, pace: String?, stamp: Long)
+
     /** Keeps a tombstone (for sync) without the content. */
     @Query(
         "UPDATE trail SET deleted_at = :stamp, updated_at = :stamp, rev = rev + 1, name = '', description = '', " +
@@ -80,9 +84,9 @@ interface TrailDao {
         TrailEntity::class, TrailFts::class, GeometryEntity::class, WaypointEntity::class, PluginDataEntity::class, SourceFileEntity::class,
         SettingEntity::class,
     ],
-    version = 2,
-    // 2: settings table (pace, map view).
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    // 2: settings table (pace, map view). 3: trail.pace (a pace per trail).
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ConstructedBy(FernwehDatabaseConstructor::class)
 abstract class FernwehDatabase : RoomDatabase() {

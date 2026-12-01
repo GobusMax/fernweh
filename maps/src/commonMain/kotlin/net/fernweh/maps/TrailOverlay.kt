@@ -1,5 +1,11 @@
 package net.fernweh.maps
 
+import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layers.LocationIndicatorDefaults
+import org.maplibre.compose.layers.LocationIndicatorLayer
+import org.maplibre.spatialk.geojson.Position
+import org.maplibre.spatialk.units.Bearing
+import org.maplibre.spatialk.units.extensions.degrees
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -125,4 +131,40 @@ internal fun TrailLayers(overlay: TrailOverlay, style: TrailStyle) {
     }
 }
 
+/**
+ * The profile cursor and the user's position, drawn by MapLibre so they move with the map (Compose
+ * markers over the map trail behind the camera). Screen readers get both from the sheet instead.
+ */
+@Composable
+@MaplibreComposable
+internal fun MarkerLayers(overlay: TrailOverlay, style: TrailStyle) {
+    overlay.cursor?.let { at ->
+        val source = rememberGeoJsonSource(GeoJsonData.JsonString(pointGeoJson(at)))
+        CircleLayer(
+            id = "fernweh-cursor",
+            source = source,
+            radius = const(6.dp),
+            color = const(style.cursor),
+            strokeColor = const(Color.White),
+            strokeWidth = const(3.dp),
+        )
+    }
+    val you = overlay.you
+    LocationIndicatorLayer(
+        id = "fernweh-you",
+        location = you?.let { Position(it.lon, it.lat) },
+        bearing = you?.bearing?.let { Bearing.North + it.degrees },
+        accuracyRadiusColor = style.you.copy(alpha = ACCURACY_ALPHA),
+        accuracyRadiusBorderColor = style.you,
+        bearingAccuracyColor = const(style.you.copy(alpha = BEARING_ALPHA)),
+        topImage = LocationIndicatorDefaults.topImage(style.you, Color.White),
+        bearingImage = LocationIndicatorDefaults.bearingImage(style.you),
+    )
+}
+
+/** A GeoJSON point (longitude first). */
+internal fun pointGeoJson(at: LatLon): String = """{"type":"Point","coordinates":[${at.lon},${at.lat}]}"""
+
+private const val ACCURACY_ALPHA = 0.15f
+private const val BEARING_ALPHA = 0.35f
 private val HIT_PADDING = 14.dp

@@ -17,6 +17,7 @@ import net.fernweh.core.gpx.GpxWaypoint
 import net.fernweh.core.gpx.GpxWriter
 import net.fernweh.core.id.HybridClock
 import net.fernweh.core.id.Uuid7
+import net.fernweh.core.pace.PacePreset
 import net.fernweh.core.share.ShareSafely
 import net.fernweh.core.track.Profile
 import net.fernweh.core.track.TrackCodec
@@ -38,6 +39,8 @@ data class TrailSummary(
     val ascentM: Double?,
     val descentM: Double?,
     val durationMs: Long?,
+    /** The walking pace chosen for this trail; null: the default from the settings. */
+    val pace: PacePreset? = null,
 )
 
 /** A trail as the map draws it: simplified lines, one per track segment (or route). */
@@ -137,6 +140,11 @@ class Library(
 
     suspend fun rename(id: String, name: String) {
         dao.rename(id, name.trim(), clock.next())
+    }
+
+    /** Walks this trail at [pace] from now on; null goes back to the default pace. */
+    suspend fun setPace(id: String, pace: PacePreset?) {
+        dao.setPace(id, pace?.name, clock.next())
     }
 
     suspend fun delete(id: String) {

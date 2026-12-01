@@ -66,4 +66,32 @@ class SettingsTest {
         settings.setMapView(SavedView(46.593, 7.908, 12.5))
         assertEquals(SavedView(46.593, 7.908, 12.5), settings.mapView())
     }
+
+    @Test
+    fun migratesVersionTwoAddingAnEmptyTrailPace() = runTest {
+        migrations.createDatabase(2).apply {
+            execSQL(
+                "INSERT INTO trail (id, uuid, kind, origin, name, description, edited, created_at, updated_at, rev, " +
+                    "distance_m, point_count) VALUES (1, 'u-1', 'TRACK', 'IMPORT', 'Kept', '', 0, 0, 0, 1, 1000.0, 2)",
+            )
+            close()
+        }
+        val migrated = migrations.runMigrationsAndValidate(3)
+        val pace = migrated.prepare("SELECT name, pace FROM trail WHERE id = 1").use { st ->
+            st.step()
+            assertEquals("Kept", st.getText(0))
+            st.isNull(1)
+        }
+        kotlin.test.assertTrue(pace, "existing trails use the default pace")
+        migrated.close()
+    }
+
+    @Test
+    fun mapTurningDefaultsToEasyAndPersists() = runTest {
+        assertEquals(MapTurning.EASY, settings.mapTurning.first())
+        settings.setMapTurning(MapTurning.OFF)
+        assertEquals(MapTurning.OFF, settings.mapTurning.first())
+        db.settings().put(SettingEntity("map.turning", "SIDEWAYS"))
+        assertEquals(MapTurning.EASY, settings.mapTurning.first(), "unknown values fall back to the default")
+    }
 }

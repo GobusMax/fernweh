@@ -34,6 +34,8 @@ data class TrailEntity(
     @ColumnInfo(name = "duration_ms") val durationMs: Long?,
     @ColumnInfo(name = "started_at") val startedAt: Long?,
     @ColumnInfo(name = "point_count") val pointCount: Int,
+    /** The walking pace chosen for this trail ([net.fernweh.core.pace.PacePreset] name); null: the default. */
+    val pace: String? = null,
 )
 
 /** Full-text search over names and descriptions; accents are ignored ("hohenweg" finds "Höhenweg"). */

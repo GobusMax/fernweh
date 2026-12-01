@@ -41,8 +41,17 @@ import net.fernweh.ui.PendingOffline
 import net.fernweh.ui.TrailActions
 import net.fernweh.ui.TrailMessage
 
-/** The selected trail with what its page shows; [offline] is its offline map's state, if it has one. */
-data class TrailView(val details: TrailDetails, val sections: List<Section>, val estimate: TimeEstimate, val offline: AreaStatus?)
+/**
+ * The selected trail with what its sheet shows: [estimate] at the trail's own pace ([trailPace])
+ * or the default; [offline] is its offline map's state, if it has one.
+ */
+data class TrailView(val details: TrailDetails, val sections: List<Section>, val estimate: TimeEstimate, val offline: AreaStatus?) {
+    /** The pace chosen for this trail; null when it walks at the default. */
+    val trailPace: PacePreset? get() = details.summary.pace
+
+    /** The walking time at another pace, for choosing one. */
+    fun estimateAt(pace: PacePreset): TimeEstimate = Din33466.estimate(details.profile, sections, pace)
+}
 
 /**
  * The map screen. [trails] is null until the library is read; [selectedId] is the trail in the
@@ -69,6 +78,9 @@ sealed interface MapAction {
     data class TapSelected(val lat: Double, val lon: Double) : MapAction
     data class Share(val safely: Boolean) : MapAction
     data class Rename(val name: String) : MapAction
+
+    /** Walks the selected trail at [pace]; null: at the default pace. */
+    data class SetPace(val pace: PacePreset?) : MapAction
     data object Delete : MapAction
     data object MakeOffline : MapAction
     data object ConfirmOffline : MapAction
@@ -131,7 +143,7 @@ class MapViewModel(
                 TrailView(
                     loaded.details,
                     loaded.sections,
-                    Din33466.estimate(loaded.details.profile, loaded.sections, pace),
+                    Din33466.estimate(loaded.details.profile, loaded.sections, loaded.details.summary.pace ?: pace),
                     areas[loaded.details.summary.id],
                 )
             },
@@ -179,6 +191,7 @@ class MapViewModel(
             when (action) {
                 is MapAction.Share -> actions.share(trail.id, action.safely)?.let { _messages.send(it) }
                 is MapAction.Rename -> actions.rename(trail.id, action.name)
+                is MapAction.SetPace -> library.setPace(trail.id, action.pace)
                 MapAction.Delete -> {
                     select(null)
                     actions.delete(trail.id)

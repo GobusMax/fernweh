@@ -1,5 +1,8 @@
 package net.fernweh.designsystem
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -47,9 +50,17 @@ class MapSheetTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun Sheet(state: MapSheetState) = MaterialTheme {
+    private fun Sheet(state: MapSheetState, halfHeight: androidx.compose.ui.unit.Dp? = null, onHidden: () -> Unit = {}) = MaterialTheme {
         Box(Modifier.size(400.dp, 600.dp)) {
-            MapSheet(state, peekHeight = 96.dp, handleLabel = "Sheet", expandLabel = "Expand", collapseLabel = "Collapse") {
+            MapSheet(
+                state,
+                peekHeight = 96.dp,
+                handleLabel = "Sheet",
+                expandLabel = "Expand",
+                collapseLabel = "Collapse",
+                halfHeight = halfHeight,
+                onHidden = onHidden,
+            ) {
                 Text("Trail")
             }
         }
@@ -75,5 +86,51 @@ class MapSheetTest {
         scope.launch { state.show(SheetHeight.HALF) }
         waitForIdle()
         kotlin.test.assertTrue(state.visibleHeight.value > peek, "Half (${state.visibleHeight}) must show more than Peek ($peek)")
+    }
+
+    @Test
+    fun tappingTheHandleStepsUpThenBackFromFull() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.PEEK)
+        setContent { Sheet(state) }
+        val handle = onNodeWithContentDescription("Sheet")
+        handle.performClick()
+        waitForIdle()
+        assertEquals(SheetHeight.HALF, state.current)
+        handle.performClick()
+        waitForIdle()
+        assertEquals(SheetHeight.FULL, state.current)
+        handle.performClick()
+        waitForIdle()
+        assertEquals(SheetHeight.HALF, state.current, "from full height a tap goes back to the middle")
+    }
+
+    @Test
+    fun halfFitsItsContentUpToThreeQuarters() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.HALF)
+        var half by androidx.compose.runtime.mutableStateOf(300.dp)
+        setContent { Sheet(state, halfHeight = half) }
+        waitForIdle()
+        assertEquals(300f, state.visibleHeight.value, 1f)
+        half = 560.dp
+        waitForIdle()
+        assertEquals(450f, state.visibleHeight.value, 1f) // 75 % of 600 dp
+    }
+
+    @Test
+    fun hidingIsReportedOnceButNotAtStart() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.HIDDEN)
+        var hidden = 0
+        lateinit var scope: kotlinx.coroutines.CoroutineScope
+        setContent {
+            scope = androidx.compose.runtime.rememberCoroutineScope()
+            Sheet(state, onHidden = { hidden++ })
+        }
+        waitForIdle()
+        assertEquals(0, hidden, "a sheet that starts hidden wasn't closed by anyone")
+        scope.launch { state.show(SheetHeight.PEEK) }
+        waitForIdle()
+        scope.launch { state.show(SheetHeight.HIDDEN) }
+        waitForIdle()
+        assertEquals(1, hidden)
     }
 }

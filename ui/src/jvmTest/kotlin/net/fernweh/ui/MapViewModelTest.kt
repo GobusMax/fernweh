@@ -181,6 +181,27 @@ class MapViewModelTest {
     }
 
     @Test
+    fun aTrailsOwnPaceWinsOverTheDefaultUntilReset() = runTest {
+        val id = import(track("Climb", 200), "a.gpx")
+        val vm = viewModel(initialTrailId = id)
+        vm.await { it.selected?.estimate?.pace == PacePreset.SIGNPOSTS }
+        vm.onAction(MapAction.SetPace(PacePreset.FAST))
+        assertEquals(PacePreset.FAST, vm.await { it.selected?.estimate?.pace == PacePreset.FAST }.selected!!.trailPace)
+        settings.setPace(PacePreset.LEISURELY)
+        val still = vm.await { it.pace == PacePreset.LEISURELY && it.selected != null }.selected!!
+        assertEquals(PacePreset.FAST, still.estimate.pace, "a new default doesn't change a trail's own pace")
+        vm.onAction(MapAction.SetPace(null))
+        assertNull(vm.await { it.selected?.estimate?.pace == PacePreset.LEISURELY }.selected!!.trailPace)
+    }
+
+    @Test
+    fun estimateAtAnyPaceForTheChoice() = runTest {
+        val id = import(track("Climb", 200), "a.gpx")
+        val view = viewModel(initialTrailId = id).await { it.selected != null }.selected!!
+        assertEquals(view.estimate.movingSeconds * 1.2, view.estimateAt(PacePreset.RELAXED).movingSeconds, 1e-6)
+    }
+
+    @Test
     fun tapOnSelectedMovesCursor() = runTest {
         val id = import(track("Ridge", 100), "a.gpx")
         val vm = viewModel(initialTrailId = id)

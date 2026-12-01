@@ -78,4 +78,25 @@ class ElevationProfileTest {
     private companion object {
         const val TAG = "profile"
     }
+
+    @Test
+    fun highestAndLowestPointLabelTheProfile() = runComposeUiTest {
+        setContent {
+            MaterialTheme {
+                ElevationProfile(
+                    series = series,
+                    cursorM = null,
+                    onCursor = {},
+                    describe = { "" },
+                    nextSectionLabel = "Next section",
+                    previousSectionLabel = "Previous section",
+                    highest = "600 m",
+                    lowest = "500 m",
+                    rangeDescription = "From 500 m to 600 m",
+                    modifier = Modifier.size(300.dp, 120.dp),
+                )
+            }
+        }
+        onNodeWithContentDescription("From 500 m to 600 m").assertExists()
+    }
 }

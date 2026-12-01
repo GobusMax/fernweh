@@ -46,4 +46,23 @@ class LocationControlTest {
         assertEquals(Follow.OFF, control.follow)
         assertTrue(control.locating)
     }
+
+    @Test
+    fun withoutTurningFollowSkipsHeading() {
+        val control = LocationControl()
+        control.headingAllowed = false
+        control.tap(Permission.GRANTED) {}
+        assertEquals(Follow.NORTH_UP, control.follow)
+        control.tap(Permission.GRANTED) {}
+        assertEquals(Follow.OFF, control.follow, "north up goes straight back to off: the map never turns")
+    }
+
+    @Test
+    fun turningSwitchedOffLeavesHeadingMode() {
+        val control = LocationControl()
+        repeat(2) { control.tap(Permission.GRANTED) {} }
+        assertEquals(Follow.HEADING, control.follow)
+        control.headingAllowed = false
+        assertEquals(Follow.NORTH_UP, control.follow)
+    }
 }

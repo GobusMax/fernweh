@@ -16,15 +16,6 @@ import org.maplibre.spatialk.geojson.Position
 
 // Camera and query helpers on the map, so screens never handle MapLibre's types beyond MapState.
 
-/**
- * The direction to draw on screen for a [heading] (degrees from north) while the map is turned by
- * [mapBearing]: the markers are drawn in screen space, so the map's rotation is taken off.
- */
-internal fun headingOnScreen(heading: Double, mapBearing: Double): Float =
-    (((heading - mapBearing) % FULL_TURN + FULL_TURN) % FULL_TURN).toFloat()
-
-private const val FULL_TURN = 360.0
-
 /** Where the map looks now. */
 fun MapState.view(): MapView = cameraPosition.let { MapView(it.center.latitude, it.center.longitude, it.zoom) }
 

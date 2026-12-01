@@ -74,6 +74,16 @@ object AppIcons {
     /** Following in the user's direction: the navigation arrow. */
     val Heading = icon("Heading", "M12,2L4.5,20.29l0.71,0.71L12,18l6.79,3 0.71,-0.71z")
 
+    /** Show the whole trail: arrows to the four corners. */
+    val FitTrail = icon(
+        "FitTrail",
+        "M15,3l2.3,2.3 -2.89,2.87 1.42,1.42L18.7,6.7 21,9V3h-6zM3,9l2.3,-2.3 2.87,2.89 1.42,-1.42L6.7,5.3 9,3H3v6z" +
+            "M9,21l-2.3,-2.3 2.89,-2.87 -1.42,-1.42L5.3,17.3 3,15v6h6zM21,15l-2.3,2.3 -2.87,-2.89 -1.42,1.42 2.89,2.87L15,21h6v-6z",
+    )
+
+    /** Opens a choice: the small triangle of a drop-down. */
+    val DropDown = icon("DropDown", "M7,10l5,5 5,-5z")
+
     private const val VIEWPORT = 24f
 
     private fun icon(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, VIEWPORT, VIEWPORT, autoMirror = true)

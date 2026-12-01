@@ -26,6 +26,9 @@ interface SettingDao {
     suspend fun put(setting: SettingEntity)
 }
 
+/** How two-finger turning rotates the map: not at all, only after a clear twist, or easily. */
+enum class MapTurning { OFF, CLEAR_TWIST, EASY }
+
 /** Where the map looked when the app last showed it. */
 data class SavedView(val lat: Double, val lon: Double, val zoom: Double)
 
@@ -41,6 +44,12 @@ class Settings(db: FernwehDatabase) {
 
     suspend fun setPace(pace: PacePreset) = dao.put(SettingEntity(PACE, pace.name))
 
+    /** Whether two fingers turn the map; Easy (MapLibre's own behaviour) unless the user chose another. */
+    val mapTurning: Flow<MapTurning> =
+        dao.observe(MAP_TURNING).map { v -> MapTurning.entries.firstOrNull { it.name == v } ?: MapTurning.EASY }
+
+    suspend fun setMapTurning(turning: MapTurning) = dao.put(SettingEntity(MAP_TURNING, turning.name))
+
     suspend fun mapView(): SavedView? = dao.get(MAP_VIEW)?.split(',')?.mapNotNull { it.toDoubleOrNull() }
         ?.takeIf { it.size == VIEW_PARTS }?.let { (lat, lon, zoom) -> SavedView(lat, lon, zoom) }
 
@@ -49,6 +58,7 @@ class Settings(db: FernwehDatabase) {
     private companion object {
         const val PACE = "pace"
         const val MAP_VIEW = "map.view"
+        const val MAP_TURNING = "map.turning"
         const val VIEW_PARTS = 3
     }
 }
