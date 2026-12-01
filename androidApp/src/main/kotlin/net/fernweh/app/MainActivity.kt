@@ -1,5 +1,6 @@
 package net.fernweh.app
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -7,7 +8,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -15,15 +18,38 @@ import net.fernweh.ui.App
 
 class MainActivity : ComponentActivity() {
     private lateinit var files: AndroidFiles
+    private var notificationAnswer: CompletableDeferred<Boolean>? = null
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationAnswer?.complete(it)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         files = AndroidFiles(this)
-        val graph = (application as FernwehApplication).graph
+        val app = application as FernwehApplication
+        // Asking for notifications needs an activity; the recording flow borrows this one while shown.
+        app.recorder.askNotificationsWith = {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                true
+            } else {
+                CompletableDeferred<Boolean>().also {
+                    notificationAnswer = it
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }.await()
+            }
+        }
+        val graph = app.graph
         setContent { App(graph, files) }
         // Not again after a configuration change: the same intent would be delivered once more.
         if (savedInstanceState == null) importShared(intent)
+    }
+
+    override fun onDestroy() {
+        val app = application as FernwehApplication
+        app.recorder.askNotificationsWith = null
+        notificationAnswer?.complete(app.recorder.notificationsAllowed())
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

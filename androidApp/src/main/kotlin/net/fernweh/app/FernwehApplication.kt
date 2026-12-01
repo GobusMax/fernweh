@@ -10,6 +10,8 @@ import java.io.File
 class FernwehApplication : Application() {
     lateinit var graph: AppGraph
         private set
+    lateinit var recorder: AndroidRecorderHost
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -17,7 +19,15 @@ class FernwehApplication : Application() {
         File(filesDir, "tiles").mkdirs()
         moveStepOneTiles()
         val database = Room.databaseBuilder<FernwehDatabase>(this, getDatabasePath("library.db").path)
-        graph = AppGraph(filesDir.path, version, database, log = { Log.w("FernwehNet", it) }, network = AndroidNetworkMonitor(this))
+        recorder = AndroidRecorderHost(this)
+        graph = AppGraph(
+            filesDir.path,
+            version,
+            database,
+            log = { Log.w("FernwehNet", it) },
+            network = AndroidNetworkMonitor(this),
+            recorder = recorder,
+        )
         graph.start()
     }
 
