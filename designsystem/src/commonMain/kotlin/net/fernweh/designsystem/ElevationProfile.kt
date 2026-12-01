@@ -3,8 +3,6 @@ package net.fernweh.designsystem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -12,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -20,6 +17,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,14 +57,31 @@ fun ElevationProfile(
     val cursorColour = MaterialTheme.colorScheme.onSurface
     Row(modifier.profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) }) {
         if (highest != null && lowest != null) {
-            Column(
-                Modifier.fillMaxHeight().padding(end = 8.dp).clearAndSetSemantics { rangeDescription?.let { contentDescription = it } },
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.End,
-            ) {
-                val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
-                Text(highest, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(lowest, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+            val colour = MaterialTheme.colorScheme.onSurfaceVariant
+            val padPx = with(LocalDensity.current) { PAD.toPx() }
+            // Each label sits beside the point it names (the same scale as the line), never overlapping.
+            Layout(
+                content = {
+                    Text(highest, style = style, color = colour)
+                    Text(lowest, style = style, color = colour)
+                },
+                modifier = Modifier.fillMaxHeight().padding(end = 8.dp)
+                    .clearAndSetSemantics { rangeDescription?.let { contentDescription = it } },
+            ) { measurables, constraints ->
+                val (top, bottom) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+                val height = constraints.maxHeight
+                val scale = ProfileScale.of(series.elevationsM, height.toFloat(), padPx)
+                val known = series.elevationsM.filter { !it.isNaN() }
+                fun centredAt(y: Float?, h: Int, fallback: Int) =
+                    y?.let { (it - h / 2f).toInt() }?.coerceIn(0, (height - h).coerceAtLeast(0)) ?: fallback
+                val topY = centredAt(scale?.y(known.maxOrNull() ?: 0.0), top.height, 0)
+                val bottomY = centredAt(scale?.y(known.minOrNull() ?: 0.0), bottom.height, height - bottom.height)
+                    .coerceAtLeast(topY + top.height)
+                layout(maxOf(top.width, bottom.width), height) {
+                    top.placeRelative(maxOf(top.width, bottom.width) - top.width, topY)
+                    bottom.placeRelative(maxOf(top.width, bottom.width) - bottom.width, bottomY)
+                }
             }
         }
         Canvas(
@@ -108,16 +124,37 @@ private fun Modifier.profileSemantics(
     )
 }
 
+/**
+ * Where elevations go on the chart: the highest point at the top and the lowest at the bottom
+ * (inside [padPx]); a trail with less than 10 m of relief is drawn centred in a 10 m span, so it
+ * doesn't look steep. The labels use the same scale, so they meet the line.
+ */
+internal class ProfileScale private constructor(
+    private val low: Double,
+    private val span: Double,
+    private val heightPx: Float,
+    private val padPx: Float,
+) {
+    fun y(elevationM: Double): Float = (padPx + (heightPx - 2 * padPx) * (1 - (elevationM - low) / span)).toFloat()
+
+    companion object {
+        fun of(elevationsM: DoubleArray, heightPx: Float, padPx: Float): ProfileScale? {
+            val known = elevationsM.filter { !it.isNaN() }
+            if (known.isEmpty()) return null
+            val relief = known.max() - known.min()
+            val span = relief.coerceAtLeast(MIN_SPAN_M)
+            return ProfileScale(known.min() - (span - relief) / 2, span, heightPx, padPx)
+        }
+    }
+}
+
 /** The line per part (never across a gap or a point without elevation), and the cursor. */
 private fun DrawScope.drawProfile(series: ProfileSeries, cursorM: Double?, line: Color, cursorColour: Color) {
     val length = series.lengthM
-    val known = series.elevationsM.filter { !it.isNaN() }
-    if (length <= 0 || known.isEmpty()) return
-    val low = known.min()
-    val span = (known.max() - low).coerceAtLeast(MIN_SPAN_M)
-    val pad = 4.dp.toPx()
+    val scale = ProfileScale.of(series.elevationsM, size.height, PAD.toPx()) ?: return
+    if (length <= 0) return
     fun x(d: Double) = (d / length * size.width).toFloat()
-    fun y(e: Double) = (pad + (size.height - 2 * pad) * (1 - (e - low) / span)).toFloat()
+    fun y(e: Double) = scale.y(e)
     val path = Path()
     var drawing = false
     for (i in series.distancesM.indices) {
@@ -141,3 +178,4 @@ private fun distanceAt(x: Float, width: Float, length: Double): Double =
 private const val STEPS = 99
 private const val EPSILON_M = 0.5
 private const val MIN_SPAN_M = 10.0
+private val PAD = 4.dp

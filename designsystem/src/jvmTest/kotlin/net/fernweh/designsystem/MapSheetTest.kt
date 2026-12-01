@@ -1,5 +1,11 @@
 package net.fernweh.designsystem
 
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.performClick
@@ -89,7 +95,7 @@ class MapSheetTest {
     }
 
     @Test
-    fun tappingTheHandleStepsUpThenBackFromFull() = runComposeUiTest {
+    fun tappingTheHandleCyclesThroughTheHeights() = runComposeUiTest {
         val state = MapSheetState(SheetHeight.PEEK)
         setContent { Sheet(state) }
         val handle = onNodeWithContentDescription("Sheet")
@@ -101,7 +107,7 @@ class MapSheetTest {
         assertEquals(SheetHeight.FULL, state.current)
         handle.performClick()
         waitForIdle()
-        assertEquals(SheetHeight.HALF, state.current, "from full height a tap goes back to the middle")
+        assertEquals(SheetHeight.PEEK, state.current, "taps cycle, so every height is reachable without dragging")
     }
 
     @Test
@@ -132,5 +138,34 @@ class MapSheetTest {
         scope.launch { state.show(SheetHeight.HIDDEN) }
         waitForIdle()
         assertEquals(1, hidden)
+    }
+
+    @Test
+    fun halfFromContentNeedsNoExtraGapAbovePeek() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.HALF)
+        setContent { Sheet(state, halfHeight = 140.dp) }
+        waitForIdle()
+        assertEquals(140f, state.visibleHeight.value, 1f, "the content's own height, not Peek + 120 dp")
+    }
+
+    @Test
+    fun leavingFullShowsTheTopAgain() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.FULL)
+        setContent {
+            MaterialTheme {
+                Box(Modifier.size(400.dp, 600.dp)) {
+                    MapSheet(state, peekHeight = 96.dp, handleLabel = "Sheet", expandLabel = "Expand", collapseLabel = "Collapse") {
+                        Text("Top")
+                        Spacer(Modifier.height(1500.dp))
+                        Text("Bottom")
+                    }
+                }
+            }
+        }
+        onNodeWithText("Bottom").performScrollTo()
+        onNodeWithText("Top").assertIsNotDisplayed()
+        onNodeWithContentDescription("Sheet").performClick()
+        waitForIdle()
+        onNodeWithText("Top").assertIsDisplayed()
     }
 }

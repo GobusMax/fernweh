@@ -21,10 +21,10 @@ readable at a glance.
 - **Layout:**
   - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Peek, Half and Full.
     - Peek is the header: name, "Show whole trail" (fits the trail into the visible map; from Full the sheet drops to Half first), close; then distance, ↑, ↓ and the walking time.
-    - Half adds the profile, with the highest and lowest point as its labels. Its height is measured from that content (at most 75 % of the screen, at least 120 dp above Peek), so nothing is cut off at any text size.
-    - Full adds the description, waypoints, recorded time and the actions. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
-    - Tapping the handle steps up (from Full back to Half): the non-drag way to change height; the handle also has expand/collapse actions for screen readers.
-    - Dragging below Peek closes the sheet and clears the selection, like close and Back: a trail is never selected without its sheet.
+    - Half adds the profile, with the highest and lowest point as labels beside the line's own highest and lowest point (a trail with under 10 m of relief is drawn centred, not stretched). Its height is measured from that content (at most 75 % of the screen), so nothing is cut off at any text size and nothing below it shows.
+    - Full adds the description, waypoints, recorded time and the actions, and is the only height that scrolls; leaving it shows the top again. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
+    - Tapping the handle cycles Peek → Half → Full → Peek: every height without dragging. The handle also has expand/collapse actions for screen readers.
+    - Dragging below Peek closes the sheet and clears the selection, like close and Back: a trail is never selected without its sheet. A trail picked while the sheet slides shut stays picked.
     - A new selection replaces the content; nothing stacks.
   - **Back:** steps the sheet down, then clears the selection.
 - **Selection in the route:**

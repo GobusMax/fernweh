@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -62,6 +63,19 @@ private val waypointsOnly =
     """<gpx version="1.1"><wpt lat="46.5" lon="7.5"><name>Hut</name></wpt><wpt lat="46.6" lon="7.6"><name>Peak</name></wpt></gpx>"""
         .encodeToByteArray()
 
+private val rigiView = net.fernweh.ui.map.TrailView(
+    details = net.fernweh.data.TrailDetails(
+        summary = net.fernweh.data.TrailSummary("a", "Rigi", net.fernweh.data.Origin.IMPORT, 0, null, 7000.0, 19.0, 220.0, null),
+        description = null,
+        lines = emptyList(),
+        profile = net.fernweh.core.track.Profile(emptyList()),
+        waypoints = emptyList(),
+    ),
+    sections = emptyList(),
+    estimate = net.fernweh.core.pace.TimeEstimate(7200.0, true, PacePreset.SIGNPOSTS),
+    offline = null,
+)
+
 /** Waits in real time: the database answers on its own threads, outside the test's virtual clock. */
 private suspend fun <T> real(block: suspend () -> T): T =
     withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(10_000) { block() } }
@@ -104,7 +118,11 @@ class MapViewModelTest {
 
     @AfterTest
     fun close() {
-        created.forEach { it.viewModelScope.cancel() }
+        // Cancelling only asks: a view model's coroutine waiting on the database finishes on Main
+        // later, so wait for it before Main is reset.
+        kotlinx.coroutines.runBlocking {
+            withTimeout(10_000) { created.forEach { it.viewModelScope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() } }
+        }
         scope.cancel()
         Dispatchers.resetMain()
         db.close()
@@ -199,6 +217,21 @@ class MapViewModelTest {
         val id = import(track("Climb", 200), "a.gpx")
         val view = viewModel(initialTrailId = id).await { it.selected != null }.selected!!
         assertEquals(view.estimate.movingSeconds * 1.2, view.estimateAt(PacePreset.RELAXED).movingSeconds, 1e-6)
+    }
+
+    @Test
+    fun aClosingSheetOnlyClearsWhatItShowed() {
+        val loadingB = MapUiState(selectedId = "b", loadingSelection = true)
+        assertFalse(loadingB.closesOnHide, "a trail picked while the sheet slides shut stays picked")
+        assertTrue(MapUiState(selectedId = "a", selected = rigiView).closesOnHide)
+        assertTrue(MapUiState(whatsHere = emptyList()).closesOnHide)
+    }
+
+    @Test
+    fun theTrailsOwnHeightOnlyWhileItsSheetIsShown() {
+        assertTrue(MapUiState(selectedId = "a", selected = rigiView).showsTrail)
+        val listShown = MapUiState(selectedId = "a", selected = rigiView, whatsHere = emptyList())
+        assertFalse(listShown.showsTrail, "the list of trails has its own height")
     }
 
     @Test

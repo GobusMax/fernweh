@@ -16,9 +16,9 @@ glance, each fact once.
    Back do the same. A selected trail never sits on the map without its sheet.
 3. **"Show map" becomes ⤢ "Show whole trail"**: it fits the trail into the visible map; from full
    height the sheet drops to the middle first.
-4. **"Show details" is gone.** Tapping the handle moves the sheet one step up (from full height,
-   back to the middle): the non-drag way to change height (WCAG 2.5.7), next to the handle's
-   expand/collapse actions for screen readers.
+4. **"Show details" is gone.** Tapping the handle cycles low → middle → full → low: the non-drag
+   way to every height (WCAG 2.5.7), next to the handle's expand/collapse actions for screen
+   readers. (First built as "full → middle"; the review found the low height then needed a drag.)
 5. **Each fact once.**
    - Header: name, ⤢, ✕; one row of numbers: distance, ↑, ↓ and the walking time.
    - Middle: plus the profile, whose top and bottom labels are the highest and lowest point.

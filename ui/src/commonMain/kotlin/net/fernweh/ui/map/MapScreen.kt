@@ -129,8 +129,10 @@ fun MapScreen(
     val scope = rememberCoroutineScope()
     val location = remember { LocationControl() }
     val you = rememberYouAreHere(active = location.locating)
-    var peek by remember { mutableStateOf(PEEK_DEFAULT) }
-    var half by remember { mutableStateOf<Dp?>(null) }
+    // Measured per trail: the next trail starts from the defaults, not the last trail's sizes.
+    val trailId = state.selected?.details?.summary?.id
+    var peek by remember(trailId) { mutableStateOf(PEEK_DEFAULT) }
+    var half by remember(trailId) { mutableStateOf<Dp?>(null) }
     val summary by graph.maps.offline.summary.collectAsState()
     val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
     SideEffect { location.headingAllowed = turning != MapTurning.OFF }
@@ -172,9 +174,9 @@ fun MapScreen(
             handleLabel = stringResource(Res.string.sheet_handle),
             expandLabel = stringResource(Res.string.sheet_expand),
             collapseLabel = stringResource(Res.string.sheet_collapse),
-            halfHeight = half?.let { it + HANDLE_AND_PADDING }.takeIf { state.selected != null },
+            halfHeight = half?.let { it + HANDLE_AND_PADDING }.takeIf { state.showsTrail },
             // Dragged below its lowest height, the sheet closes: nothing stays selected without it.
-            onHidden = { viewModel.onAction(MapAction.Deselect) },
+            onHidden = { if (state.closesOnHide) viewModel.onAction(MapAction.Deselect) },
         ) {
             SheetBody(
                 state,
@@ -192,6 +194,12 @@ fun MapScreen(
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = sheet.visibleHeight + 8.dp))
     }
+    Dialogs(state, viewModel, location, you)
+}
+
+/** The offer to make a trail offline, and the reason for asking for the location. */
+@Composable
+private fun Dialogs(state: MapUiState, viewModel: MapViewModel, location: LocationControl, you: YouAreHere) {
     state.offlineOffer?.let {
         OfflineOfferDialog(it, onConfirm = { viewModel.onAction(MapAction.ConfirmOffline) }) {
             viewModel.onAction(MapAction.DismissOffline)

@@ -99,4 +99,18 @@ class ElevationProfileTest {
         }
         onNodeWithContentDescription("From 500 m to 600 m").assertExists()
     }
+
+    @Test
+    fun steepProfileFillsTheChart() {
+        val scale = ProfileScale.of(doubleArrayOf(500.0, 600.0, 550.0), heightPx = 120f, padPx = 4f)!!
+        assertEquals(4f, scale.y(600.0), 0.01f)
+        assertEquals(116f, scale.y(500.0), 0.01f)
+    }
+
+    @Test
+    fun flatProfileIsCentredSoItsLabelsMeetTheLine() {
+        val scale = ProfileScale.of(doubleArrayOf(412.0, 416.0, Double.NaN), heightPx = 120f, padPx = 4f)!!
+        assertEquals(120f - scale.y(412.0), scale.y(416.0), 0.01f, "4 m in a 10 m span sits in the middle")
+        kotlin.test.assertTrue(scale.y(416.0) > 4f, "a flat line isn't stretched to the top")
+    }
 }

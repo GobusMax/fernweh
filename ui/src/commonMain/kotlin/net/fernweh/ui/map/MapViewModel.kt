@@ -68,7 +68,16 @@ data class MapUiState(
     val problem: ConnectionProblem? = null,
     val pace: PacePreset = PacePreset.SIGNPOSTS,
     val offlineOffer: OfflineOffer? = null,
-)
+) {
+    /** The sheet shows this trail (not the "Which trail?" list), so it takes the trail's own heights. */
+    val showsTrail: Boolean get() = selected != null && whatsHere == null
+
+    /**
+     * Whether the sheet settling hidden closes what it showed. A trail still loading was picked
+     * after the sheet began to close (it opens when loaded), so it stays picked.
+     */
+    val closesOnHide: Boolean get() = selected != null || whatsHere != null
+}
 
 sealed interface MapAction {
     data class Select(val id: String) : MapAction

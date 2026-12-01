@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
@@ -108,8 +106,7 @@ fun TrailSheetContent(
 ) {
     val words = rememberTrailWords()
     val density = LocalDensity.current
-    val scroll = rememberScrollState()
-    Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = height == SheetHeight.FULL).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.onSizeChanged { onHalfHeight(with(density) { it.height.toDp() }) }) {
             Column(Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) }) {
                 Header(view, words, onShowWhole, onClose)
