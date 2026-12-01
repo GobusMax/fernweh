@@ -119,4 +119,12 @@ class TrackTest {
         assertTrue(b > a)
         assertEquals(5_000L, HybridClock.millisOf(a))
     }
+
+    @Test
+    fun durationIsTheSumOfPartSpans() {
+        val morning = listOf(GpxPoint(46.0, 7.0, time = 0L), GpxPoint(46.001, 7.0, time = 600_000L))
+        val afternoon = listOf(GpxPoint(46.002, 7.0, time = 7_800_000L), GpxPoint(46.003, 7.0, time = 8_400_000L))
+        assertEquals(1_200_000L, TrackStats.of(listOf(morning, afternoon)).durationMs, "the gap between parts isn't walking")
+        assertEquals(0L, TrackStats.of(listOf(morning, afternoon)).startedAt)
+    }
 }
