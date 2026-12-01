@@ -103,7 +103,7 @@ class Library(
     }
 
     @Suppress("ReturnCount") // guard clauses, one per way an import can end early
-    suspend fun import(bytes: ByteArray, fileName: String?): ImportResult {
+    suspend fun import(bytes: ByteArray, fileName: String?, origin: Origin = Origin.IMPORT): ImportResult {
         if (bytes.size > MAX_IMPORT_BYTES) return ImportResult.Failed(ImportProblem.TOO_LARGE)
         val hash = sha256(bytes)
         dao.bySource(hash)?.let { return ImportResult.AlreadyThere(it.uuid, it.name) }
@@ -121,7 +121,7 @@ class Library(
         val stored = StoredDocument.of(doc)
         if (stored.displayParts.isEmpty() && doc.waypoints.isEmpty()) return ImportResult.Failed(ImportProblem.NO_POINTS)
         val name = doc.title ?: fileName?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() } ?: ""
-        val uuid = add(stored, doc.waypoints, name, doc.metadata?.desc.orEmpty(), Origin.IMPORT) {
+        val uuid = add(stored, doc.waypoints, name, doc.metadata?.desc.orEmpty(), origin) {
             if (dao.sourceHashes().none { it == hash }) {
                 blobs.write(blobPath(hash), bytes)
                 dao.insert(SourceFileEntity(hash, fileName, bytes.size.toLong(), now()))

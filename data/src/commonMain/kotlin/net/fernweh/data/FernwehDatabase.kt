@@ -82,17 +82,19 @@ interface TrailDao {
 @Database(
     entities = [
         TrailEntity::class, TrailFts::class, GeometryEntity::class, WaypointEntity::class, PluginDataEntity::class, SourceFileEntity::class,
-        SettingEntity::class,
+        SettingEntity::class, RecordingEntity::class, RecordingPointEntity::class,
     ],
-    version = 3,
-    // 2: settings table (pace, map view). 3: trail.pace (a pace per trail).
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    // 2: settings table (pace, map view). 3: trail.pace (a pace per trail). 4: recording, recording_point.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ConstructedBy(FernwehDatabaseConstructor::class)
 abstract class FernwehDatabase : RoomDatabase() {
     abstract fun trails(): TrailDao
 
     abstract fun settings(): SettingDao
+
+    abstract fun recordings(): RecordingDao
 }
 
 @Suppress("KotlinNoActualForExpect")

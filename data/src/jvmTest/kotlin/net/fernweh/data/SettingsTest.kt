@@ -94,4 +94,20 @@ class SettingsTest {
         db.settings().put(SettingEntity("map.turning", "SIDEWAYS"))
         assertEquals(MapTurning.EASY, settings.mapTurning.first(), "unknown values fall back to the default")
     }
+
+    @Test
+    fun migratesVersionThreeAddingRecordingTables() = runTest {
+        migrations.createDatabase(3).apply {
+            execSQL(
+                "INSERT INTO trail (id, uuid, kind, origin, name, description, edited, created_at, updated_at, rev, " +
+                    "distance_m, point_count) VALUES (1, 'u-1', 'TRACK', 'IMPORT', 'Kept', '', 0, 0, 0, 1, 1000.0, 2)",
+            )
+            close()
+        }
+        val migrated = migrations.runMigrationsAndValidate(4)
+        val recordings = migrated.prepare("SELECT COUNT(*) FROM recording").use { st -> st.step(); st.getLong(0) }
+        val points = migrated.prepare("SELECT COUNT(*) FROM recording_point").use { st -> st.step(); st.getLong(0) }
+        assertEquals(0L, recordings + points)
+        migrated.close()
+    }
 }
