@@ -3,6 +3,7 @@ package net.fernweh.maps
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import org.maplibre.compose.location.LocationAccuracyAuthorization
 import org.maplibre.compose.location.LocationPermission
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.SystemSettingsLauncher
@@ -31,6 +32,9 @@ class YouAreHere internal constructor(private val location: LocationState, priva
 
     val permission: Permission get() = permissionOf(location.permission)
 
+    /** Allowed to use the precise location (recording needs it; approximate is kilometres off). */
+    val precise: Boolean get() = preciseOf(location.permission)
+
     fun requestPermission() = location.requestPermission()
 
     /** Opens the app's system settings (to allow location after refusing); false if not possible. */
@@ -50,6 +54,9 @@ fun rememberYouAreHere(active: Boolean): YouAreHere {
     val settings = rememberSystemSettingsLauncher()
     return remember(location, settings) { YouAreHere(location, settings) }
 }
+
+internal fun preciseOf(permission: LocationPermission): Boolean =
+    permission is LocationPermission.Granted && permission.accuracy == LocationAccuracyAuthorization.Precise
 
 /**
  * Android reports "not granted" before the app has ever asked, too; only when it may not ask

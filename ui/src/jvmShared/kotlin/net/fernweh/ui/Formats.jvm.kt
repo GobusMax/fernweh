@@ -18,6 +18,10 @@ internal actual fun formatDate(epochMillis: Long): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
         .format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()))
 
+internal actual fun formatTime(epochMillis: Long): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault())
+        .format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()))
+
 internal actual fun formatPercent(fraction: Double): String = NumberFormat.getPercentInstance(Locale.getDefault()).format(fraction)
 
 actual fun usableBytes(path: String): Long = java.io.File(path).usableSpace

@@ -84,6 +84,12 @@ object AppIcons {
     /** Opens a choice: the small triangle of a drop-down. */
     val DropDown = icon("DropDown", "M7,10l5,5 5,-5z")
 
+    /** Start recording: a filled dot. */
+    val Record = icon("Record", "M12,4a8,8 0,1 0,0.001 0z")
+    val Pause = icon("Pause", "M6,19h4L10,5H6v14zM14,5v14h4L18,5h-4z")
+    val Play = icon("Play", "M8,5v14l11,-7z")
+    val Stop = icon("Stop", "M6,6h12v12H6z")
+
     private const val VIEWPORT = 24f
 
     private fun icon(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, VIEWPORT, VIEWPORT, autoMirror = true)

@@ -199,4 +199,37 @@
     <string name="coord_west">%1$s°&#160;W</string>
     <string name="area_near">Bei %1$s</string>
     <string name="coord_pair">%1$s / %2$s</string>
+    <string name="record">Aufzeichnen</string>
+    <string name="recording_running">Aufzeichnung läuft</string>
+    <string name="recording_paused">Pausiert</string>
+    <string name="recording_waiting">Position wird gesucht …</string>
+    <string name="recording_gps_lost">Kein GPS-Signal: Die Aufzeichnung geht weiter, sobald es zurück ist</string>
+    <string name="recording_location_off">Standort ist aus</string>
+    <string name="recording_interrupted">Aufzeichnung um %1$s gestoppt</string>
+    <string name="recording_notifications_off">Benachrichtigungen sind aus, darum ist die Aufzeichnung außerhalb der App nicht zu sehen.</string>
+    <string name="recording_name">Tour %1$s, %2$s</string>
+    <string name="pause">Pause</string>
+    <string name="finish">Beenden</string>
+    <string name="discard">Verwerfen</string>
+    <string name="discard_title">Diese Aufzeichnung verwerfen?</string>
+    <string name="discard_text">Die bisher aufgezeichneten %1$s werden gelöscht.</string>
+    <string name="discard_text_time">Die in %2$s aufgezeichneten %1$s werden gelöscht.</string>
+    <string name="discard_confirm">Aufzeichnung verwerfen</string>
+    <string name="keep_recording">Behalten</string>
+    <string name="label_time">Zeit</string>
+    <string name="label_elevation">Höhe</string>
+    <string name="record_reason_title">Deine Tour aufzeichnen?</string>
+    <string name="record_reason_text">Fernweh braucht beim Aufzeichnen deinen genauen Standort und zeigt eine Benachrichtigung, solange es aufzeichnet. Der Track bleibt auf diesem Telefon.</string>
+    <string name="precise_title">Genauer Standort nötig</string>
+    <string name="precise_text">Ein ungefährer Standort liegt Kilometer daneben, zu grob für einen Track. Erlaube den genauen Standort, um aufzuzeichnen.</string>
+    <string name="record_needs_precise">Zum Aufzeichnen braucht es den genauen Standort.</string>
+    <string name="notification_channel">Aufzeichnung</string>
+    <plurals name="spoken_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
 </resources>

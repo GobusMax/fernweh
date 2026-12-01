@@ -40,6 +40,7 @@ import net.fernweh.ui.library.LibraryScreen
 import net.fernweh.ui.library.LibraryViewModel
 import net.fernweh.ui.map.MapScreen
 import net.fernweh.ui.map.MapViewModel
+import net.fernweh.ui.record.RecordingViewModel
 import net.fernweh.ui.map.SelectAreaScreen
 import net.fernweh.ui.map.SelectAreaViewModel
 import net.fernweh.ui.offline.OfflineMapsScreen
@@ -107,6 +108,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                         MapScreen(
                             graph,
                             viewModel { MapViewModel(graph.library, graph.settings, trailActions, graph.connectionProblem, key.trailId) },
+                            viewModel { RecordingViewModel(graph.recordings, graph.recorder, graph.now) },
                             onSelectArea = { backStack.add(Route.SelectArea) },
                             onOfflineMaps = { backStack.add(Route.OfflineMaps) },
                             onImport = {

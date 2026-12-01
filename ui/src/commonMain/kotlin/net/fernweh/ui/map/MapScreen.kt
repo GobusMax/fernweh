@@ -87,6 +87,13 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.OfflineOfferDialog
 import net.fernweh.ui.TrailMessage
 import net.fernweh.ui.actionLabel
+import net.fernweh.ui.record.RecordingViewModel
+import net.fernweh.ui.record.RecordingUi
+import net.fernweh.ui.record.RecordingAction
+import net.fernweh.ui.record.RecordingPanel
+import net.fernweh.ui.LabeledFab
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.timingFor
 import net.fernweh.ui.resources.*
@@ -115,6 +122,7 @@ private val trailStyle = TrailStyle(
 fun MapScreen(
     graph: AppGraph,
     viewModel: MapViewModel,
+    recording: RecordingViewModel,
     onSelectArea: () -> Unit,
     onOfflineMaps: () -> Unit,
     onImport: () -> Unit,
@@ -143,8 +151,15 @@ fun MapScreen(
     val summary by graph.maps.offline.summary.collectAsState()
     val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
     SideEffect { location.headingAllowed = turning != MapTurning.OFF }
+    // While a recording exists, its panel takes the sheet's place at the bottom.
+    val recordingUi by recording.state.collectAsState()
+    val recordingShown = recordingUi != RecordingUi.Idle
+    var panelHeight by remember { mutableStateOf(0.dp) }
+    val covered = if (recordingShown) panelHeight else sheet.visibleHeight
+    val starter = remember { RecordStart() }
+    val density = LocalDensity.current
 
-    SyncOverlay(overlay, state, if (location.locating) you.fix else null, viewModel)
+    SyncOverlay(overlay, state, if (location.locating) you.fix else null, recordingUi.track(), viewModel)
     // Back from another tab, the sheet returns at the height it had (and the camera where it was).
     val restored = remember { SheetRestore.of(initialTrailId, initialSheet) }
     ScreenEffects(state, viewModel, sheet, map, snackbar, restored, onSelectionChange, onOfflineMaps)
@@ -155,7 +170,7 @@ fun MapScreen(
             FernwehMap(
                 map,
                 Modifier.fillMaxSize(),
-                insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = sheet.visibleHeight),
+                insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = covered),
                 turning = turning.gesture(),
                 onPanStart = { location.panned() },
             )
@@ -175,35 +190,81 @@ fun MapScreen(
             follow = location.follow,
             onSelectArea = onSelectArea,
             onFollow = { location.tap(you.permission) { scope.launch { offerLocationSettings(snackbar, you) } } },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = sheet.visibleHeight + CONTROLS_ABOVE),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = covered + CONTROLS_ABOVE),
         )
-        MapSheet(
-            sheet,
-            peekHeight = peek,
-            handleLabel = stringResource(Res.string.sheet_handle),
-            expandLabel = stringResource(Res.string.sheet_expand),
-            collapseLabel = stringResource(Res.string.sheet_collapse),
-            halfHeight = half?.let { it + HANDLE_AND_PADDING }.takeIf { state.showsTrail },
-            // Dragged below its lowest height, the sheet closes: nothing stays selected without it.
-            onHidden = { if (state.closesOnHide) viewModel.onAction(MapAction.Deselect) },
-        ) {
-            SheetBody(
-                state,
-                sheet.current,
-                viewModel,
-                onPeek = { peek = it + HANDLE_AND_PADDING },
-                onHalf = { half = it },
-                onClose = { viewModel.onAction(MapAction.Deselect) },
-            ) { view ->
-                scope.launch {
-                    if (sheet.current == SheetHeight.FULL) sheet.show(SheetHeight.HALF)
-                    boundsOf(view.details)?.let { map?.show(it) }
+        if (recordingShown) {
+            RecordingPanel(
+                recordingUi,
+                onAction = recording::onAction,
+                onOpenLocationSettings = graph.recorder::openLocationSettings,
+                modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { panelHeight = with(density) { it.height.toDp() } },
+            )
+        } else {
+            RecordButton(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = covered + 16.dp)) {
+                starter.begin(you, onRefused = { scope.launch { offerLocationSettings(snackbar, you) } }) {
+                    recording.onAction(RecordingAction.Start(precise = true))
+                    location.followForRecording()
                 }
             }
+            TrailSheetArea(state, viewModel, sheet, map, peek, half, onPeek = { peek = it }, onHalf = { half = it })
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = sheet.visibleHeight + 8.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = covered + 8.dp))
     }
     Dialogs(state, viewModel, location, you)
+    // A finished recording opens as the selected trail.
+    RecordStartFlow(starter, recording, you, location, snackbar) { viewModel.onAction(MapAction.Select(it)) }
+}
+
+/** The recorded track, while there is one, for the map. */
+private fun RecordingUi.track() = when (this) {
+    is RecordingUi.Active -> track
+    is RecordingUi.Interrupted -> track
+    RecordingUi.Idle -> emptyList()
+}
+
+@Composable
+private fun RecordButton(modifier: Modifier, onClick: () -> Unit) {
+    LabeledFab(stringResource(Res.string.record), AppIcons.Record, onClick = onClick, modifier = modifier)
+}
+
+/** The selected trail's sheet (or "Which trail?"), when no recording takes its place. */
+@Composable
+@Suppress("LongParameterList")
+private fun TrailSheetArea(
+    state: MapUiState,
+    viewModel: MapViewModel,
+    sheet: MapSheetState,
+    map: MapState?,
+    peek: Dp,
+    half: Dp?,
+    onPeek: (Dp) -> Unit,
+    onHalf: (Dp?) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    MapSheet(
+        sheet,
+        peekHeight = peek,
+        handleLabel = stringResource(Res.string.sheet_handle),
+        expandLabel = stringResource(Res.string.sheet_expand),
+        collapseLabel = stringResource(Res.string.sheet_collapse),
+        halfHeight = half?.let { it + HANDLE_AND_PADDING }.takeIf { state.showsTrail },
+        // Dragged below its lowest height, the sheet closes: nothing stays selected without it.
+        onHidden = { if (state.closesOnHide) viewModel.onAction(MapAction.Deselect) },
+    ) {
+        SheetBody(
+            state,
+            sheet.current,
+            viewModel,
+            onPeek = { onPeek(it + HANDLE_AND_PADDING) },
+            onHalf = { onHalf(it) },
+            onClose = { viewModel.onAction(MapAction.Deselect) },
+        ) { view ->
+            scope.launch {
+                if (sheet.current == SheetHeight.FULL) sheet.show(SheetHeight.HALF)
+                boundsOf(view.details)?.let { map?.show(it) }
+            }
+        }
+    }
 }
 
 /** The offer to make a trail offline, and the reason for asking for the location. */
@@ -347,10 +408,7 @@ private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(location.awaitingAnswer) {
         if (!location.awaitingAnswer) return@LaunchedEffect
-        // No pause within a moment: the system answered without a dialog.
-        withTimeoutOrNull(DIALOG_APPEARS_MS) { lifecycle.currentStateFlow.first { !it.isAtLeast(Lifecycle.State.RESUMED) } }
-        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
-        delay(ANSWER_SETTLE_MS)
+        lifecycle.awaitDialogAnswer()
         location.answered(you.permission)
     }
     LaunchedEffect(you.permission) { if (you.permission == YouAreHere.Permission.DENIED) location.stop() }
@@ -388,7 +446,13 @@ private fun SheetBody(
 
 /** Copies what the map should draw into the overlay, after composition (no state writes while composing). */
 @Composable
-private fun SyncOverlay(overlay: TrailOverlay, state: MapUiState, you: YouAreHere.Fix?, viewModel: MapViewModel) {
+private fun SyncOverlay(
+    overlay: TrailOverlay,
+    state: MapUiState,
+    you: YouAreHere.Fix?,
+    recording: List<List<LatLon>>,
+    viewModel: MapViewModel,
+) {
     val library = remember(state.trails) { state.trails.orEmpty().map { MapTrail(it.id, it.lines) } }
     val details = state.selected?.details
     val selected = remember(details) { details?.let { MapTrail(it.summary.id, it.lines) } }
@@ -398,6 +462,7 @@ private fun SyncOverlay(overlay: TrailOverlay, state: MapUiState, you: YouAreHer
         overlay.selected = selected
         overlay.cursor = cursor
         overlay.you = you
+        overlay.recording = recording
         overlay.onTrailsTapped = { viewModel.onAction(MapAction.TapTrails(it)) }
         overlay.onSelectedTapped = { viewModel.onAction(MapAction.TapSelected(it.lat, it.lon)) }
     }
@@ -523,14 +588,11 @@ private fun MapTurning.gesture(): TurnGesture = when (this) {
     MapTurning.EASY -> TurnGesture.Easy
 }
 
-/** After the permission dialog, the location state needs a moment to show the answer. */
-private const val ANSWER_SETTLE_MS = 500L
 private const val NAMING_TRIES = 4
 private const val NAMING_WAIT_MS = 1_000L
 
 /** How far around an area to look for a place to call it "Near": the whole screen. */
 private val NEAR_MARGIN = 400.dp
-private const val DIALOG_APPEARS_MS = 1_500L
 private val PEEK_DEFAULT = 176.dp
 private val HANDLE_AND_PADDING = 56.dp
 

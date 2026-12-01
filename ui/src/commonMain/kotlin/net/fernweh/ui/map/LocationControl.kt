@@ -67,6 +67,12 @@ class LocationControl {
         if (permission != Permission.GRANTED) stop()
     }
 
+    /** A recording started (with precise location allowed): show the dot and follow, north up. */
+    fun followForRecording() {
+        locating = true
+        follow = Follow.NORTH_UP
+    }
+
     /** The user moved the map: following ends, the dot stays. */
     fun panned() {
         follow = Follow.OFF

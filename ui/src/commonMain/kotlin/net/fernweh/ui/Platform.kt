@@ -21,6 +21,9 @@ object Formats {
     fun integer(value: Long): String = formatInteger(value)
     fun date(epochMillis: Long): String = formatDate(epochMillis)
 
+    /** The time of day, short ("14:32"), in the phone's time zone and locale. */
+    fun time(epochMillis: Long): String = formatTime(epochMillis)
+
     /** [fraction] (0–1) as a whole percentage, the locale's way ("45%", "45 %"). */
     fun percent(fraction: Double): String = formatPercent(fraction)
 
@@ -48,4 +51,5 @@ expect fun usableBytes(path: String): Long
 internal expect fun formatDecimal(value: Double, decimals: Int): String
 internal expect fun formatInteger(value: Long): String
 internal expect fun formatDate(epochMillis: Long): String
+internal expect fun formatTime(epochMillis: Long): String
 internal expect fun formatPercent(fraction: Double): String

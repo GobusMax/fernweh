@@ -199,4 +199,37 @@
     <string name="coord_west">%1$s°&#160;W</string>
     <string name="area_near">Near %1$s</string>
     <string name="coord_pair">%1$s, %2$s</string>
+    <string name="record">Record</string>
+    <string name="recording_running">Recording</string>
+    <string name="recording_paused">Paused</string>
+    <string name="recording_waiting">Finding your position…</string>
+    <string name="recording_gps_lost">No GPS signal: recording goes on when it’s back</string>
+    <string name="recording_location_off">Location is off</string>
+    <string name="recording_interrupted">Recording stopped at %1$s</string>
+    <string name="recording_notifications_off">Notifications are off, so the recording isn’t shown outside the app.</string>
+    <string name="recording_name">Hike %1$s, %2$s</string>
+    <string name="pause">Pause</string>
+    <string name="finish">Finish</string>
+    <string name="discard">Discard</string>
+    <string name="discard_title">Discard this recording?</string>
+    <string name="discard_text">The %1$s recorded so far is deleted.</string>
+    <string name="discard_text_time">The %1$s recorded in %2$s is deleted.</string>
+    <string name="discard_confirm">Discard recording</string>
+    <string name="keep_recording">Keep it</string>
+    <string name="label_time">Time</string>
+    <string name="label_elevation">Elevation</string>
+    <string name="record_reason_title">Record your track?</string>
+    <string name="record_reason_text">Fernweh needs your precise location while recording, and shows a notification while it records. The track stays on this phone.</string>
+    <string name="precise_title">Precise location needed</string>
+    <string name="precise_text">An approximate location is kilometres off, too coarse for a track. Allow precise location to record.</string>
+    <string name="record_needs_precise">Recording needs precise location.</string>
+    <string name="notification_channel">Recording</string>
+    <plurals name="spoken_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 </resources>

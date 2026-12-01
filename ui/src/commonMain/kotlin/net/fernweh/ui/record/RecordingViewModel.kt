@@ -34,6 +34,7 @@ sealed interface RecordingUi {
 
     /** [problem]: the GPS is not delivering (waiting, lost, location off), shown with its way out. */
     data class Active(
+        val startedAt: Long,
         val state: RecordingState,
         val timeMs: Long,
         val distanceM: Double,
@@ -45,7 +46,7 @@ sealed interface RecordingUi {
     ) : RecordingUi
 
     /** The app's process ended while recording; [at] is the last point's time. */
-    data class Interrupted(val at: Long, val distanceM: Double, val track: List<List<LatLon>>) : RecordingUi
+    data class Interrupted(val startedAt: Long, val at: Long, val distanceM: Double, val track: List<List<LatLon>>) : RecordingUi
 }
 
 sealed interface RecordingAction {
@@ -119,10 +120,11 @@ class RecordingViewModel(
         val track = parts.map { part -> part.map { LatLon(it.lat, it.lon) } }
         if (isInterrupted(active, status, here)) {
             val at = points.lastOrNull()?.time ?: active.segmentStartedAt ?: active.startedAt
-            return RecordingUi.Interrupted(at, stats.distanceM, track)
+            return RecordingUi.Interrupted(active.startedAt, at, stats.distanceM, track)
         }
         val recording = active.state == RecordingState.RECORDING
         return RecordingUi.Active(
+            startedAt = active.startedAt,
             state = active.state,
             timeMs = recordingTimeMs(active.activeMs, active.segmentStartedAt.takeIf { recording }, now()),
             distanceM = stats.distanceM,

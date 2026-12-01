@@ -49,7 +49,8 @@ class AppGraph(
     /** The recording service; the platform provides it. */
     val recorder: RecorderHost = NoRecorder,
 ) {
-    private val now = { Clock.System.now().toEpochMilliseconds() }
+    /** The wall clock, in epoch milliseconds. */
+    val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }
 
     /** Work that outlives screens: offline area downloads. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -20,7 +20,8 @@ class RecordTest {
     fun inaccurateFixesAreSkipped() {
         assertEquals(FixDecision.SKIP, PointFilter.decide(fix(50.0, 1_000, accuracy = 31.0), last = fix(0.0, 0)))
         assertEquals(FixDecision.SKIP, PointFilter.decide(fix(0.0, 0, accuracy = 31.0), last = null), "not even as the first point")
-        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(50.0, 1_000, accuracy = null), last = fix(0.0, 0)), "unknown accuracy: judged by distance")
+        val unknownAccuracy = fix(50.0, 1_000, accuracy = null)
+        assertEquals(FixDecision.KEEP, PointFilter.decide(unknownAccuracy, last = fix(0.0, 0)), "unknown accuracy: judged by distance")
     }
 
     @Test

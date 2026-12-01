@@ -65,4 +65,12 @@ class LocationControlTest {
         control.headingAllowed = false
         assertEquals(Follow.NORTH_UP, control.follow)
     }
+
+    @Test
+    fun recordingStartsFollowing() {
+        val control = LocationControl()
+        control.followForRecording()
+        assertEquals(Follow.NORTH_UP, control.follow)
+        assertTrue(control.locating)
+    }
 }
