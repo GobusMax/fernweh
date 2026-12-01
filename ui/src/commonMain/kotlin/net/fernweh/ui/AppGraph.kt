@@ -19,6 +19,9 @@ import net.fernweh.data.FernwehDatabase
 import net.fernweh.data.Library
 import net.fernweh.data.SavedView
 import net.fernweh.data.Settings
+import net.fernweh.ui.record.RecorderHost
+import net.fernweh.ui.record.NoRecorder
+import net.fernweh.data.Recordings
 import net.fernweh.data.buildLibraryDatabase
 import net.fernweh.data.platformBlobFiles
 import net.fernweh.maps.Bounds
@@ -43,6 +46,8 @@ class AppGraph(
     database: RoomDatabase.Builder<FernwehDatabase>,
     log: (String) -> Unit = {},
     network: NetworkMonitor = AlwaysOnline,
+    /** The recording service; the platform provides it. */
+    val recorder: RecorderHost = NoRecorder,
 ) {
     private val now = { Clock.System.now().toEpochMilliseconds() }
 
@@ -67,6 +72,9 @@ class AppGraph(
 
     /** The user's settings (pace, last map view), in the library database. */
     val settings = Settings(db)
+
+    /** The recording in progress, shared by the screen and the recording service. */
+    val recordings = Recordings(db, library, now)
 
     val inbox = ImportInbox(library)
 
