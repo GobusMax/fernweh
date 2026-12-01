@@ -136,7 +136,13 @@ class Recordings(db: FernwehDatabase, private val library: Library, private val 
         }
         dao.insertPoint(
             RecordingPointEntity(
-                recordingId = r.id, segment = segment, lat = fix.lat, lon = fix.lon, ele = fix.ele, time = fix.time, accuracyM = fix.accuracyM,
+                recordingId = r.id,
+                segment = segment,
+                lat = fix.lat,
+                lon = fix.lon,
+                ele = fix.ele,
+                time = fix.time,
+                accuracyM = fix.accuracyM,
             ),
         )
     }
