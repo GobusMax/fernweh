@@ -22,13 +22,13 @@ readable at a glance.
   - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Peek, Half and Full.
     - Peek is the header: name, "Show whole trail" (fits the trail into the visible map; from Full the sheet drops to Half first), close; then distance, ↑, ↓ and the walking time.
     - Half adds the profile, with the highest and lowest point as labels beside the line's own highest and lowest point (a trail with under 10 m of relief is drawn centred, not stretched). Its height is measured from that content (at most 75 % of the screen), so nothing is cut off at any text size and nothing below it shows.
-    - Full adds the description, waypoints, recorded time and the actions, and is the only height that scrolls; leaving it shows the top again. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
+    - Full adds the description, waypoints, recorded time and the actions, and is the only height that scrolls; leaving it shows the top again. One action is primary ("Make available offline"); "Share safely" comes before "Share GPX"; Delete stands apart, last, in the error colour. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
     - Tapping the handle cycles Peek → Half → Full → Peek: every height without dragging. The handle also has expand/collapse actions for screen readers.
     - Dragging below Peek closes the sheet and clears the selection, like close and Back: a trail is never selected without its sheet. A trail picked while the sheet slides shut stays picked.
     - A new selection replaces the content; nothing stacks.
   - **Back:** steps the sheet down, then clears the selection.
 - **Selection in the route:**
-  - `Route.Map(trailId)` holds the selected trail.
+  - `Route.Map(trailId, sheet)` holds the selected trail and the sheet's height; switching tabs keeps it (`TabMemory`), so the map comes back as it was.
   - The map entry has a constant content key, so selecting another trail updates the route in place without recreating the screen.
   - Library rows open their trail on the map.
   - A restored route whose trail is gone selects nothing.
@@ -51,6 +51,8 @@ readable at a glance.
 - **Numbers:**
   - **Sections:** zigzag turning points at 5 m (the ascent threshold), FLAT below 3 %, at least 200 m.
   - **Time:** DIN 33466 per section times the pace, moving time without breaks; distance only when the trail has no elevations.
+  - **Profile cursor:** its distance and elevation show above the chart, at the cursor, in a row kept free for it.
+  - **Deleting** names the trail's offline map and the space it frees; afterwards "Deleted “…”" stays 10 s (no undo until deletion is soft).
   - **Pace per trail:** the time is a button; its dialog lists "Default (<pace>)" and every pace with this trail's time, and states the rule. Stored as `trail.pace` (schema 3, null = default; it bumps `rev` but doesn't mark the trail edited).
   - The info rows about ascent smoothing and the elevation source are gone: not worth the space every day. The source label returns when terrain elevations arrive with the plugin host.
 - **No connection:** the banner shows only while the map is missing tiles (a failed tile keeps it up for 10 s; tiles from the store don't clear it, tiles from the network do), naming one of three causes:
@@ -67,7 +69,7 @@ readable at a glance.
   - The summary paragraph and the sections list are gone: they repeated the numbers and the profile.
 
 ## Consequences
+- Offline areas without a name are named when first shown on the map: the largest place labelled inside, else "Near" the closest one; with nothing labelled (a glacier) the row shows the centre's coordinates.
 - `:maps` exposes `TrailOverlay`, `TrailStyle`, `TurnGesture`, `YouAreHere` and a few camera helpers. MapLibre types still stay in `:maps`, apart from `MapState`.
-- Switching tabs still rebuilds the map route without its trail (unchanged; not part of this round).
 - Compose UI tests of `:designsystem` run on the desktop JVM (`org.jetbrains.compose.ui:ui-test` 1.12.2, skiko for the build machine).
 - The offline switch is still in memory. It moves into the settings table in step 7.

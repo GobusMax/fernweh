@@ -83,7 +83,7 @@ class AppGraph(
     val mapView = MutableStateFlow(MapView(lat = 46.593, lon = 7.908, zoom = 12.5))
 
     /** An area the map should show whole when it opens next ("Show on map"); consumed by the map. */
-    val showOnMap = MutableStateFlow<Bounds?>(null)
+    val showOnMap = MutableStateFlow<MapTarget?>(null)
 
     /** Terrain plugins' declared needs around a trail; the plugin host supplies them from step 6. */
     val pluginCorridorLayers: List<CorridorLayer> = emptyList()
@@ -132,3 +132,9 @@ class AppGraph(
         const val SAVE_AFTER_MS = 2_000L
     }
 }
+
+/**
+ * Where the map should look next: [bounds] shown whole; [nameAreaId], an offline area without a
+ * name, is named after what the map then shows there.
+ */
+data class MapTarget(val bounds: Bounds, val nameAreaId: Long? = null)

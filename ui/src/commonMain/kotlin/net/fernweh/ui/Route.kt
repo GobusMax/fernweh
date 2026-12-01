@@ -14,9 +14,12 @@ sealed interface Route : NavKey {
     /** Top-level destinations, one per tab. */
     sealed interface Tab : Route
 
-    /** The map; [trailId] is the selected trail, so Back and a restored app show it again. */
+    /**
+     * The map; [trailId] is the selected trail and [sheet] its sheet's height (a `SheetHeight`
+     * name), so Back, a restored app and a return from another tab show them again.
+     */
     @Serializable
-    data class Map(val trailId: String? = null) : Tab
+    data class Map(val trailId: String? = null, val sheet: String? = null) : Tab
 
     @Serializable
     data object Library : Tab
@@ -44,18 +47,31 @@ val routeConfiguration = SavedStateConfiguration {
     }
 }
 
+/** What a tab showed when the user left it: the map's trail and sheet height. */
+class TabMemory {
+    var map: Route.Map = Route.Map()
+}
+
 /**
  * Tabs are top-level: switching replaces the stack instead of growing it. Tapping the current tab
- * goes back to its start and keeps what it shows (the map keeps its selected trail).
+ * goes back to its start and keeps what it shows; coming back to the map shows what it showed
+ * when the user left it ([memory]).
  */
-fun NavBackStack<NavKey>.showTab(route: Route.Tab) {
+fun NavBackStack<NavKey>.showTab(route: Route.Tab, memory: TabMemory) {
     val root = firstOrNull()
     if (root != null && root::class == route::class) {
         while (size > 1) removeAt(lastIndex)
         return
     }
+    (root as? Route.Map)?.let { memory.map = it }
     clear()
-    add(route)
+    add(if (route is Route.Map) memory.map else route)
+}
+
+/** Shows the map with nothing selected (to show an area on it). */
+fun NavBackStack<NavKey>.showMap() {
+    clear()
+    add(Route.Map())
 }
 
 /** Shows a trail on the map (from the library): the map tab with that trail selected. */
@@ -64,8 +80,9 @@ fun NavBackStack<NavKey>.openTrailOnMap(id: String) {
     add(Route.Map(id))
 }
 
-/** Keeps the map's route in step with its selection, without adding to the stack. */
-fun NavBackStack<NavKey>.selectOnMap(id: String?) {
+/** Keeps the map's route in step with its selection and sheet height, without adding to the stack. */
+fun NavBackStack<NavKey>.selectOnMap(id: String?, sheet: String?) {
     val root = firstOrNull() as? Route.Map ?: return
-    if (root.trailId != id) set(0, Route.Map(id))
+    val now = Route.Map(id, sheet.takeIf { id != null })
+    if (root != now) set(0, now)
 }

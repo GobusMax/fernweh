@@ -9,10 +9,10 @@ class RouteTest {
     @Test
     fun showTabReplacesMapWithAnyTrail() {
         val onMap = NavBackStack<NavKey>(Route.Map("a"), Route.OfflineMaps)
-        onMap.showTab(Route.Map())
+        onMap.showTab(Route.Map(), TabMemory())
         assertEquals(listOf<NavKey>(Route.Map("a")), onMap.toList(), "the map tab keeps its trail and goes back to its start")
         val elsewhere = NavBackStack<NavKey>(Route.Library)
-        elsewhere.showTab(Route.Map())
+        elsewhere.showTab(Route.Map(), TabMemory())
         assertEquals(listOf<NavKey>(Route.Map()), elsewhere.toList())
     }
 
@@ -26,9 +26,28 @@ class RouteTest {
     @Test
     fun selectingOnTheMapUpdatesItsRouteInPlace() {
         val stack = NavBackStack<NavKey>(Route.Map(), Route.OfflineMaps)
-        stack.selectOnMap("x")
+        stack.selectOnMap("x", sheet = null)
         assertEquals(listOf<NavKey>(Route.Map("x"), Route.OfflineMaps), stack.toList())
-        stack.selectOnMap(null)
+        stack.selectOnMap(null, sheet = null)
+        assertEquals(Route.Map(), stack.first())
+    }
+
+    @Test
+    fun switchingTabsKeepsTheMapsTrailAndSheet() {
+        val tabs = TabMemory()
+        val stack = NavBackStack<NavKey>(Route.Map("a", sheet = "FULL"))
+        stack.showTab(Route.Library, tabs)
+        assertEquals(listOf<NavKey>(Route.Library), stack.toList())
+        stack.showTab(Route.Map(), tabs)
+        assertEquals(listOf<NavKey>(Route.Map("a", sheet = "FULL")), stack.toList(), "back on the map: same trail, same height")
+    }
+
+    @Test
+    fun theSheetsHeightFollowsInTheRoute() {
+        val stack = NavBackStack<NavKey>(Route.Map("a"))
+        stack.selectOnMap("a", sheet = "PEEK")
+        assertEquals(Route.Map("a", sheet = "PEEK"), stack.first())
+        stack.selectOnMap(null, sheet = null)
         assertEquals(Route.Map(), stack.first())
     }
 }

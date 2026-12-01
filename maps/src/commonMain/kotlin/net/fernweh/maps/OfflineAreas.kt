@@ -175,7 +175,12 @@ class OfflineAreas(
         store.areas().filter { it.first.kind == AreaKind.TRAIL }.forEach { delete(it.first.id) }
     }
 
-    suspend fun rename(id: Long, name: String) {
+    /**
+     * Renames the area; [onlyIfUnnamed] names one that has no name yet (from the map, once it
+     * shows the area), so a name the user gave, or one from the download, stays.
+     */
+    suspend fun rename(id: Long, name: String, onlyIfUnnamed: Boolean = false) {
+        if (onlyIfUnnamed && store.areas().firstOrNull { it.first.id == id }?.first?.name != null) return
         store.rename(id, name)
         refresh()
     }

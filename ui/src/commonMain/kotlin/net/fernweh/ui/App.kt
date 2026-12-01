@@ -60,8 +60,9 @@ import org.jetbrains.compose.resources.stringResource
 fun App(graph: AppGraph, files: PlatformFiles) {
     FernwehTheme {
         val backStack = rememberNavBackStack(routeConfiguration, Route.Map())
+        val tabs = remember { TabMemory() }
         // Files shared to the app open the library, where the import result is shown.
-        LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library) } }
+        LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library, tabs) } }
         val fullScreen = backStack.lastOrNull() == Route.SelectArea
         val trailActions = remember(graph, files) {
             TrailActions(graph.library, graph.maps.offline, files, graph.gateway, graph.pluginCorridorLayers)
@@ -85,9 +86,9 @@ fun App(graph: AppGraph, files: PlatformFiles) {
             bottomBar = {
                 if (!fullScreen) {
                     NavigationBar {
-                        TabItem(backStack, Route.Map(), AppIcons.Map, stringResource(Res.string.nav_map))
-                        TabItem(backStack, Route.Library, AppIcons.Library, stringResource(Res.string.nav_library))
-                        TabItem(backStack, Route.Settings, AppIcons.Settings, stringResource(Res.string.nav_settings))
+                        TabItem(backStack, tabs, Route.Map(), AppIcons.Map, stringResource(Res.string.nav_map))
+                        TabItem(backStack, tabs, Route.Library, AppIcons.Library, stringResource(Res.string.nav_library))
+                        TabItem(backStack, tabs, Route.Settings, AppIcons.Settings, stringResource(Res.string.nav_settings))
                     }
                 }
             },
@@ -110,7 +111,8 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             onImport = {
                                 scope.launch { graph.inbox.import(files.pickGpx().map { it.name to it.bytes }) }
                             },
-                            onSelectionChange = { backStack.selectOnMap(it) },
+                            initialSheet = key.sheet,
+                            onSelectionChange = { id, sheet -> backStack.selectOnMap(id, sheet) },
                         )
                     }
                     entry<Route.Library> {
@@ -130,9 +132,9 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             viewModel { OfflineMapsViewModel(graph.maps.offline, graph.gateway, graph::freeBytes) },
                             onBack = { backStack.pop(Route.OfflineMaps) },
                             onSelectArea = { backStack.add(Route.SelectArea) },
-                            onShowOnMap = { bounds ->
-                                graph.showOnMap.value = bounds
-                                backStack.showTab(Route.Map())
+                            onShowOnMap = { target ->
+                                graph.showOnMap.value = target
+                                backStack.showMap()
                             },
                         )
                     }
@@ -150,10 +152,10 @@ fun App(graph: AppGraph, files: PlatformFiles) {
 }
 
 @Composable
-private fun RowScope.TabItem(backStack: NavBackStack<NavKey>, route: Route.Tab, icon: ImageVector, label: String) {
+private fun RowScope.TabItem(backStack: NavBackStack<NavKey>, tabs: TabMemory, route: Route.Tab, icon: ImageVector, label: String) {
     NavigationBarItem(
         selected = backStack.firstOrNull()?.let { it::class == route::class } == true,
-        onClick = { backStack.showTab(route) },
+        onClick = { backStack.showTab(route, tabs) },
         icon = { Icon(icon, contentDescription = null) },
         // Long labels ("Einstellungen") at large text sizes break with a hyphen, not mid-word.
         label = { Text(label, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto), textAlign = TextAlign.Center) },

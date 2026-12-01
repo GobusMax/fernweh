@@ -38,7 +38,11 @@ data class LibraryUiState(
     val sort: SortOrder = SortOrder.NEWEST,
     val trails: List<TrailSummary>? = null,
     val offline: Map<String, AreaStatus> = emptyMap(),
+    /** What deleting each trail's offline map frees, by trail id. */
+    val offlineBytes: Map<String, Long> = emptyMap(),
     val offlineOffer: OfflineOffer? = null,
+    /** True once "Export all" saved a copy, so deleting everything can say a copy exists. */
+    val exportedAll: Boolean = false,
 )
 
 sealed interface LibraryAction {
@@ -76,11 +80,14 @@ class LibraryViewModel(
     private val query = MutableStateFlow("")
     private val sort = MutableStateFlow(SortOrder.NEWEST)
     private val offer = MutableStateFlow<PendingOffline?>(null)
+    private val exported = MutableStateFlow(false)
 
     val state: StateFlow<LibraryUiState> = combine(query, sort) { q, s -> q to s }
         .flatMapLatest { (q, s) -> library.trails(q, s).map { LibraryUiState(q, s, it) } }
         .combine(actions.offlineStatus) { ui, areas -> ui.copy(offline = areas) }
+        .combine(actions.offlineBytes) { ui, bytes -> ui.copy(offlineBytes = bytes) }
         .combine(offer) { ui, o -> ui.copy(offlineOffer = o?.offer) }
+        .combine(exported) { ui, e -> ui.copy(exportedAll = e) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     private val _messages = Channel<LibraryMessage>(Channel.BUFFERED)
@@ -103,9 +110,12 @@ class LibraryViewModel(
             LibraryAction.Import -> viewModelScope.launch { inbox.import(files.pickGpx().map { it.name to it.bytes }) }
             is LibraryAction.Share -> viewModelScope.launch { actions.share(action.id, action.safely)?.let { tell(it) } }
             is LibraryAction.Rename -> viewModelScope.launch { actions.rename(action.id, action.name) }
-            is LibraryAction.Delete -> viewModelScope.launch { actions.delete(action.id) }
+            is LibraryAction.Delete -> viewModelScope.launch { actions.delete(action.id)?.let { tell(it) } }
             LibraryAction.ExportAll -> viewModelScope.launch {
-                if (files.save(EXPORT_NAME, ZIP_MIME, library.exportAll())) _messages.send(LibraryMessage.ExportedAll)
+                if (files.save(EXPORT_NAME, ZIP_MIME, library.exportAll())) {
+                    exported.value = true
+                    _messages.send(LibraryMessage.ExportedAll)
+                }
             }
             LibraryAction.DeleteAll -> viewModelScope.launch {
                 library.deleteAll()

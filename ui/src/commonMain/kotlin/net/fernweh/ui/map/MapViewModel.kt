@@ -45,7 +45,14 @@ import net.fernweh.ui.TrailMessage
  * The selected trail with what its sheet shows: [estimate] at the trail's own pace ([trailPace])
  * or the default; [offline] is its offline map's state, if it has one.
  */
-data class TrailView(val details: TrailDetails, val sections: List<Section>, val estimate: TimeEstimate, val offline: AreaStatus?) {
+data class TrailView(
+    val details: TrailDetails,
+    val sections: List<Section>,
+    val estimate: TimeEstimate,
+    val offline: AreaStatus?,
+    /** What deleting the offline map frees; null without one. */
+    val offlineBytes: Long? = null,
+) {
     /** The pace chosen for this trail; null when it walks at the default. */
     val trailPace: PacePreset? get() = details.summary.pace
 
@@ -141,10 +148,11 @@ class MapViewModel(
 
     val state: StateFlow<MapUiState> = combine(
         library.trailLines(),
-        combine(selectedView, actions.offlineStatus) { (s, pace), areas -> Triple(s, pace, areas) },
+        combine(selectedView, actions.offlineStatus, actions.offlineBytes) { (s, pace), areas, bytes -> Triple(s, pace, areas to bytes) },
         combine(selectedId, cursor, whatsHere, offer) { id, c, here, o -> Extras(id, c, here, o) },
         problem,
-    ) { trails, (selection, pace, areas), extras, connection ->
+    ) { trails, (selection, pace, offline), extras, connection ->
+        val (areas, bytes) = offline
         MapUiState(
             trails = trails,
             selectedId = extras.id,
@@ -154,6 +162,7 @@ class MapViewModel(
                     loaded.sections,
                     Din33466.estimate(loaded.details.profile, loaded.sections, loaded.details.summary.pace ?: pace),
                     areas[loaded.details.summary.id],
+                    bytes[loaded.details.summary.id],
                 )
             },
             loadingSelection = selection == Selection.Loading,
@@ -203,7 +212,7 @@ class MapViewModel(
                 is MapAction.SetPace -> library.setPace(trail.id, action.pace)
                 MapAction.Delete -> {
                     select(null)
-                    actions.delete(trail.id)
+                    actions.delete(trail.id)?.let { _messages.send(it) }
                 }
                 else -> onOfflineAction(action, trail)
             }

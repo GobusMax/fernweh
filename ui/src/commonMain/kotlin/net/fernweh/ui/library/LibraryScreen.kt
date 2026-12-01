@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -41,10 +43,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,14 +59,17 @@ import net.fernweh.maps.AreaStatus
 import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
 import net.fernweh.ui.LabeledFab
-import net.fernweh.ui.RenameDialog
-import net.fernweh.ui.sizeText
 import net.fernweh.ui.OfflineOfferDialog
+import net.fernweh.ui.RenameDialog
 import net.fernweh.ui.TrailMessage
 import net.fernweh.ui.actionLabel
-import net.fernweh.ui.text
+import net.fernweh.ui.map.deleteText
 import net.fernweh.ui.resources.Res
+import net.fernweh.ui.resources.export_first
+import net.fernweh.ui.resources.exported_copy
 import net.fernweh.ui.resources.*
+import net.fernweh.ui.sizeText
+import net.fernweh.ui.text
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -79,7 +86,15 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, onOpen
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             val trail = (message as? LibraryMessage.Trail)?.message
-            if (snackbar.showSnackbar(message.text(), actionLabel = trail?.actionLabel()) == SnackbarResult.ActionPerformed) {
+            val action = trail?.actionLabel()
+            // Messages without an action stay 10 s and can be closed.
+            val shown = snackbar.showSnackbar(
+                message.text(),
+                actionLabel = action,
+                withDismissAction = action == null,
+                duration = SnackbarDuration.Long,
+            )
+            if (shown == SnackbarResult.ActionPerformed) {
                 if (trail == TrailMessage.WorkOfflineOn) viewModel.workOnline() else onOfflineMaps()
             }
         }
@@ -123,7 +138,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, onOpen
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
                     items(trails, key = { it.id }) { trail ->
-                        TrailRow(trail, state.offline[trail.id], viewModel::onAction) { onOpen(trail.id) }
+                        TrailRow(trail, state.offline[trail.id], state.offlineBytes[trail.id], viewModel::onAction) { onOpen(trail.id) }
                         HorizontalDivider()
                     }
                 }
@@ -136,20 +151,53 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOfflineMaps: () -> Unit, onOpen
         }
     }
     if (confirmDeleteAll) {
-        val count = state.trails?.size ?: 0
-        AlertDialog(
-            onDismissRequest = { confirmDeleteAll = false },
-            title = { Text(stringResource(Res.string.delete_all_title)) },
-            text = { Text(pluralStringResource(Res.plurals.delete_all_text, count, count)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDeleteAll = false
-                    viewModel.onAction(LibraryAction.DeleteAll)
-                }) { Text(stringResource(Res.string.delete_all_confirm)) }
+        DeleteAllDialog(
+            count = state.trails?.size ?: 0,
+            exported = state.exportedAll,
+            onExport = { viewModel.onAction(LibraryAction.ExportAll) },
+            onDelete = {
+                confirmDeleteAll = false
+                viewModel.onAction(LibraryAction.DeleteAll)
             },
-            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text(stringResource(Res.string.cancel)) } },
+            onDismiss = { confirmDeleteAll = false },
         )
     }
+}
+
+/**
+ * Deleting every trail cannot be undone: the dialog offers the copy its text recommends ("Export
+ * all first" stays in the dialog) and says when one is saved.
+ */
+@Composable
+private fun DeleteAllDialog(count: Int, exported: Boolean, onExport: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.delete_all_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(pluralStringResource(Res.plurals.delete_all_text, count, count))
+                if (exported) {
+                    Text(
+                        stringResource(Res.string.exported_copy),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(Res.string.delete_all_confirm)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+                if (!exported) TextButton(onClick = onExport) { Text(stringResource(Res.string.export_first)) }
+            }
+        },
+    )
 }
 
 @Composable
@@ -221,7 +269,14 @@ private fun EmptyLibrary(onImport: () -> Unit) {
 }
 
 @Composable
-private fun TrailRow(trail: TrailSummary, offline: AreaStatus?, onAction: (LibraryAction) -> Unit, onOpen: () -> Unit) {
+@Suppress("LongParameterList")
+private fun TrailRow(
+    trail: TrailSummary,
+    offline: AreaStatus?,
+    offlineBytes: Long?,
+    onAction: (LibraryAction) -> Unit,
+    onOpen: () -> Unit,
+) {
     val name = trail.name.ifEmpty { stringResource(Res.string.unnamed) }
     val date = Formats.date(trail.startedAt ?: trail.createdAt)
     val km = Formats.decimal(trail.distanceM / 1000, 1)
@@ -283,7 +338,7 @@ private fun TrailRow(trail: TrailSummary, offline: AreaStatus?, onAction: (Libra
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(Res.string.delete_title, name)) },
-            text = { Text(stringResource(Res.string.delete_text)) },
+            text = { Text(deleteText(offlineBytes)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = false
@@ -338,7 +393,7 @@ private fun TrailMenu(
         IconButton(onClick = { open = true }) { Icon(AppIcons.More, stringResource(Res.string.trail_options, name)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             fun item(action: () -> Unit) = { open = false; action() }
-            DropdownMenuItem(text = { Text(stringResource(Res.string.share_gpx)) }, onClick = item(onShare))
+            // Sharing safely first: the exact track (with start, end and times) is the deliberate choice.
             DropdownMenuItem(
                 text = {
                     Column {
@@ -352,6 +407,7 @@ private fun TrailMenu(
                 },
                 onClick = item(onShareSafely),
             )
+            DropdownMenuItem(text = { Text(stringResource(Res.string.share_gpx)) }, onClick = item(onShare))
             if (hasOffline) {
                 DropdownMenuItem(text = { Text(stringResource(Res.string.remove_offline)) }, onClick = item(onRemoveOffline))
             } else {

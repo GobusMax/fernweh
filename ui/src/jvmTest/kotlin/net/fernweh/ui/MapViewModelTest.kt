@@ -178,6 +178,7 @@ class MapViewModelTest {
         vm.onAction(MapAction.Delete)
         val after = vm.await { it.selected == null && it.trails?.isEmpty() == true }
         assertNull(after.selectedId)
+        assertEquals(TrailMessage.Deleted("Gone soon"), real { vm.messages.first() }, "deleting says what was deleted")
     }
 
     @Test

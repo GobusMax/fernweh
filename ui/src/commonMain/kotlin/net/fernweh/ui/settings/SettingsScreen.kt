@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -22,28 +23,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
-import net.fernweh.core.pace.PacePreset
-import net.fernweh.data.MapTurning
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.launch
+import net.fernweh.core.pace.PacePreset
+import net.fernweh.data.MapTurning
 import net.fernweh.ui.AppGraph
 import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
 import net.fernweh.ui.map.label
-import net.fernweh.ui.sizeText
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.hiking_pace
 import net.fernweh.ui.resources.map_turning
 import net.fernweh.ui.resources.offline_maps
-import net.fernweh.ui.resources.pace_option
 import net.fernweh.ui.resources.offline_maps_none
 import net.fernweh.ui.resources.offline_maps_summary
+import net.fernweh.ui.resources.pace_default_keeps
+import net.fernweh.ui.resources.pace_option
 import net.fernweh.ui.resources.settings_title
 import net.fernweh.ui.resources.work_offline
 import net.fernweh.ui.resources.work_offline_hint
+import net.fernweh.ui.sizeText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,7 +75,11 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.hiking_pace)) },
                 supportingContent = {
-                    Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
+                    Column {
+                        Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
+                        // The default doesn't reach trails given a pace of their own on the map.
+                        Text(stringResource(Res.string.pace_default_keeps), style = MaterialTheme.typography.bodySmall)
+                    }
                 },
                 modifier = Modifier.clickable { choosingPace = true },
             )

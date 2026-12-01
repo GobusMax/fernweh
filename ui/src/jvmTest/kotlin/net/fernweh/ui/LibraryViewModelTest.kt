@@ -183,4 +183,35 @@ class LibraryViewModelTest {
         assertTrue(store.areas().isEmpty())
         assertEquals(0, store.summary().values.sumOf { it.first }, "its tiles are gone too")
     }
+
+    @Test
+    fun deletingSaysWhatWasDeleted() = runTest {
+        library.import(gpx("Old loop", 50, 0.0001), "a.gpx")
+        val vm = viewModel()
+        val id = vm.awaitTrails(1).trails!!.single().id
+        vm.onAction(LibraryAction.Delete(id))
+        assertEquals(LibraryMessage.Trail(TrailMessage.Deleted("Old loop")), real { vm.messages.first() })
+    }
+
+    @Test
+    fun exportingAllIsRememberedForDeleteAll() = runTest {
+        library.import(gpx("Old loop", 50, 0.0001), "a.gpx")
+        val vm = viewModel()
+        vm.awaitTrails(1)
+        assertEquals(false, vm.state.value.exportedAll)
+        vm.onAction(LibraryAction.ExportAll)
+        assertTrue(real { vm.state.first { it.exportedAll } }.exportedAll, "the delete-all dialog can say the copy is made")
+    }
+
+    @Test
+    fun aTrailsOfflineMapSizeIsKnownBeforeDeleting() = runTest {
+        library.import(gpx("Long walk", 200, 0.0001), "a.gpx")
+        val vm = viewModel()
+        val trail = vm.awaitTrails(1).trails!!.single()
+        vm.onAction(LibraryAction.MakeOffline(trail.id, trail.name))
+        real { vm.state.first { it.offlineOffer != null } }
+        vm.onAction(LibraryAction.ConfirmOffline)
+        val bytes = real { vm.state.first { (it.offlineBytes[trail.id] ?: 0L) > 0L && it.offline[trail.id] == AreaStatus.Complete } }
+        assertTrue(bytes.offlineBytes.getValue(trail.id) > 0L)
+    }
 }

@@ -247,4 +247,19 @@ class OfflineAreasTest {
     private companion object {
         const val TIMEOUT = 20_000L
     }
+
+    @Test
+    fun namingOnlyFillsAMissingName() = runBlocking<Unit> {
+        val offline = areas()
+        val unnamed = offline.start(offline.planRegion(wengen), null)
+        val mine = offline.start(offline.planRegion(wengen), "Mine")
+        withTimeout(TIMEOUT) { offline.summary.first { s -> s?.areas?.size == 2 } }
+        offline.rename(unnamed, "Wengen", onlyIfUnnamed = true)
+        offline.rename(mine, "Lauterbrunnen", onlyIfUnnamed = true)
+        val names = withTimeout(TIMEOUT) {
+            offline.summary.first { s -> s?.areas?.any { it.record.name == "Wengen" } == true }
+        }!!.areas.associate { it.id to it.record.name }
+        assertEquals("Wengen", names[unnamed])
+        assertEquals("Mine", names[mine], "a name the user gave stays")
+    }
 }

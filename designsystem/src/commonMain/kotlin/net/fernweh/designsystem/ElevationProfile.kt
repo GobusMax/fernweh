@@ -3,7 +3,10 @@ package net.fernweh.designsystem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -27,14 +30,17 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 
 /**
- * The elevation profile with a cursor, and the [highest] and [lowest] point as labels at its top
- * and bottom ([rangeDescription] says them to screen readers). Tapping or dragging sideways moves
- * the cursor (vertical drags are left to the sheet around it). For screen readers the chart is one
- * adjustable element: swiping up or down moves the cursor by 1 % of the trail, custom actions jump
- * to the next or previous section, and [describe] says where the cursor is.
+ * The elevation profile with a cursor, and the [highest] and [lowest] point as labels beside the
+ * line ([rangeDescription] says them to screen readers). Tapping or dragging sideways moves the
+ * cursor (vertical drags are left to the sheet around it); [cursorLabel] (distance and elevation
+ * there) shows above the chart at the cursor, in a row kept free for it so nothing moves when it
+ * appears. For screen readers the chart is one adjustable element: swiping up or down moves the
+ * cursor by 1 % of the trail, custom actions jump to the next or previous section, and [describe]
+ * says where the cursor is.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -49,6 +55,7 @@ fun ElevationProfile(
     highest: String? = null,
     lowest: String? = null,
     rangeDescription: String? = null,
+    cursorLabel: String? = null,
 ) {
     val length = series.lengthM
     val onCursorNow = rememberUpdatedState(onCursor)
@@ -57,46 +64,88 @@ fun ElevationProfile(
     val cursorColour = MaterialTheme.colorScheme.onSurface
     Row(modifier.profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) }) {
         if (highest != null && lowest != null) {
-            val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
-            val colour = MaterialTheme.colorScheme.onSurfaceVariant
-            val padPx = with(LocalDensity.current) { PAD.toPx() }
-            // Each label sits beside the point it names (the same scale as the line), never overlapping.
-            Layout(
-                content = {
-                    Text(highest, style = style, color = colour)
-                    Text(lowest, style = style, color = colour)
-                },
-                modifier = Modifier.fillMaxHeight().padding(end = 8.dp)
-                    .clearAndSetSemantics { rangeDescription?.let { contentDescription = it } },
-            ) { measurables, constraints ->
-                val (top, bottom) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-                val height = constraints.maxHeight
-                val scale = ProfileScale.of(series.elevationsM, height.toFloat(), padPx)
-                val known = series.elevationsM.filter { !it.isNaN() }
-                fun centredAt(y: Float?, h: Int, fallback: Int) =
-                    y?.let { (it - h / 2f).toInt() }?.coerceIn(0, (height - h).coerceAtLeast(0)) ?: fallback
-                val topY = centredAt(scale?.y(known.maxOrNull() ?: 0.0), top.height, 0)
-                val bottomY = centredAt(scale?.y(known.minOrNull() ?: 0.0), bottom.height, height - bottom.height)
-                    .coerceAtLeast(topY + top.height)
-                layout(maxOf(top.width, bottom.width), height) {
-                    top.placeRelative(maxOf(top.width, bottom.width) - top.width, topY)
-                    bottom.placeRelative(maxOf(top.width, bottom.width) - bottom.width, bottomY)
-                }
-            }
+            RangeLabels(series, highest, lowest, rangeDescription, Modifier.fillMaxHeight().padding(top = LABEL_ROW, end = 8.dp))
         }
-        Canvas(
-            Modifier.weight(1f).fillMaxHeight()
-                .pointerInput(series) {
-                    detectTapGestures { onCursorNow.value(distanceAt(it.x, size.width.toFloat(), length)) }
-                }
-                .pointerInput(series) {
-                    detectHorizontalDragGestures { change, _ ->
-                        onCursorNow.value(distanceAt(change.position.x, size.width.toFloat(), length))
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            val fraction = if (cursorM == null || length <= 0) null else (cursorM / length).coerceIn(0.0, 1.0)
+            CursorLabel(cursorLabel.takeIf { fraction != null }, fraction ?: 0.0)
+            Canvas(
+                Modifier.weight(1f).fillMaxWidth()
+                    .pointerInput(series) {
+                        detectTapGestures { onCursorNow.value(distanceAt(it.x, size.width.toFloat(), length)) }
                     }
-                },
-        ) { drawProfile(series, cursorM, line, cursorColour) }
+                    .pointerInput(series) {
+                        detectHorizontalDragGestures { change, _ ->
+                            onCursorNow.value(distanceAt(change.position.x, size.width.toFloat(), length))
+                        }
+                    },
+            ) { drawProfile(series, cursorM, line, cursorColour) }
+        }
     }
 }
+
+/** The highest and lowest point, each beside the point it names (the line's own scale), never overlapping. */
+@Composable
+private fun RangeLabels(series: ProfileSeries, highest: String, lowest: String, rangeDescription: String?, modifier: Modifier) {
+    val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+    val colour = MaterialTheme.colorScheme.onSurfaceVariant
+    val padPx = with(LocalDensity.current) { PAD.toPx() }
+    Layout(
+        content = {
+            Text(highest, style = style, color = colour)
+            Text(lowest, style = style, color = colour)
+        },
+        modifier = modifier.clearAndSetSemantics { rangeDescription?.let { contentDescription = it } },
+    ) { measurables, constraints ->
+        val (top, bottom) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val height = constraints.maxHeight
+        val scale = ProfileScale.of(series.elevationsM, height.toFloat(), padPx)
+        val known = series.elevationsM.filter { !it.isNaN() }
+        fun centredAt(y: Float?, h: Int, fallback: Int) =
+            y?.let { (it - h / 2f).toInt() }?.coerceIn(0, (height - h).coerceAtLeast(0)) ?: fallback
+        val topY = centredAt(scale?.y(known.maxOrNull() ?: 0.0), top.height, 0)
+        val bottomY = centredAt(scale?.y(known.minOrNull() ?: 0.0), bottom.height, height - bottom.height)
+            .coerceAtLeast(topY + top.height)
+        val width = maxOf(top.width, bottom.width)
+        layout(width, height) {
+            top.placeRelative(width - top.width, topY)
+            bottom.placeRelative(width - bottom.width, bottomY)
+        }
+    }
+}
+
+/**
+ * The cursor's distance and elevation, centred over the cursor and kept inside the chart. Screen
+ * readers hear the same from the profile itself, so the label is hidden from them.
+ */
+@Composable
+private fun CursorLabel(label: String?, fraction: Double) {
+    Layout(
+        content = {
+            if (label != null) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.clearAndSetSemantics { testTag = CURSOR_LABEL_TAG },
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth().height(LABEL_ROW),
+    ) { measurables, constraints ->
+        val text = measurables.firstOrNull()?.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            text?.place(cursorLabelX(fraction, constraints.maxWidth.toFloat(), text.width.toFloat()).toInt(), 0)
+        }
+    }
+}
+
+/** Where the cursor label starts: centred on the cursor at [fraction] of the chart, but never outside it. */
+internal fun cursorLabelX(fraction: Double, chartWidth: Float, labelWidth: Float): Float =
+    (fraction.toFloat() * chartWidth - labelWidth / 2).coerceIn(0f, (chartWidth - labelWidth).coerceAtLeast(0f))
+
+internal const val CURSOR_LABEL_TAG = "profile-cursor-label"
 
 /** One adjustable element: progress over the trail's length, and jumps between sections. */
 private fun Modifier.profileSemantics(
@@ -179,3 +228,6 @@ private const val STEPS = 99
 private const val EPSILON_M = 0.5
 private const val MIN_SPAN_M = 10.0
 private val PAD = 4.dp
+
+/** Space above the chart for the cursor label, kept even without a cursor. */
+private val LABEL_ROW = 20.dp

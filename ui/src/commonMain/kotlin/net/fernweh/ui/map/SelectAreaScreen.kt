@@ -60,6 +60,7 @@ import net.fernweh.maps.zoomBy
 import net.fernweh.ui.AppGraph
 import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
+import net.fernweh.ui.MapTarget
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.calculating
 import net.fernweh.ui.resources.close
@@ -152,7 +153,7 @@ fun SelectAreaScreen(graph: AppGraph, viewModel: SelectAreaViewModel, onDone: ()
                             val name = if (map != null && frame != null) map.placeName(frame) else null
                             viewModel.download(plan, name)
                             // The map behind this screen shows the area being downloaded.
-                            graph.showOnMap.value = plan.bounds
+                            graph.showOnMap.value = MapTarget(plan.bounds)
                             onDone()
                         }
                     }

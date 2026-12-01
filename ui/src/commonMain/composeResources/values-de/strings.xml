@@ -188,4 +188,14 @@
     <string name="turning_clear_text">Beim Zoomen mit zwei Fingern dreht sich die Karte nicht versehentlich.</string>
     <string name="turning_easy">Leicht</string>
     <string name="turning_easy_text">Die Karte dreht sich, sobald sich deine Finger drehen.</string>
+    <string name="trail_deleted">„%1$s“ gelöscht</string>
+    <string name="delete_text_offline">Die Tour, ihre Originaldatei und ihre Offline-Karte (%1$s) werden von diesem Telefon entfernt.</string>
+    <string name="export_first">Erst alles exportieren</string>
+    <string name="exported_copy">Eine Kopie aller Touren ist gespeichert.</string>
+    <string name="pace_default_keeps">Touren mit eigenem Tempo behalten es.</string>
+    <string name="coord_north">%1$s°&#160;N</string>
+    <string name="coord_south">%1$s°&#160;S</string>
+    <string name="coord_east">%1$s°&#160;O</string>
+    <string name="coord_west">%1$s°&#160;W</string>
+    <string name="area_near">Bei %1$s</string>
 </resources>

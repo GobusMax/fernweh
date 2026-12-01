@@ -89,6 +89,8 @@ No finding: the app makes no sounds; feedback is visible.
 
 ## 4. Findings
 
+Status 2026-12-01: 1–7 fixed (see the commit after this review); 8–19 open.
+
 | # | Severity | Behave / principle | Place | Fix |
 |---|---|---|---|---|
 | 1 | high | `chart.tooltip`; H1, H6: values only spoken | Sheet, profile | While the cursor is set, show its distance and elevation as a label beside the cursor line (flips side near the edges); the spoken text stays. |

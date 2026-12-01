@@ -1,5 +1,6 @@
 package net.fernweh.ui.offline
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,8 +54,8 @@ import net.fernweh.maps.Bounds
 import net.fernweh.maps.OfflineArea
 import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
+import net.fernweh.ui.MapTarget
 import net.fernweh.ui.RenameDialog
-import net.fernweh.ui.sizeText
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.area_downloading
 import net.fernweh.ui.resources.area_incomplete
@@ -78,6 +80,7 @@ import net.fernweh.ui.resources.storage_free
 import net.fernweh.ui.resources.storage_used
 import net.fernweh.ui.resources.turn_off
 import net.fernweh.ui.resources.work_offline_on
+import net.fernweh.ui.sizeText
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,7 +91,7 @@ fun OfflineMapsScreen(
     viewModel: OfflineMapsViewModel,
     onBack: () -> Unit,
     onSelectArea: () -> Unit,
-    onShowOnMap: (Bounds) -> Unit,
+    onShowOnMap: (MapTarget) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsState()
@@ -158,9 +161,12 @@ private fun EmptyAreas() {
 }
 
 @Composable
-private fun AreaRow(area: OfflineArea, onAction: (OfflineMapsAction) -> Unit, onShowOnMap: (Bounds) -> Unit) {
+private fun AreaRow(area: OfflineArea, onAction: (OfflineMapsAction) -> Unit, onShowOnMap: (MapTarget) -> Unit) {
     val name = area.record.name ?: stringResource(Res.string.area_unnamed)
     val line = statusLine(area)
+    // Showing an unnamed area also names it, after the place the map shows there.
+    val show = { onShowOnMap(MapTarget(area.record.bounds, area.id.takeIf { area.record.name == null })) }
+    val showLabel = stringResource(Res.string.show_on_map)
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     Row(
@@ -170,7 +176,10 @@ private fun AreaRow(area: OfflineArea, onAction: (OfflineMapsAction) -> Unit, on
     ) {
         Icon(if (area.record.kind == AreaKind.TRAIL) AppIcons.Route else AppIcons.Map, contentDescription = null)
         Column(
-            Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$name, $line" },
+            Modifier.weight(1f).clickable(onClickLabel = showLabel, onClick = show).clearAndSetSemantics {
+                contentDescription = "$name, $line"
+                onClick(label = showLabel) { show(); true }
+            },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -192,7 +201,7 @@ private fun AreaRow(area: OfflineArea, onAction: (OfflineMapsAction) -> Unit, on
         }
         AreaMenu(
             name = name,
-            onShow = { onShowOnMap(area.record.bounds) },
+            onShow = show,
             onRename = { renaming = true },
             onDelete = { deleting = true },
         )
@@ -234,7 +243,11 @@ private fun statusLine(area: OfflineArea): String {
         is AreaStatus.Incomplete -> stringResource(Res.string.area_incomplete, Formats.percent(stored))
     }
     val kind = if (area.record.kind == AreaKind.TRAIL) stringResource(Res.string.area_kind_trail) else null
-    return listOfNotNull(kind, state, size).joinToString("  ·  ")
+    // Unnamed areas (nothing labelled there, as on a glacier) are told apart by their centre.
+    val words = rememberCoordinateWords()
+    val centre = area.record.bounds.takeIf { area.record.name == null }
+        ?.let { b -> coordinates((b.south + b.north) / 2, (b.west + b.east) / 2, words) }
+    return listOfNotNull(kind, centre, state, size).joinToString("  ·  ")
 }
 
 @Composable

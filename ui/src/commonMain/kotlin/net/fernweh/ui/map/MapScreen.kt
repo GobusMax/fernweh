@@ -19,6 +19,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -74,6 +75,7 @@ import net.fernweh.maps.TurnGesture
 import net.fernweh.maps.YouAreHere
 import net.fernweh.maps.moveTo
 import net.fernweh.maps.northUp
+import net.fernweh.maps.placeNameIn
 import net.fernweh.maps.rememberFernwehMapState
 import net.fernweh.maps.rememberYouAreHere
 import net.fernweh.maps.show
@@ -113,7 +115,8 @@ fun MapScreen(
     onSelectArea: () -> Unit,
     onOfflineMaps: () -> Unit,
     onImport: () -> Unit,
-    onSelectionChange: (String?) -> Unit,
+    initialSheet: String?,
+    onSelectionChange: (String?, String?) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val sheet = rememberMapSheetState()
@@ -138,7 +141,9 @@ fun MapScreen(
     SideEffect { location.headingAllowed = turning != MapTurning.OFF }
 
     SyncOverlay(overlay, state, if (location.locating) you.fix else null, viewModel)
-    ScreenEffects(state, viewModel, sheet, map, snackbar, onSelectionChange, onOfflineMaps)
+    // Back from another tab, the sheet returns at the height it had (and the camera where it was).
+    val restored = remember { SheetHeight.entries.firstOrNull { it.name == initialSheet } }
+    ScreenEffects(state, viewModel, sheet, map, snackbar, restored, onSelectionChange, onOfflineMaps)
     if (map != null) MapEffects(graph, map, location, you, turning)
 
     Box(Modifier.fillMaxSize()) {
@@ -216,6 +221,22 @@ private fun Dialogs(state: MapUiState, viewModel: MapViewModel, location: Locati
     }
 }
 
+/**
+ * Names an unnamed offline area after what the map shows there, once its labels have drawn (a few
+ * tries while tiles load): the largest place inside, else "Near" the closest one around it. A name
+ * the user gives later still wins.
+ */
+private suspend fun nameArea(graph: AppGraph, map: MapState, bounds: Bounds, id: Long) {
+    repeat(NAMING_TRIES) {
+        delay(NAMING_WAIT_MS)
+        val name = map.placeNameIn(bounds) ?: map.placeNameIn(bounds, around = NEAR_MARGIN)?.let { getString(Res.string.area_near, it) }
+        if (name != null) {
+            graph.maps.offline.rename(id, name, onlyIfUnnamed = true)
+            return
+        }
+    }
+}
+
 private suspend fun offerLocationSettings(snackbar: SnackbarHostState, you: YouAreHere) {
     val result = snackbar.showSnackbar(getString(Res.string.location_denied), getString(Res.string.open_settings))
     if (result == SnackbarResult.ActionPerformed) you.openSettings()
@@ -230,14 +251,26 @@ private fun ScreenEffects(
     sheet: MapSheetState,
     map: MapState?,
     snackbar: SnackbarHostState,
-    onSelectionChange: (String?) -> Unit,
+    restored: SheetHeight?,
+    onSelectionChange: (String?, String?) -> Unit,
     onOfflineMaps: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(state.selectedId) { onSelectionChange(state.selectedId) }
+    LaunchedEffect(state.selectedId, sheet.current) {
+        onSelectionChange(state.selectedId, sheet.current.takeIf { it != SheetHeight.HIDDEN }?.name)
+    }
+    var restore by remember { mutableStateOf(restored) }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { m ->
-            if (snackbar.showSnackbar(m.text(), actionLabel = m.actionLabel()) == SnackbarResult.ActionPerformed) {
+            val action = m.actionLabel()
+            // Messages without an action stay 10 s and can be closed.
+            val shown = snackbar.showSnackbar(
+                m.text(),
+                actionLabel = action,
+                withDismissAction = action == null,
+                duration = SnackbarDuration.Long,
+            )
+            if (shown == SnackbarResult.ActionPerformed) {
                 if (m == TrailMessage.WorkOfflineOn) viewModel.workOnline() else onOfflineMaps()
             }
         }
@@ -248,8 +281,14 @@ private fun ScreenEffects(
         when {
             state.whatsHere != null -> sheet.show(SheetHeight.HALF)
             selected != null -> {
-                if (sheet.current == SheetHeight.HIDDEN || sheet.current == SheetHeight.PEEK) sheet.show(SheetHeight.HALF)
-                boundsOf(selected)?.let { map?.show(it) }
+                val back = restore
+                restore = null
+                if (back != null) {
+                    sheet.show(back)
+                } else {
+                    if (sheet.current == SheetHeight.HIDDEN || sheet.current == SheetHeight.PEEK) sheet.show(SheetHeight.HALF)
+                    boundsOf(selected)?.let { map?.show(it) }
+                }
             }
             !state.loadingSelection -> sheet.show(SheetHeight.HIDDEN)
         }
@@ -270,10 +309,11 @@ private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl
     LaunchedEffect(map, turning) { if (turning == MapTurning.OFF) map.northUp() }
     LaunchedEffect(map) { snapshotFlow { map.isCameraMoving }.filter { !it }.collect { graph.saveMapView(map.view()) } }
     LaunchedEffect(map) {
-        graph.showOnMap.filterNotNull().collect { bounds ->
+        graph.showOnMap.filterNotNull().collect { target ->
             graph.showOnMap.value = null
-            map.show(bounds)
+            map.show(target.bounds)
             graph.saveMapView(map.view())
+            target.nameAreaId?.let { id -> nameArea(graph, map, target.bounds, id) }
         }
     }
     DisposableEffect(map) { onDispose { graph.saveMapView(map.view()) } }
@@ -466,6 +506,11 @@ private fun MapTurning.gesture(): TurnGesture = when (this) {
 
 /** After the permission dialog, the location state needs a moment to show the answer. */
 private const val ANSWER_SETTLE_MS = 500L
+private const val NAMING_TRIES = 4
+private const val NAMING_WAIT_MS = 1_000L
+
+/** How far around an area to look for a place to call it "Near": the whole screen. */
+private val NEAR_MARGIN = 400.dp
 private const val DIALOG_APPEARS_MS = 1_500L
 private val PEEK_DEFAULT = 176.dp
 private val HANDLE_AND_PADDING = 56.dp

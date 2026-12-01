@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -56,6 +58,7 @@ import net.fernweh.ui.RenameDialog
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.*
 import net.fernweh.ui.settings.PaceDialog
+import net.fernweh.ui.sizeText
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -112,7 +115,7 @@ fun TrailSheetContent(
                 Header(view, words, onShowWhole, onClose)
                 Numbers(view, words, defaultPace) { onAction(MapAction.SetPace(it)) }
             }
-            Box(Modifier.padding(top = 16.dp, bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
+            Box(Modifier.padding(top = 4.dp, bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
                 ProfileOrNote(view, cursorM, words) { onAction(MapAction.Cursor(it)) }
             }
         }
@@ -164,9 +167,23 @@ private fun Numbers(view: TrailView, words: TrailWords, defaultPace: PacePreset,
                 modifier = Modifier.semantics { contentDescription = number.spoken },
             )
         }
+        // A trail with its own pace names it, so the time isn't mistaken for the default one.
+        val ownPace = view.trailPace?.let { stringResource(it.label()) }
         AssistChip(
             onClick = { choosing = true },
-            label = { Text(time, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")) },
+            label = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(time, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+                    ownPace?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            },
             trailingIcon = { Icon(AppIcons.DropDown, contentDescription = null, Modifier.size(18.dp)) },
             modifier = Modifier.semantics { contentDescription = spokenTime },
         )
@@ -216,6 +233,7 @@ private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, 
         highest = highest,
         lowest = lowest,
         rangeDescription = stringResource(Res.string.profile_range, lowest, highest),
+        cursorLabel = cursorM?.let { d -> describeProfilePoint(words, d, profile.at(d).ele, slope = null) },
     )
 }
 
@@ -264,18 +282,25 @@ private fun TrailButtons(view: TrailView, onAction: (MapAction) -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val name = view.details.summary.name
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // One main action (an offline map, before a hike); sharing safely comes before the exact track;
+    // Delete stands apart, last, in the error colour.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (view.offline == null) {
-            OutlinedButton(onClick = { onAction(MapAction.MakeOffline) }) { Text(stringResource(Res.string.make_offline)) }
-        } else {
+            FilledTonalButton(onClick = { onAction(MapAction.MakeOffline) }) { Text(stringResource(Res.string.make_offline)) }
+        }
+        OutlinedButton(onClick = { onAction(MapAction.Share(safely = true)) }) { Text(stringResource(Res.string.share_safely)) }
+        OutlinedButton(onClick = { onAction(MapAction.Share(safely = false)) }) { Text(stringResource(Res.string.share_gpx)) }
+        OutlinedButton(onClick = { renaming = true }) { Text(stringResource(Res.string.rename)) }
+        if (view.offline != null) {
             OutlinedButton(onClick = { onAction(MapAction.RemoveOffline) }) { Text(stringResource(Res.string.remove_offline)) }
         }
-        OutlinedButton(onClick = { onAction(MapAction.Share(safely = false)) }) { Text(stringResource(Res.string.share_gpx)) }
-        OutlinedButton(onClick = { onAction(MapAction.Share(safely = true)) }) { Text(stringResource(Res.string.share_safely)) }
-        OutlinedButton(onClick = { renaming = true }) { Text(stringResource(Res.string.rename)) }
-        OutlinedButton(onClick = { deleting = true }) { Text(stringResource(Res.string.delete)) }
     }
     if (view.offline is AreaStatus.Downloading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    TextButton(
+        onClick = { deleting = true },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.padding(top = 16.dp),
+    ) { Text(stringResource(Res.string.delete)) }
     if (renaming) {
         RenameDialog(name, onDismiss = { renaming = false }) {
             renaming = false
@@ -286,7 +311,7 @@ private fun TrailButtons(view: TrailView, onAction: (MapAction) -> Unit) {
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(Res.string.delete_title, name.ifBlank { stringResource(Res.string.unnamed) })) },
-            text = { Text(stringResource(Res.string.delete_text)) },
+            text = { Text(deleteText(view.offlineBytes)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = false
@@ -297,6 +322,11 @@ private fun TrailButtons(view: TrailView, onAction: (MapAction) -> Unit) {
         )
     }
 }
+
+/** What deleting a trail removes: its file, and its offline map with the space that frees. */
+@Composable
+fun deleteText(offlineBytes: Long?): String =
+    offlineBytes?.let { stringResource(Res.string.delete_text_offline, sizeText(it)) } ?: stringResource(Res.string.delete_text)
 
 /** Several trails were under the finger: which one? (OsmAnd's "What's here".) */
 @Composable
@@ -322,4 +352,5 @@ fun WhatsHereContent(trails: List<TrailSummary>, onSelect: (String) -> Unit) {
 }
 
 private const val MS_PER_SECOND = 1000.0
-private val PROFILE_HEIGHT = 120.dp
+/** The chart (120 dp) and the row above it for the cursor's distance and elevation. */
+private val PROFILE_HEIGHT = 140.dp

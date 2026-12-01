@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import net.fernweh.data.ExportResult
 import net.fernweh.data.Library
+import net.fernweh.data.summaries
 import net.fernweh.maps.AreaKind
 import net.fernweh.maps.AreaPlan
 import net.fernweh.maps.AreaStatus
@@ -17,6 +18,9 @@ sealed interface TrailMessage {
     data class OfflineStarted(val name: String) : TrailMessage
     data class TooLargeForOffline(val approxBytes: Long) : TrailMessage
     data object WorkOfflineOn : TrailMessage
+
+    /** A trail was deleted (with its offline map). */
+    data class Deleted(val name: String) : TrailMessage
 }
 
 /**
@@ -51,6 +55,11 @@ class TrailActions(
         summary?.areas.orEmpty().mapNotNull { area -> area.record.trailId?.let { it to area.status } }.toMap()
     }
 
+    /** What deleting each trail's offline map frees, by trail id (tiles other areas use stay). */
+    val offlineBytes: Flow<Map<String, Long>> = offline.summary.map { summary ->
+        summary?.areas.orEmpty().mapNotNull { area -> area.record.trailId?.let { it to area.usage.exclusiveBytes } }.toMap()
+    }
+
     /** Offers the trail as GPX to other apps; a message when nothing is left after "share safely". */
     suspend fun share(id: String, safely: Boolean): TrailMessage? = when (val result = library.export(id, safely)) {
         is ExportResult.Gpx -> {
@@ -66,9 +75,12 @@ class TrailActions(
         offline.renameTrail(id, name)
     }
 
-    suspend fun delete(id: String) {
+    /** Deletes the trail and its offline map; the message says which trail is gone. */
+    suspend fun delete(id: String): TrailMessage? {
+        val name = library.summaries(listOf(id)).firstOrNull()?.name ?: return null
         library.delete(id)
         offline.deleteTrail(id)
+        return TrailMessage.Deleted(name)
     }
 
     /** Works out the trail's corridor, or why it cannot be downloaded. */

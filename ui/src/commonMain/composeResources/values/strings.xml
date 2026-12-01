@@ -188,4 +188,14 @@
     <string name="turning_clear_text">Pinching to zoom won’t turn the map by accident.</string>
     <string name="turning_easy">Easy</string>
     <string name="turning_easy_text">The map turns as soon as your fingers twist.</string>
+    <string name="trail_deleted">Deleted “%1$s”</string>
+    <string name="delete_text_offline">The trail, its original file and its offline map (%1$s) are removed from this phone.</string>
+    <string name="export_first">Export all first</string>
+    <string name="exported_copy">A copy of all trails is saved.</string>
+    <string name="pace_default_keeps">Trails with their own pace keep it.</string>
+    <string name="coord_north">%1$s°&#160;N</string>
+    <string name="coord_south">%1$s°&#160;S</string>
+    <string name="coord_east">%1$s°&#160;E</string>
+    <string name="coord_west">%1$s°&#160;W</string>
+    <string name="area_near">Near %1$s</string>
 </resources>

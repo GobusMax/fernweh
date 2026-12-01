@@ -1,6 +1,7 @@
 package net.fernweh.maps
 
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.contentOrNull
@@ -42,10 +43,27 @@ fun MapState.boundsOf(frame: DpRect): Bounds? {
 
 /**
  * A name for the area under [frame], from the place labels the map shows there: the largest
- * kind of place present (city, then town, village, other), and of those the one nearest the
- * middle. Null when no place is labelled. Works offline: it reads what is drawn.
+ * kind of place present (city, then town, village, other, then a lake), and of those the one
+ * nearest the middle. Null when nothing is labelled. Works offline: it reads what is drawn.
  */
-suspend fun MapState.placeName(frame: DpRect): String? {
+/**
+ * A name for [bounds] as the map shows them now: the largest place labelled inside; or, with
+ * [around] > 0, the place nearest the middle within that margin around them (for "Near …" when
+ * nothing inside is labelled, as on a glacier). Null while the map has no viewport.
+ */
+suspend fun MapState.placeNameIn(bounds: Bounds, around: Dp = 0.dp): String? {
+    val a = screenLocationFromPosition(Position(bounds.west, bounds.south)) ?: return null
+    val b = screenLocationFromPosition(Position(bounds.east, bounds.north)) ?: return null
+    val frame = DpRect(minOf(a.x, b.x) - around, minOf(a.y, b.y) - around, maxOf(a.x, b.x) + around, maxOf(a.y, b.y) + around)
+    return placeName(frame, nearest = around > 0.dp)
+}
+
+/**
+ * A name for the area under [frame], from the place labels the map shows there; [nearest] picks
+ * the one nearest the middle instead of the largest.
+ * @see placeNameIn
+ */
+suspend fun MapState.placeName(frame: DpRect, nearest: Boolean = false): String? {
     val middle = positionFromScreenLocation(DpOffset((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2)) ?: return null
     return queryRenderedFeatures(frame, PLACE_LAYERS).mapNotNull { feature ->
         val props = feature.properties ?: return@mapNotNull null
@@ -54,7 +72,7 @@ suspend fun MapState.placeName(frame: DpRect): String? {
         if (name == null || at == null) return@mapNotNull null
         val rank = PLACE_CLASSES.indexOf(props["class"]?.jsonPrimitive?.contentOrNull).let { if (it < 0) PLACE_CLASSES.size else it }
         Triple(name, rank, Geo.distance(at.latitude, at.longitude, middle.latitude, middle.longitude))
-    }.minWithOrNull(compareBy({ it.second }, { it.third }))?.first
+    }.minWithOrNull(if (nearest) compareBy { it.third } else compareBy({ it.second }, { it.third }))?.first
 }
 
 /** Changes the zoom by [delta], keeping the centre (the non-drag way to zoom). */
@@ -86,5 +104,6 @@ suspend fun MapState.moveTo(lat: Double, lon: Double, bearing: Double?) =
 
 private const val MAX_LAT = 85.0
 private const val MAX_LON = 180.0
-private val PLACE_LAYERS = setOf("label_city_capital", "label_city", "label_town", "label_village", "label_other")
+// Settlements first (by PLACE_CLASSES); a lake's name names a frame without any.
+private val PLACE_LAYERS = setOf("label_city_capital", "label_city", "label_town", "label_village", "label_other", "water_name_point_label")
 private val PLACE_CLASSES = listOf("city", "town", "village")

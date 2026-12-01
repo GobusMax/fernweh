@@ -1,5 +1,7 @@
 package net.fernweh.designsystem
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
@@ -112,5 +114,34 @@ class ElevationProfileTest {
         val scale = ProfileScale.of(doubleArrayOf(412.0, 416.0, Double.NaN), heightPx = 120f, padPx = 4f)!!
         assertEquals(120f - scale.y(412.0), scale.y(416.0), 0.01f, "4 m in a 10 m span sits in the middle")
         kotlin.test.assertTrue(scale.y(416.0) > 4f, "a flat line isn't stretched to the top")
+    }
+
+    @Test
+    fun cursorLabelCentresOnTheCursorAndStaysInside() {
+        assertEquals(100f, cursorLabelX(fraction = 0.5, chartWidth = 300f, labelWidth = 100f), 0.01f)
+        assertEquals(0f, cursorLabelX(fraction = 0.05, chartWidth = 300f, labelWidth = 100f), 0.01f)
+        assertEquals(200f, cursorLabelX(fraction = 1.0, chartWidth = 300f, labelWidth = 100f), 0.01f)
+    }
+
+    @Test
+    fun cursorLabelShowsOnlyWithACursor() = runComposeUiTest {
+        var cursor by androidx.compose.runtime.mutableStateOf<Double?>(null)
+        setContent {
+            MaterialTheme {
+                ElevationProfile(
+                    series = series,
+                    cursorM = cursor,
+                    onCursor = {},
+                    describe = { "" },
+                    nextSectionLabel = "Next section",
+                    previousSectionLabel = "Previous section",
+                    cursorLabel = cursor?.let { "${it.toInt()} m along" },
+                    modifier = Modifier.size(300.dp, 140.dp),
+                )
+            }
+        }
+        onNodeWithTag(CURSOR_LABEL_TAG).assertDoesNotExist()
+        cursor = 1500.0
+        onNodeWithTag(CURSOR_LABEL_TAG).assertExists()
     }
 }
