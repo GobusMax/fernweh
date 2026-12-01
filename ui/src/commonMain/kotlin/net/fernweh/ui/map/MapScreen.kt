@@ -102,6 +102,8 @@ private val trailStyle = TrailStyle(
     selectedCasing = TrailColors.selectedCasing,
     cursor = TrailColors.cursor,
     you = TrailColors.you,
+    recording = TrailColors.recording,
+    recordingCasing = TrailColors.recordingCasing,
 )
 
 /**

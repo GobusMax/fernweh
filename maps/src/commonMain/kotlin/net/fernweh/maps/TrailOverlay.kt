@@ -38,6 +38,8 @@ data class TrailStyle(
     val selectedCasing: Color,
     val cursor: Color,
     val you: Color,
+    val recording: Color,
+    val recordingCasing: Color,
 )
 
 /**
@@ -50,6 +52,9 @@ class TrailOverlay {
     var selected: MapTrail? by mutableStateOf(null)
     var cursor: LatLon? by mutableStateOf(null)
     var you: YouAreHere.Fix? by mutableStateOf(null)
+
+    /** The track being recorded, one line per part (no line across a pause or a GPS gap). */
+    var recording: List<List<LatLon>> by mutableStateOf(emptyList())
 
     /** The distinct trails under a tap on the library's lines, topmost first. */
     var onTrailsTapped: (List<String>) -> Unit by mutableStateOf({})
@@ -161,6 +166,35 @@ internal fun MarkerLayers(overlay: TrailOverlay, style: TrailStyle) {
         bearingImage = LocationIndicatorDefaults.bearingImage(style.you),
     )
 }
+
+/** The recording's track, above the trails (below the labels); redrawn as it grows. */
+@Composable
+@MaplibreComposable
+internal fun RecordingLayers(overlay: TrailOverlay, style: TrailStyle) {
+    if (overlay.recording.isEmpty()) return
+    val json = remember(overlay.recording) { recordingGeoJson(overlay.recording) }
+    key(json) {
+        val source = rememberGeoJsonSource(GeoJsonData.JsonString(json))
+        val round = const(LineJoin.Round)
+        val cap = const(LineCap.Round)
+        LineLayer(
+            id = "fernweh-recording-casing",
+            source = source,
+            color = const(style.recordingCasing),
+            width = const(8.dp),
+            join = round,
+            cap = cap,
+        )
+        LineLayer(id = "fernweh-recording", source = source, color = const(style.recording), width = const(5.dp), join = round, cap = cap)
+    }
+}
+
+/** The recorded parts as GeoJSON lines (longitude first); a part with a single point isn't drawn yet. */
+internal fun recordingGeoJson(parts: List<List<LatLon>>): String =
+    parts.filter { it.size >= 2 }.joinToString(",", """{"type":"FeatureCollection","features":[""", "]}") { part ->
+        val coords = part.joinToString(",") { "[${it.lon},${it.lat}]" }
+        """{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[$coords]}}"""
+    }
 
 /** A GeoJSON point (longitude first). */
 internal fun pointGeoJson(at: LatLon): String = """{"type":"Point","coordinates":[${at.lon},${at.lat}]}"""

@@ -70,7 +70,10 @@ fun rememberFernwehMapState(
             if (overlay != null && trailStyle != null) {
                 // Trails go above roads but below the labels, which stay readable; the profile
                 // cursor and the user's position go on top of everything.
-                Anchor.Below(FIRST_LABEL_LAYER) { TrailLayers(overlay, trailStyle) }
+                Anchor.Below(FIRST_LABEL_LAYER) {
+                    TrailLayers(overlay, trailStyle)
+                    RecordingLayers(overlay, trailStyle)
+                }
                 MarkerLayers(overlay, trailStyle)
             }
         },

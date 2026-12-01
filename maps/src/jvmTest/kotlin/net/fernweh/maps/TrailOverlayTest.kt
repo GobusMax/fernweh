@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import net.fernweh.core.geo.LatLon
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class TrailOverlayTest {
@@ -68,5 +69,18 @@ class TrailOverlayTest {
         assertEquals("Bort", pickPlace(listOf(lake, hamlet), nearest = false))
         assertEquals("Bort", pickPlace(listOf(lake, hamlet), nearest = true), "near a settlement, not a lake")
         assertEquals("Bachalpsee", pickPlace(listOf(lake), nearest = false))
+    }
+
+    @Test
+    fun recordingTrackIsOneLinePerPart() {
+        val json = recordingGeoJson(
+            listOf(
+                listOf(LatLon(46.0, 7.0), LatLon(46.001, 7.0)),
+                listOf(LatLon(46.002, 7.0)),
+                listOf(LatLon(46.003, 7.0), LatLon(46.004, 7.001)),
+            ),
+        )
+        assertEquals(2, Regex("LineString").findAll(json).count(), "a part with one point can't be drawn yet")
+        assertTrue(json.contains("[7.001,46.004]"), "longitude first")
     }
 }

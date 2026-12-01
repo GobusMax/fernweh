@@ -23,6 +23,10 @@ object TrailColors {
 
     /** The user's position. */
     val you = Color(0xFF0B57D0)
+
+    /** The track being recorded: dark green, in hue far from the trails, the position and Ridge Light's amber. */
+    val recording = Color(0xFF1B5E20)
+    val recordingCasing = Color.White
 }
 
 /** WCAG contrast ratio between two colours (1 to 21). */

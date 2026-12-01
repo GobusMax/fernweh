@@ -27,12 +27,35 @@ class ContrastTest {
             "selected" to TrailColors.selected,
             "cursor" to TrailColors.cursor,
             "you" to TrailColors.you,
+            "recording" to TrailColors.recording,
         )
         for ((mark, colour) in marks) for ((area, base) in baseMap) {
             val ratio = contrast(colour, base)
             assertTrue(ratio >= 3.0, "$mark on $area: $ratio:1 (graphics need 3:1)")
         }
     }
+
+    @Test
+    fun theRecordingTrackLooksUnlikeTheOtherTrails() {
+        for ((name, other) in mapOf("line" to TrailColors.line, "selected" to TrailColors.selected, "you" to TrailColors.you)) {
+            val apart = hueDistance(TrailColors.recording, other)
+            assertTrue(apart >= 60.0, "recording vs $name: hues $apart° apart")
+        }
+    }
+
+    private fun hue(c: Color): Double {
+        val max = maxOf(c.red, c.green, c.blue)
+        val min = minOf(c.red, c.green, c.blue)
+        val d = (max - min).toDouble()
+        val h = when (max) {
+            c.red -> ((c.green - c.blue) / d) % 6
+            c.green -> (c.blue - c.red) / d + 2
+            else -> (c.red - c.green) / d + 4
+        } * 60
+        return (h + 360) % 360
+    }
+
+    private fun hueDistance(a: Color, b: Color) = kotlin.math.abs(hue(a) - hue(b)).let { minOf(it, 360 - it) }
 
     @Test
     fun contrastMatchesTheWcagFormula() {
