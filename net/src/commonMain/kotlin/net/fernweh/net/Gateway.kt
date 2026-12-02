@@ -87,12 +87,13 @@ class Gateway(
     /** Whether [url] would be allowed right now (declared host, HTTPS, online). */
     fun permits(url: String): Boolean = check(Url(url)) == null
 
-    suspend fun get(url: String, ifNoneMatch: String? = null): FetchResult {
+    /** A GET of [url]; redirects are followed (each target checked again) unless [followRedirects] is false. */
+    suspend fun get(url: String, ifNoneMatch: String? = null, followRedirects: Boolean = true): FetchResult {
         var target = Url(url)
         repeat(MAX_REDIRECTS + 1) {
             when (val step = step(target, ifNoneMatch)) {
                 is Step.Done -> return step.result
-                is Step.Redirect -> target = step.to
+                is Step.Redirect -> if (followRedirects) target = step.to else return FetchResult.Failed(null, "redirect")
             }
         }
         return refuse(target, Refusal.TOO_MANY_REDIRECTS)

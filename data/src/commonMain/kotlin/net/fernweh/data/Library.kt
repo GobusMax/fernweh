@@ -158,6 +158,7 @@ class Library(
                 dao.deleteGeometry(trail.id)
                 dao.deleteWaypoints(trail.id)
                 usePrepared("DELETE FROM trail_bbox WHERE id = ?") { it.bindLong(1, trail.id); it.step() }
+                usePrepared("DELETE FROM plugin_data WHERE trail_uuid = ?") { it.bindText(1, trail.uuid); it.step() }
             }
         }
         trail.sourceHash?.let { hash ->

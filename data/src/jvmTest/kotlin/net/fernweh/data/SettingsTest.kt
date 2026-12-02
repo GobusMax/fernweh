@@ -110,4 +110,15 @@ class SettingsTest {
         assertEquals(0L, recordings + points)
         migrated.close()
     }
+
+    @Test
+    fun consentIsOffUntilGrantedAndCanBeRevoked() = runTest {
+        val settings = Settings(db)
+        assertEquals(false, settings.consent("ridgelight", "open-meteo"))
+        settings.setConsent("ridgelight", "open-meteo", true)
+        assertEquals(true, settings.consent("ridgelight", "open-meteo"))
+        assertEquals(false, settings.consent("ridgelight", "other"), "per connector")
+        settings.setConsent("ridgelight", "open-meteo", false)
+        assertEquals(false, settings.consent("ridgelight", "open-meteo"))
+    }
 }

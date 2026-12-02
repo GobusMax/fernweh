@@ -55,7 +55,17 @@ class Settings(db: FernwehDatabase) {
 
     suspend fun setMapView(view: SavedView) = dao.put(SettingEntity(MAP_VIEW, "${view.lat},${view.lon},${view.zoom}"))
 
+    /** Whether the user agreed that [pluginId]'s connector [connectorId] may send its data (off until agreed). */
+    suspend fun consent(pluginId: String, connectorId: String): Boolean = dao.get(consentKey(pluginId, connectorId)) == GRANTED
+
+    suspend fun setConsent(pluginId: String, connectorId: String, granted: Boolean) =
+        dao.put(SettingEntity(consentKey(pluginId, connectorId), if (granted) GRANTED else REFUSED))
+
+    private fun consentKey(pluginId: String, connectorId: String) = "consent.$pluginId.$connectorId"
+
     private companion object {
+        const val GRANTED = "granted"
+        const val REFUSED = "refused"
         const val PACE = "pace"
         const val MAP_VIEW = "map.view"
         const val MAP_TURNING = "map.turning"

@@ -78,3 +78,4 @@ room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3"
 
 # Ridge Light engine, substituted by the included ridge_light build (settings.gradle.kts)
 ridgelight-core = { module = "net.ridgelight:core", version = "0" }
+twelvemonkeys-webp = { module = "com.twelvemonkeys.imageio:imageio-webp", version = "3.15.3" }

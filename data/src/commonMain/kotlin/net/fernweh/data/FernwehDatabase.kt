@@ -95,6 +95,8 @@ abstract class FernwehDatabase : RoomDatabase() {
     abstract fun settings(): SettingDao
 
     abstract fun recordings(): RecordingDao
+
+    abstract fun pluginData(): PluginDataDao
 }
 
 @Suppress("KotlinNoActualForExpect")
