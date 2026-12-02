@@ -3,6 +3,7 @@ package net.fernweh.ui.record
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -31,10 +32,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import net.fernweh.data.RecordingState
 import net.fernweh.ui.AppIcons
@@ -173,16 +176,37 @@ private fun Controls(ui: RecordingUi, onAction: (RecordingAction) -> Unit, onFin
         }
         return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = { onAction(RecordingAction.Resume) }, Modifier.weight(1f).heightIn(min = BIG_CONTROL)) {
+    // Side by side while both labels fit; stacked at large text, so no label breaks mid-word.
+    val resume: @Composable (Modifier) -> Unit = { m ->
+        Button(onClick = { onAction(RecordingAction.Resume) }, m.heightIn(min = BIG_CONTROL)) {
             Icon(AppIcons.Play, contentDescription = null)
             Spacer(Modifier.size(8.dp))
-            Text(stringResource(Res.string.resume), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.resume), style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
-        FilledTonalButton(onClick = onFinish, Modifier.weight(1f).heightIn(min = BIG_CONTROL)) {
+    }
+    val finish: @Composable (Modifier) -> Unit = { m ->
+        FilledTonalButton(onClick = onFinish, m.heightIn(min = BIG_CONTROL)) {
             Icon(AppIcons.Stop, contentDescription = null)
             Spacer(Modifier.size(8.dp))
-            Text(stringResource(Res.string.finish), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.finish), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.titleMedium
+        val density = LocalDensity.current
+        val widest = listOf(stringResource(Res.string.resume), stringResource(Res.string.finish))
+            .maxOf { with(density) { measurer.measure(it, style).size.width.toDp() } }
+        if (widest + BUTTON_CHROME <= (maxWidth - GAP) / 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                resume(Modifier.weight(1f))
+                finish(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+                resume(Modifier.fillMaxWidth())
+                finish(Modifier.fillMaxWidth())
+            }
         }
     }
     TextButton(
@@ -224,3 +248,7 @@ private fun DiscardDialog(ui: RecordingUi, words: TrailWords, onKeep: () -> Unit
 
 /** Recording controls are larger than the usual 48 dp: cold hands and gloves. */
 private val BIG_CONTROL = 64.dp
+private val GAP = 12.dp
+
+/** A button's padding, icon and spacer around its label. */
+private val BUTTON_CHROME = 88.dp
