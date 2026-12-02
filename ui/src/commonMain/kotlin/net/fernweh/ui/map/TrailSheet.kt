@@ -1,5 +1,12 @@
 package net.fernweh.ui.map
 
+import net.fernweh.plugin.api.AnalysisResult
+import net.fernweh.ui.analysis.AnalysisRun
+import net.fernweh.ui.analysis.AnalysisSection
+import net.fernweh.ui.analysis.AnalysisSlot
+import net.fernweh.ui.analysis.bandOf
+import net.fernweh.ui.analysis.classAt
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,8 +113,10 @@ fun TrailSheetContent(
     onClose: () -> Unit,
     onHeaderHeight: (Dp) -> Unit,
     onHalfHeight: (Dp) -> Unit,
+    analysis: AnalysisSlot? = null,
 ) {
     val words = rememberTrailWords()
+    val result = (analysis?.ui?.run as? AnalysisRun.Done)?.result?.takeIf { analysis.ui.trailId == view.details.summary.id }
     val density = LocalDensity.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.onSizeChanged { onHalfHeight(with(density) { it.height.toDp() }) }) {
@@ -116,10 +125,11 @@ fun TrailSheetContent(
                 Numbers(view, words, defaultPace) { onAction(MapAction.SetPace(it)) }
             }
             Box(Modifier.padding(top = 4.dp, bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
-                ProfileOrNote(view, cursorM, words) { onAction(MapAction.Cursor(it)) }
+                ProfileOrNote(view, cursorM, words, result) { onAction(MapAction.Cursor(it)) }
             }
         }
         Column(Modifier.shownTo(height == SheetHeight.FULL), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            analysis?.takeIf { it.ui.trailId == view.details.summary.id }?.let { AnalysisSection(it) }
             TrailPage(view, words, onAction)
         }
     }
@@ -204,7 +214,7 @@ private fun Numbers(view: TrailView, words: TrailWords, defaultPace: PacePreset,
 }
 
 @Composable
-private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, onCursor: (Double) -> Unit) {
+private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, analysis: AnalysisResult?, onCursor: (Double) -> Unit) {
     val profile = view.details.profile
     if (!profile.hasElevation) {
         Text(stringResource(Res.string.no_elevation), style = MaterialTheme.typography.bodyMedium)
@@ -225,7 +235,8 @@ private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, 
         onCursor = onCursor,
         describe = { d ->
             val kind = view.sections.firstOrNull { d >= it.fromM && d <= it.toM }?.kind?.let { kinds[it] }
-            describeProfilePoint(words, d, profile.at(d).ele, kind)
+            val light = analysis?.let { classAt(it, d) }
+            listOfNotNull(describeProfilePoint(words, d, profile.at(d).ele, kind), light).joinToString(", ")
         },
         nextSectionLabel = stringResource(Res.string.next_section),
         previousSectionLabel = stringResource(Res.string.previous_section),
@@ -234,6 +245,7 @@ private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, 
         lowest = lowest,
         rangeDescription = stringResource(Res.string.profile_range, lowest, highest),
         cursorLabel = cursorM?.let { d -> describeProfilePoint(words, d, profile.at(d).ele, slope = null) },
+        band = remember(analysis) { analysis?.let(::bandOf).orEmpty() },
     )
 }
 

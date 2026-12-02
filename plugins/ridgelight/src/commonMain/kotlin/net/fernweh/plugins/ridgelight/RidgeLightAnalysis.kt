@@ -107,7 +107,6 @@ class RidgeLightAnalysis internal constructor(private val now: () -> Long) : Tra
             },
             accessibleSummary = Words.accessible(start, shares, language),
             inputs = listOf(
-                SummaryRow(Words.start.inLanguage(language), "${dayText(plan.startUtc, language)}, $start"),
                 SummaryRow(Words.back.inLanguage(language), Words.about.inLanguage(language).replace("%s", clockText(arrival))),
                 SummaryRow(Words.terrain.inLanguage(language), Words.terrainSource.inLanguage(language)),
                 SummaryRow(Words.clouds.inLanguage(language), Words.cloudsOff.inLanguage(language)),

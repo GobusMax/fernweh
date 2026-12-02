@@ -81,9 +81,9 @@ class RidgeLightAnalysisTest {
     @Test
     fun missingTerrainIsReported() = runTest {
         val offline = analysis.analyse(straightTrail(), emptyMap(), FakeHost(missing = 3, offline = true)).toList().last()
-        assertTrue(assertIs<AnalysisEvent.Problem>(offline).reason.en.contains("isn't on your phone"))
+        assertTrue(assertIs<AnalysisEvent.Problem>(offline).reason.en.contains("isn’t on your phone"))
         val failed = analysis.analyse(straightTrail(), emptyMap(), FakeHost(missing = 3)).toList().last()
-        assertTrue(assertIs<AnalysisEvent.Problem>(failed).reason.en.startsWith("Couldn't load"))
+        assertTrue(assertIs<AnalysisEvent.Problem>(failed).reason.en.startsWith("Couldn’t load"))
     }
 
     @Test

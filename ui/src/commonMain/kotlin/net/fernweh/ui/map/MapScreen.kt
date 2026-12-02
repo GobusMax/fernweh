@@ -1,5 +1,12 @@
 package net.fernweh.ui.map
 
+import net.fernweh.ui.analysis.AnalysisDialogs
+import net.fernweh.ui.analysis.AnalysisRun
+import net.fernweh.ui.analysis.AnalysisSlot
+import net.fernweh.ui.analysis.TrailAnalysisViewModel
+import net.fernweh.ui.analysis.classedLines
+import net.fernweh.ui.analysis.rememberAnalysisSlot
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -124,6 +131,7 @@ fun MapScreen(
     graph: AppGraph,
     viewModel: MapViewModel,
     recording: RecordingViewModel,
+    analysis: TrailAnalysisViewModel?,
     onSelectArea: () -> Unit,
     onOfflineMaps: () -> Unit,
     onImport: () -> Unit,
@@ -133,6 +141,7 @@ fun MapScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val sheet = rememberMapSheetState()
+    val slot = analysis?.let { rememberAnalysisSlot(it, state.selected, graph.now) }
     val overlay = remember { TrailOverlay() }
     // The saved map view is read before the map is created, so the map opens where it was left.
     val ready by graph.mapViewReady.collectAsState()
@@ -160,7 +169,7 @@ fun MapScreen(
     val starter = remember { RecordStart() }
     val density = LocalDensity.current
 
-    SyncOverlay(overlay, state, if (location.locating) you.fix else null, recordingUi.track(), viewModel)
+    SyncOverlay(overlay, state, if (location.locating) you.fix else null, recordingUi.track(), viewModel, slot)
     // Back from another tab, the sheet returns at the height it had (and the camera where it was).
     val restored = remember { SheetRestore.of(initialTrailId, initialSheet) }
     ScreenEffects(state, viewModel, sheet, map, snackbar, restored, onSelectionChange, onOfflineMaps)
@@ -213,11 +222,11 @@ fun MapScreen(
                     location.followForRecording()
                 }
             }
-            TrailSheetArea(state, viewModel, sheet, map, peek, half, onPeek = { peek = it }, onHalf = { half = it })
+            TrailSheetArea(state, viewModel, sheet, map, peek, half, slot, onPeek = { peek = it }, onHalf = { half = it })
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = covered + 8.dp))
     }
-    Dialogs(state, viewModel, location, you)
+    Dialogs(state, viewModel, location, you, analysis)
     // A finished recording opens as the selected trail, then takes the name of the place it went through.
     RecordStartFlow(starter, recording, you, location, snackbar) { trailId ->
         viewModel.onAction(MapAction.Select(trailId))
@@ -247,6 +256,7 @@ private fun TrailSheetArea(
     map: MapState?,
     peek: Dp,
     half: Dp?,
+    analysis: AnalysisSlot?,
     onPeek: (Dp) -> Unit,
     onHalf: (Dp?) -> Unit,
 ) {
@@ -265,6 +275,7 @@ private fun TrailSheetArea(
             state,
             sheet.current,
             viewModel,
+            analysis,
             onPeek = { onPeek(it + HANDLE_AND_PADDING) },
             onHalf = { onHalf(it) },
             onClose = { viewModel.onAction(MapAction.Deselect) },
@@ -279,7 +290,14 @@ private fun TrailSheetArea(
 
 /** The offer to make a trail offline, and the reason for asking for the location. */
 @Composable
-private fun Dialogs(state: MapUiState, viewModel: MapViewModel, location: LocationControl, you: YouAreHere) {
+private fun Dialogs(
+    state: MapUiState,
+    viewModel: MapViewModel,
+    location: LocationControl,
+    you: YouAreHere,
+    analysis: TrailAnalysisViewModel?,
+) {
+    analysis?.let { AnalysisDialogs(it) }
     state.offlineOffer?.let {
         OfflineOfferDialog(it, onConfirm = { viewModel.onAction(MapAction.ConfirmOffline) }) {
             viewModel.onAction(MapAction.DismissOffline)
@@ -446,6 +464,7 @@ private fun SheetBody(
     state: MapUiState,
     height: SheetHeight,
     viewModel: MapViewModel,
+    analysis: AnalysisSlot?,
     onPeek: (Dp) -> Unit,
     onHalf: (Dp) -> Unit,
     onClose: () -> Unit,
@@ -465,6 +484,7 @@ private fun SheetBody(
             onClose = onClose,
             onHeaderHeight = onPeek,
             onHalfHeight = onHalf,
+            analysis = analysis,
         )
         state.loadingSelection -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
     }
@@ -478,17 +498,23 @@ private fun SyncOverlay(
     you: YouAreHere.Fix?,
     recording: List<List<LatLon>>,
     viewModel: MapViewModel,
+    analysis: AnalysisSlot?,
 ) {
     val library = remember(state.trails) { state.trails.orEmpty().map { MapTrail(it.id, it.lines) } }
     val details = state.selected?.details
     val selected = remember(details) { details?.let { MapTrail(it.summary.id, it.lines) } }
     val cursor = state.cursorM?.let { m -> details?.profile?.takeIf { it.points.isNotEmpty() }?.at(m)?.let { LatLon(it.lat, it.lon) } }
+    val result = (analysis?.ui?.run as? AnalysisRun.Done)?.result?.takeIf { analysis.ui.trailId == details?.summary?.id }
+    val classed = remember(result, details) {
+        if (result == null || details == null) emptyList() else classedLines(details.profile.points, result)
+    }
     SideEffect {
         overlay.library = library
         overlay.selected = selected
         overlay.cursor = cursor
         overlay.you = you
         overlay.recording = recording
+        overlay.analysis = classed
         overlay.onTrailsTapped = { viewModel.onAction(MapAction.TapTrails(it)) }
         overlay.onSelectedTapped = { viewModel.onAction(MapAction.TapSelected(it.lat, it.lon)) }
     }

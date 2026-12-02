@@ -47,3 +47,34 @@ class PluginHostFor(
 
     override fun log(message: String) = logger("[${descriptor.id}] $message")
 }
+
+/**
+ * Each plugin's plan per trail (what the user chose for its analysis there), kept by the host in
+ * the plugin's data under [KEY]. No plan means the trail was never analysed; an empty one means
+ * analysed with the plugin's defaults.
+ */
+class PluginPlans(private val data: PluginDataStore) {
+    suspend fun get(pluginId: String, trailId: String): Map<String, String>? = data.get(pluginId, trailId, KEY)?.let(::decode)
+
+    suspend fun set(pluginId: String, trailId: String, plan: Map<String, String>) = data.put(pluginId, trailId, KEY, encode(plan))
+
+    private companion object {
+        const val KEY = "host.plan"
+
+        /** One "key=value" line per entry; '%', '=' and line breaks escaped. */
+        fun encode(plan: Map<String, String>): String = plan.entries.joinToString("\n") { (k, v) -> escape(k) + "=" + escape(v) }
+
+        fun decode(text: String): Map<String, String> = if (text.isEmpty()) {
+            emptyMap()
+        } else {
+            text.split('\n').associate { line ->
+                val i = line.indexOf('=')
+                unescape(line.substring(0, i)) to unescape(line.substring(i + 1))
+            }
+        }
+
+        fun escape(s: String) = s.replace("%", "%25").replace("=", "%3D").replace("\n", "%0A")
+
+        fun unescape(s: String) = s.replace("%0A", "\n").replace("%3D", "=").replace("%25", "%")
+    }
+}

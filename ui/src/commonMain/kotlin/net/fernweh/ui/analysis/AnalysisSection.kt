@@ -1,0 +1,186 @@
+package net.fernweh.ui.analysis
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.dp
+import net.fernweh.designsystem.PatternSwatch
+import net.fernweh.plugin.api.AnalysisResult
+import net.fernweh.plugin.api.ConnectorKind
+import net.fernweh.plugin.api.Contribution
+import net.fernweh.plugin.api.DataCategory
+import net.fernweh.plugin.api.InternalPluginApi
+import net.fernweh.plugin.api.SnapshotPoint
+import net.fernweh.plugin.api.TrailSnapshot
+import net.fernweh.plugin.host.Failure
+import net.fernweh.plugin.host.OffReason
+import net.fernweh.plugins.ridgelight.RidgeLightPlanControls
+import net.fernweh.plugins.ridgelight.RidgeLightPlugin
+import net.fernweh.ui.map.TrailView
+import net.fernweh.ui.resources.Res
+import net.fernweh.ui.resources.analysis_crashed
+import net.fernweh.ui.resources.analysis_estimate
+import net.fernweh.ui.resources.analysis_off_api
+import net.fernweh.ui.resources.analysis_off_failing
+import net.fernweh.ui.resources.analysis_starting
+import net.fernweh.ui.resources.analysis_terrain_note
+import net.fernweh.ui.resources.analysis_timed_out
+import net.fernweh.ui.resources.analysis_try_again
+import net.fernweh.ui.resources.consent_allow
+import net.fernweh.ui.resources.consent_text
+import net.fernweh.ui.resources.data_coarse_location
+import net.fernweh.ui.resources.data_credentials
+import net.fernweh.ui.resources.data_precise_location
+import net.fernweh.ui.resources.data_route
+import net.fernweh.ui.resources.not_now
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * A plugin's analysis on the trail page: its title, its own controls (first-party plugins), and
+ * the run: a start button before the first run, the stage while it runs, the legend with each
+ * class's share afterwards, or what went wrong with a way to try again.
+ */
+@OptIn(InternalPluginApi::class)
+@Composable
+fun AnalysisSection(slot: AnalysisSlot) {
+    val ui = slot.ui
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(ui.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+        if (ui.plan != null && ui.pluginId == RidgeLightPlugin.ID) {
+            RidgeLightPlanControls(ui.plan, slot.nowMs, slot.onPlan, slot.onUseConnector)
+        }
+        when (val run = ui.run) {
+            AnalysisRun.NotStarted -> {
+                Note(stringResource(Res.string.analysis_terrain_note))
+                OutlinedButton(onClick = slot.onStart) { Text(slot.startLabel) }
+            }
+            is AnalysisRun.Running -> Running(run)
+            is AnalysisRun.Done -> Result(run.result)
+            is AnalysisRun.Problem -> Retry(run.reason, slot.onRetry)
+            is AnalysisRun.Failed -> {
+                val message = if (run.failure == Failure.TIMED_OUT) Res.string.analysis_timed_out else Res.string.analysis_crashed
+                Retry(stringResource(message, slot.pluginName), slot.onRetry)
+            }
+            is AnalysisRun.Off -> Note(
+                stringResource(
+                    if (run.reason is OffReason.IncompatibleApi) Res.string.analysis_off_api else Res.string.analysis_off_failing,
+                    slot.pluginName,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Running(run: AnalysisRun.Running) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            run.stage ?: stringResource(Res.string.analysis_starting),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        val fraction = run.fraction
+        if (fraction == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            LinearProgressIndicator(progress = { fraction.toFloat() }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Each class with its line sample and share (spoken as the plugin's sentence), then what it rests on. */
+@Composable
+private fun Result(result: AnalysisResult) {
+    val values = result.summary.associate { it.label to it.value }
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = result.accessibleSummary },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        result.legend.forEach { entry ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PatternSwatch(entry.colour.colour(), entry.pattern.pattern(), Modifier.padding(end = 12.dp))
+                Text(entry.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                values[entry.label]?.let {
+                    Text(it, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
+                }
+            }
+        }
+        result.summary.filter { row -> result.legend.none { it.label == row.label } }.forEach { row ->
+            Row {
+                Text(row.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(row.value, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Note(stringResource(Res.string.analysis_estimate))
+        result.inputs.forEach { Note("${it.label}: ${it.value}") }
+    }
+}
+
+@Composable
+private fun Retry(message: String, onRetry: () -> Unit) {
+    Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    TextButton(onClick = onRetry) { Text(stringResource(Res.string.analysis_try_again)) }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Consent for a plugin's connector, generated from its declaration (docs/adr/0010-plugin-host.md):
+ * the purpose as the title, then who sends what to whom. "Not now" changes nothing.
+ */
+@Composable
+fun ConsentDialog(request: ConsentRequest, onAnswer: (Boolean) -> Unit) {
+    val language = Locale.current.language
+    val what = request.connector.dataCategories.filter { it != DataCategory.NONE }.map { stringResource(it.words()) }
+        .joinToString(", ")
+    val host = (request.connector.kind as? ConnectorKind.PublicApi)?.baseUrl?.removePrefix("https://")?.substringBefore('/').orEmpty()
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(request.connector.purpose.inLanguage(language)) },
+        text = { Text(stringResource(Res.string.consent_text, request.plugin.name.inLanguage(language), what, host)) },
+        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(stringResource(Res.string.consent_allow)) } },
+        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(stringResource(Res.string.not_now)) } },
+    )
+}
+
+private fun DataCategory.words(): StringResource = when (this) {
+    DataCategory.COARSE_LOCATION, DataCategory.NONE -> Res.string.data_coarse_location
+    DataCategory.PRECISE_LOCATION -> Res.string.data_precise_location
+    DataCategory.ROUTE_GEOMETRY -> Res.string.data_route
+    DataCategory.CREDENTIALS -> Res.string.data_credentials
+}
+
+/** The consent question, when a plugin's control asks for a connector the user hasn't allowed yet. */
+@Composable
+fun AnalysisDialogs(vm: TrailAnalysisViewModel) {
+    val request by vm.consentRequest.collectAsState()
+    request?.let { ConsentDialog(it, vm::answerConsent) }
+}

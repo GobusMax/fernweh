@@ -42,7 +42,8 @@ import androidx.compose.ui.unit.dp
  * there) shows above the chart at the cursor, in a row kept free for it so nothing moves when it
  * appears. For screen readers the chart is one adjustable element: swiping up or down moves the
  * cursor by 1 % of the trail, custom actions jump to the next or previous section, and [describe]
- * says where the cursor is.
+ * says where the cursor is. A [band] (classed stretches, such as sun and shade) is drawn under the
+ * chart; [describe] should name the class at the cursor.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -59,6 +60,7 @@ fun ElevationProfile(
     rangeDescription: String? = null,
     cursorLabel: String? = null,
     chartHeight: Dp = CHART_HEIGHT,
+    band: List<BandPiece> = emptyList(),
 ) {
     val length = series.lengthM
     val onCursorNow = rememberUpdatedState(onCursor)
@@ -68,12 +70,16 @@ fun ElevationProfile(
     // The label row is as tall as its text at the user's font size, with or without a cursor.
     val labelStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
     val labelRow = maxOf(LABEL_ROW, with(LocalDensity.current) { labelStyle.lineHeight.toDp() })
+    val bandHeight = if (band.isEmpty()) 0.dp else BAND_HEIGHT + BAND_GAP
     Row(
-        modifier.height(chartHeight + labelRow)
+        modifier.height(chartHeight + labelRow + bandHeight)
             .profileSemantics(series, at, describe(at), nextSectionLabel, previousSectionLabel) { onCursorNow.value(it) },
     ) {
         if (highest != null && lowest != null) {
-            RangeLabels(series, highest, lowest, rangeDescription, Modifier.fillMaxHeight().padding(top = labelRow, end = 8.dp))
+            RangeLabels(
+                series, highest, lowest, rangeDescription,
+                Modifier.fillMaxHeight().padding(top = labelRow, end = 8.dp, bottom = bandHeight),
+            )
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             val fraction = if (cursorM == null || length <= 0) null else (cursorM / length).coerceIn(0.0, 1.0)
@@ -89,6 +95,15 @@ fun ElevationProfile(
                         }
                     },
             ) { drawProfile(series, cursorM, line, cursorColour) }
+            if (band.isNotEmpty()) {
+                Canvas(Modifier.padding(top = BAND_GAP).height(BAND_HEIGHT).fillMaxWidth()) {
+                    drawBand(band, length)
+                    cursorM?.let {
+                        val x = (it / length * size.width).toFloat()
+                        drawLine(cursorColour, Offset(x, 0f), Offset(x, size.height), strokeWidth = CURSOR_STROKE_PX)
+                    }
+                }
+            }
         }
     }
 }
@@ -241,3 +256,6 @@ private val PAD = 4.dp
 /** Space above the chart for the cursor label (at least; it grows with the font), kept even without a cursor. */
 private val LABEL_ROW = 20.dp
 private val CHART_HEIGHT = 120.dp
+private val BAND_HEIGHT = 12.dp
+private val BAND_GAP = 4.dp
+private const val CURSOR_STROKE_PX = 3f

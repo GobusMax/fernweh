@@ -13,3 +13,15 @@ internal expect fun dayText(utcMs: Long, language: String): String
 
 /** Runs the engine's tasks on all cores. */
 internal expect fun parallelRunner(): TaskRunner
+
+/** The day (days since 1970-01-01) of [utcMs] in the phone's time zone. */
+internal expect fun dayOf(utcMs: Long): Long
+
+/** Hour and minute of [utcMs] in the phone's time zone. */
+internal expect fun hourAndMinuteOf(utcMs: Long): Pair<Int, Int>
+
+/** [hour]:[minute] on [day] in the phone's time zone, as epoch milliseconds. */
+internal expect fun utcAt(day: Long, hour: Int, minute: Int): Long
+
+/** Whether the phone shows times on a 24-hour clock. */
+internal expect fun uses24HourClock(): Boolean

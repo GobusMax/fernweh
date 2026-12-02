@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_chip">Start %1$s, %2$s</string>
+    <string name="start_title">Start</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="other_day">Other day</string>
+    <string name="set_start">Set start</string>
+    <string name="cancel">Cancel</string>
+    <string name="choose">Choose</string>
+    <string name="clouds_switch">Include the cloud forecast</string>
+    <string name="clouds_help">Sends places along the trail, rounded to about 1&#160;km, to Open-Meteo.</string>
+</resources>

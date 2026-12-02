@@ -2,6 +2,7 @@ package net.fernweh.plugins.ridgelight
 
 import net.ridgelight.core.analysis.TaskRunner
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -36,3 +37,16 @@ internal actual fun parallelRunner(): TaskRunner = object : TaskRunner {
         ForkJoinPool.commonPool().invokeAll(tasks.map { Callable { it() } }).forEach { it.get() }
     }
 }
+
+internal actual fun dayOf(utcMs: Long): Long = local(utcMs).toLocalDate().toEpochDay()
+
+internal actual fun hourAndMinuteOf(utcMs: Long): Pair<Int, Int> = local(utcMs).let { it.hour to it.minute }
+
+internal actual fun utcAt(day: Long, hour: Int, minute: Int): Long =
+    ZonedDateTime.of(LocalDate.ofEpochDay(day), LocalTime.of(hour, minute), ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+/** A 12-hour clock writes 13:00 as "1:00 PM". */
+internal actual fun uses24HourClock(): Boolean =
+    !DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()).format(LocalTime.of(ONE_PM, 0)).contains("1:")
+
+private const val ONE_PM = 13

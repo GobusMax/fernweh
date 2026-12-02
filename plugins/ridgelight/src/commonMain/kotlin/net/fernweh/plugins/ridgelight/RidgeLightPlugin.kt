@@ -42,7 +42,13 @@ class RidgeLightPlugin(private val now: () -> Long = { Clock.System.now().toEpoc
                 "Where you walk in sun or in the shade of the mountains, for the start time you choose.",
                 "Wo du in der Sonne oder im Schatten der Berge gehst, für die Startzeit deiner Wahl.",
             ),
-            contributions = listOf(Contribution.TrailAnalysis("sun", Text("Sun and shade", "Sonne und Schatten"))),
+            contributions = listOf(
+                Contribution.TrailAnalysis(
+                    "sun",
+                    title = Text("Sun and shade", "Sonne und Schatten"),
+                    start = Text("Show sun and shade", "Sonne und Schatten zeigen"),
+                ),
+            ),
             connectors = listOf(
                 Connector(
                     OPEN_METEO,

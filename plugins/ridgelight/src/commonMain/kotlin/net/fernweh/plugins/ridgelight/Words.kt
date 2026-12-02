@@ -18,13 +18,13 @@ internal object Words {
     )
     val badCoordinates = Text("This trail has invalid coordinates.", "Dieser Weg hat ungültige Koordinaten.")
     val terrainOffline = Text(
-        "The terrain around this trail isn't on your phone. " +
+        "The terrain around this trail isn’t on your phone. " +
             "Turn off “Work offline”, or make the trail available offline while connected.",
         "Das Gelände um diesen Weg ist nicht auf deinem Handy. " +
             "Schalte „Offline arbeiten“ aus oder mach den Weg mit Verbindung offline verfügbar.",
     )
     val terrainFailed = Text(
-        "Couldn't load the terrain around this trail. Try again later.",
+        "Couldn’t load the terrain around this trail. Try again later.",
         "Das Gelände um diesen Weg konnte nicht geladen werden. Versuch es später noch einmal.",
     )
 
@@ -85,7 +85,6 @@ internal object Words {
         return if (de) "Schätzung für einen Start um $start: $list." else "Estimate for a start at $start: $list."
     }
 
-    val start = Text("Start", "Start")
     val back = Text("Back", "Zurück")
     val about = Text("about %s", "etwa %s")
     val terrain = Text("Terrain", "Gelände")

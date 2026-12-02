@@ -49,3 +49,21 @@ class PluginHostForTest {
         assertEquals(TerrainPlanner.tiles(listOf(declared), around), asked.toSet())
     }
 }
+
+class PluginPlansTest {
+    @Test
+    fun planIsSavedPerTrail() = kotlinx.coroutines.test.runTest {
+        val data = MemoryPluginData()
+        val plans = PluginPlans(data)
+        assertNull(plans.get("ridgelight", "t1"), "never analysed")
+
+        plans.set("ridgelight", "t1", emptyMap())
+        assertEquals(emptyMap(), plans.get("ridgelight", "t1"), "analysed with the defaults")
+
+        val tricky = mapOf("start" to "1782000000000", "note" to "a=b\nc%d", "" to "empty key")
+        plans.set("ridgelight", "t2", tricky)
+        assertEquals(tricky, plans.get("ridgelight", "t2"))
+        assertEquals(emptyMap(), plans.get("ridgelight", "t1"), "per trail")
+        assertNull(plans.get("other", "t2"), "per plugin")
+    }
+}

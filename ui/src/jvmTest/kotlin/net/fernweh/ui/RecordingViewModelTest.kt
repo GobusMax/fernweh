@@ -40,6 +40,7 @@ import kotlin.test.assertTrue
 
 private class FakeHost(var allowed: Boolean = true, var answer: Boolean = true) : RecorderHost {
     override val status = MutableStateFlow(RecorderStatus.STOPPED)
+    @Volatile
     var started = 0
     var asked = 0
     override fun startService() {
@@ -169,6 +170,8 @@ class RecordingViewModelTest {
         assertEquals(stoppedAt, interrupted.at)
         vm.onAction(RecordingAction.Resume(precise = true))
         vm.await { it is RecordingUi.Active && it.state == RecordingState.RECORDING }
+        // The state is written before the service is started: wait for the start too.
+        real { while (host.started == 0) kotlinx.coroutines.delay(10) }
         assertEquals(1, host.started)
         assertEquals(1, real { recordings.active.first() }!!.segment, "resumed in a new segment")
     }

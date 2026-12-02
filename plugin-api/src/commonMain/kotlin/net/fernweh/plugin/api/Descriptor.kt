@@ -29,8 +29,16 @@ public sealed interface Contribution {
     public val id: String
     public val version: Int
 
-    /** An analysis of one trail ([TrailAnalysisV1]). */
-    public data class TrailAnalysis(override val id: String, val title: Text, override val version: Int = 1) : Contribution
+    /**
+     * An analysis of one trail ([TrailAnalysisV1]): its section [title], and what the button that
+     * starts it says ([start], such as "Show sun and shade"; the title when null).
+     */
+    public data class TrailAnalysis(
+        override val id: String,
+        val title: Text,
+        override val version: Int = 1,
+        val start: Text? = null,
+    ) : Contribution
 }
 
 /** A remote service a plugin may reach, only through the host. */

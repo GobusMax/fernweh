@@ -42,6 +42,9 @@ data class TrailStyle(
     val recordingCasing: Color,
 )
 
+/** One class's stretches: [lines], their [colour], and dash intervals in line widths ([dash]; null: solid). */
+data class ClassedLines(val lines: List<List<LatLon>>, val colour: Color, val dash: List<Float>?)
+
 /**
  * What the map shows on top of the base map, as snapshot state: the library's trails, the
  * selected one, the profile cursor and the user's position, and what taps on trails do.
@@ -52,6 +55,12 @@ class TrailOverlay {
     var selected: MapTrail? by mutableStateOf(null)
     var cursor: LatLon? by mutableStateOf(null)
     var you: YouAreHere.Fix? by mutableStateOf(null)
+
+    /**
+     * The selected trail's stretches by class (such as sun and shade), drawn over it; while set, the
+     * selected line underneath turns into the casing colour, which shows between dashes.
+     */
+    var analysis: List<ClassedLines> by mutableStateOf(emptyList())
 
     /** The track being recorded, one line per part (no line across a pause or a GPS gap). */
     var recording: List<List<LatLon>> by mutableStateOf(emptyList())
@@ -122,7 +131,8 @@ internal fun TrailLayers(overlay: TrailOverlay, style: TrailStyle) {
         LineLayer(
             id = "fernweh-selected",
             source = source,
-            color = const(style.selected),
+            // Under an analysis the line becomes the casing colour, which then shows between dashes.
+            color = const(if (overlay.analysis.isEmpty()) style.selected else style.selectedCasing),
             width = const(5.dp),
             join = round,
             cap = cap,
@@ -134,6 +144,39 @@ internal fun TrailLayers(overlay: TrailOverlay, style: TrailStyle) {
             },
         )
     }
+    overlay.analysis.forEachIndexed { i, classed ->
+        val json = remember(classed) { linesGeoJson(classed.lines) }
+        key(i, json) {
+            val source = rememberGeoJsonSource(GeoJsonData.JsonString(json))
+            val dash = classed.dash
+            if (dash == null) {
+                LineLayer(
+                    id = "fernweh-analysis-$i",
+                    source = source,
+                    color = const(classed.colour),
+                    width = const(5.dp),
+                    join = round,
+                    cap = cap,
+                )
+            } else {
+                LineLayer(
+                    id = "fernweh-analysis-$i",
+                    source = source,
+                    color = const(classed.colour),
+                    width = const(5.dp),
+                    dasharray = const(dash),
+                    join = round,
+                    cap = cap,
+                )
+            }
+        }
+    }
+}
+
+/** [lines] as one MultiLineString feature. */
+internal fun linesGeoJson(lines: List<List<LatLon>>): String {
+    val coordinates = lines.joinToString(",", "[", "]") { line -> line.joinToString(",", "[", "]") { "[${it.lon},${it.lat}]" } }
+    return """{"type":"Feature","properties":{},"geometry":{"type":"MultiLineString","coordinates":$coordinates}}"""
 }
 
 /**

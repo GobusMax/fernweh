@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import net.fernweh.core.id.HybridClock
 import net.fernweh.data.FernwehDatabase
 import net.fernweh.data.Library
+import net.fernweh.data.PluginData
 import net.fernweh.data.SavedView
 import net.fernweh.data.Settings
 import net.fernweh.ui.record.RecorderHost
@@ -35,6 +36,9 @@ import net.fernweh.net.Gateway
 import net.fernweh.net.NetworkMonitor
 import net.fernweh.net.connectionProblem
 import net.fernweh.net.HostRule
+import net.fernweh.plugin.host.Connectors
+import net.fernweh.ui.analysis.PluginServices
+import net.fernweh.ui.analysis.shippedPlugins
 
 /**
  * The app's object graph, wired by hand (docs/adr/0001-stack.md). [dataDir] is the platform's
@@ -55,13 +59,16 @@ class AppGraph(
     /** Work that outlives screens: offline area downloads. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Every host the app may contact, and why. Plugins add theirs through connectors (step 6). */
+    /** The plugins the app ships; their descriptors are read now, their code only when used. */
+    private val registry = shippedPlugins(log)
+
+    /** Every host the app may contact, and why; plugins' hosts come from their declared connectors. */
     val gateway = Gateway(
         userAgent = "Fernweh-Android/$appVersion",
         rules = listOf(
             HostRule(TileSets.OPENFREEMAP_HOST, purpose = "Base map"),
             HostRule(TileSets.MAPTERHORN_HOST, purpose = "Terrain"),
-        ),
+        ) + Connectors.hostRules(registry.descriptors),
         onFailure = log,
     )
 
@@ -79,6 +86,9 @@ class AppGraph(
 
     val inbox = ImportInbox(library)
 
+    /** The plugin host's services: runs, consent, plans, terrain (docs/adr/0010-plugin-host.md). */
+    val plugins = PluginServices(registry, gateway, maps.store, settings, PluginData(db, now), log)
+
     /**
      * Why the map is missing tiles, for the no-connection banner; null while it has what it needs
      * (docs/plans/m1-step4-design.md, goal 9).
@@ -94,8 +104,8 @@ class AppGraph(
     /** An area the map should show whole when it opens next ("Show on map"); consumed by the map. */
     val showOnMap = MutableStateFlow<MapTarget?>(null)
 
-    /** Terrain plugins' declared needs around a trail; the plugin host supplies them from step 6. */
-    val pluginCorridorLayers: List<CorridorLayer> = emptyList()
+    /** Terrain plugins' declared needs around a trail, kept when it is made available offline. */
+    val pluginCorridorLayers: List<CorridorLayer> get() = plugins.corridorLayers
 
     /** Free space where offline maps are stored. */
     fun freeBytes(): Long = usableBytes(dataDir)

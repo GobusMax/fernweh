@@ -1,0 +1,56 @@
+package net.fernweh.ui.analysis
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.intl.Locale
+import net.fernweh.plugin.api.Contribution
+import net.fernweh.plugin.api.SnapshotPoint
+import net.fernweh.plugin.api.TrailSnapshot
+import net.fernweh.ui.map.TrailView
+
+/** What the trail sheet needs to show an analysis, and what its controls do. */
+@Suppress("LongParameterList") // a plain holder of the section's state and callbacks
+class AnalysisSlot(
+    val ui: TrailAnalysisUi,
+    /** The plugin's name, for messages that blame it ("Ridge Light stopped unexpectedly"). */
+    val pluginName: String,
+    val startLabel: String,
+    val nowMs: Long,
+    val onStart: () -> Unit,
+    val onRetry: () -> Unit,
+    val onPlan: (Map<String, String>) -> Unit,
+    val onUseConnector: (String, Map<String, String>) -> Unit,
+)
+
+/** The analysis for the trail the sheet shows: follows the selection, and wires the section's controls. */
+@Composable
+fun rememberAnalysisSlot(vm: TrailAnalysisViewModel, selected: TrailView?, now: () -> Long): AnalysisSlot? {
+    val snapshot = remember(selected?.details, selected?.estimate?.pace) { selected?.let(::snapshotOf) }
+    LaunchedEffect(snapshot) { vm.show(snapshot) }
+    val ui by vm.state.collectAsState()
+    val current = ui ?: return null
+    val language = Locale.current.language
+    val descriptor = vm.descriptor
+    val contribution = descriptor.contributions.filterIsInstance<Contribution.TrailAnalysis>().firstOrNull()
+    return AnalysisSlot(
+        ui = current,
+        pluginName = descriptor.name.inLanguage(language),
+        startLabel = (contribution?.start ?: contribution?.title ?: descriptor.name).inLanguage(language),
+        nowMs = now(),
+        onStart = vm::start,
+        onRetry = vm::retry,
+        onPlan = vm::setPlan,
+        onUseConnector = vm::useConnector,
+    )
+}
+
+/** The trail as a plugin sees it: its profile's points and the pace its time estimate uses. */
+fun snapshotOf(view: TrailView): TrailSnapshot = TrailSnapshot(
+    id = view.details.summary.id,
+    name = view.details.summary.name,
+    points = view.details.profile.points.map { SnapshotPoint(it.distanceM, it.lat, it.lon, it.ele, it.part) },
+    paceFactor = view.estimate.pace.factor,
+)

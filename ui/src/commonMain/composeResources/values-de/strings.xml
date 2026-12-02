@@ -232,4 +232,18 @@
         <item quantity="one">%1$d Minute</item>
         <item quantity="other">%1$d Minuten</item>
     </plurals>
+    <string name="analysis_estimate">Eine Schätzung aus Gelände und dem Tempo des Wegs.</string>
+    <string name="analysis_starting">Startet …</string>
+    <string name="analysis_terrain_note">Nutzt das Gelände um den Weg. Es wird heruntergeladen, außer der Weg ist offline verfügbar.</string>
+    <string name="analysis_try_again">Nochmal versuchen</string>
+    <string name="analysis_crashed">%1$s wurde unerwartet beendet.</string>
+    <string name="analysis_timed_out">%1$s hat zu lange gebraucht.</string>
+    <string name="analysis_off_api">%1$s funktioniert mit dieser Fernweh-Version nicht.</string>
+    <string name="analysis_off_failing">%1$s ist ausgeschaltet, weil es mehrmals fehlgeschlagen ist. Starte die App neu, um es wieder zu versuchen.</string>
+    <string name="consent_text">%1$s sendet %2$s an %3$s. Sonst verlässt nichts über dich dein Handy.</string>
+    <string name="consent_allow">Erlauben</string>
+    <string name="data_coarse_location">Orte entlang des Wegs, auf etwa 1&#160;km gerundet</string>
+    <string name="data_precise_location">genaue Orte</string>
+    <string name="data_route">den Verlauf des Wegs</string>
+    <string name="data_credentials">deine Anmeldedaten</string>
 </resources>

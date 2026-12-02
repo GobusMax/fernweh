@@ -17,3 +17,7 @@ kotlin {
         }
     }
 }
+
+compose.resources {
+    packageOfResClass = "net.fernweh.plugins.ridgelight.resources"
+}

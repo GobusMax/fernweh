@@ -232,4 +232,18 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <string name="analysis_estimate">An estimate from terrain and the trail’s pace.</string>
+    <string name="analysis_starting">Starting…</string>
+    <string name="analysis_terrain_note">Uses the terrain around the trail. It is downloaded unless the trail is available offline.</string>
+    <string name="analysis_try_again">Try again</string>
+    <string name="analysis_crashed">%1$s stopped unexpectedly.</string>
+    <string name="analysis_timed_out">%1$s took too long.</string>
+    <string name="analysis_off_api">%1$s doesn’t work with this version of Fernweh.</string>
+    <string name="analysis_off_failing">%1$s is turned off because it failed several times. Restart the app to try again.</string>
+    <string name="consent_text">%1$s sends %2$s to %3$s. Nothing else about you leaves your phone.</string>
+    <string name="consent_allow">Allow</string>
+    <string name="data_coarse_location">places along the trail, rounded to about 1&#160;km</string>
+    <string name="data_precise_location">exact places</string>
+    <string name="data_route">the trail’s route</string>
+    <string name="data_credentials">your login</string>
 </resources>

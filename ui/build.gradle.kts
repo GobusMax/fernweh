@@ -8,6 +8,9 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":designsystem"))
             implementation(project(":maps"))
+            implementation(project(":plugin-host"))
+            // The plugins the app ships, and Ridge Light's own panel (first-party, @InternalPluginApi).
+            implementation(project(":plugins:ridgelight"))
             api(project(":data"))
             // AppGraph takes a platform NetworkMonitor.
             api(project(":net"))

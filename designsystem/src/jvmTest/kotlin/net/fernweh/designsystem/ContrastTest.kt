@@ -36,6 +36,31 @@ class ContrastTest {
     }
 
     @Test
+    fun lightClassesStandOutOnTheBaseMapAndTheBandTrack() {
+        val classes = mapOf(
+            "sun" to DataColours.sun,
+            "shade" to DataColours.shade,
+            "night" to DataColours.night,
+            "unknown" to DataColours.unknown,
+        )
+        for ((name, colour) in classes) {
+            for ((area, base) in baseMap) {
+                val ratio = contrast(colour, base)
+                assertTrue(ratio >= 3.0, "$name on $area: $ratio:1")
+            }
+            assertTrue(contrast(colour, DataColours.track) >= 3.0, "$name on the band's track")
+            assertTrue(contrast(colour, DataColours.gap) >= 3.0, "$name beside its dash gaps")
+        }
+    }
+
+    @Test
+    fun theBandTrackStandsOutInBothThemes() {
+        // The band is drawn on the map's own background, so its colours match the map; the track must show on the sheet.
+        assertTrue(contrast(DataColours.track, Color(0xFF141218)) >= 3.0, "dark sheet")
+        assertTrue(contrast(DataColours.track, Color(0xFFFEF7FF)) < 3.0, "on a light sheet the track blends in, which is fine")
+    }
+
+    @Test
     fun theRecordingTrackLooksUnlikeTheOtherTrails() {
         for ((name, other) in mapOf("line" to TrailColors.line, "selected" to TrailColors.selected, "you" to TrailColors.you)) {
             val apart = hueDistance(TrailColors.recording, other)

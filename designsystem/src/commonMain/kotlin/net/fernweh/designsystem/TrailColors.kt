@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.luminance
  * Fixed data colours for trails on the map (docs/plans/m1-step4-design.md). The same in light and
  * dark mode, because the map style is light in both; each reaches 3:1 against the base map's
  * areas (ContrastTest), and the white casings keep them visible over dark hillshade. They stay
- * apart from Ridge Light's sun and shade colours (amber, grey), which colour trails in step 6.
+ * apart from the light classes' colours ([DataColours]), which colour an analysed trail.
  */
 object TrailColors {
     /** Every trail of the library: purple. */
