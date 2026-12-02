@@ -107,11 +107,11 @@
     <string name="zoom_out">Herauszoomen</string>
 
     <string name="make_offline">Offline verfügbar machen</string>
-    <string name="make_offline_hint">Karte und Gelände im Umkreis von 2&#160;km</string>
+    <string name="make_offline_hint">Karte und Gelände um die Tour</string>
     <string name="remove_offline">Offline-Karte entfernen</string>
     <string name="make_offline_title">„%1$s“ offline verfügbar machen?</string>
-    <string name="make_offline_text">Lädt Karte und Gelände im Umkreis von 2&#160;km um die Tour: etwa %1$s.</string>
-    <string name="make_offline_text_stored">Behält Karte und Gelände im Umkreis von 2&#160;km um die Tour. Alles davon ist schon auf diesem Telefon, es muss nichts geladen werden.</string>
+    <string name="make_offline_text">Lädt die Karte im Umkreis von 2&#160;km um die Tour und das Gelände darum: etwa %1$s.</string>
+    <string name="make_offline_text_stored">Behält die Karte im Umkreis von 2&#160;km um die Tour und das Gelände darum. Alles davon ist schon auf diesem Telefon, es muss nichts geladen werden.</string>
     <string name="offline_started">Karte für „%1$s“ wird geladen</string>
     <string name="trail_too_large">Diese Tour ist zu lang für einen Download: etwa %1$s, und OpenFreeMap erlaubt bis zu 50&#160;MB pro Download.</string>
     <string name="trail_offline">Offline verfügbar</string>
@@ -232,18 +232,18 @@
         <item quantity="one">%1$d Minute</item>
         <item quantity="other">%1$d Minuten</item>
     </plurals>
-    <string name="analysis_estimate">Eine Schätzung aus Gelände und dem Tempo des Wegs.</string>
+    <string name="analysis_estimate">Eine Schätzung aus Gelände und dem Tempo der Tour.</string>
     <string name="analysis_starting">Startet …</string>
-    <string name="analysis_terrain_note">Nutzt das Gelände um den Weg. Es wird heruntergeladen, außer der Weg ist offline verfügbar.</string>
+    <string name="analysis_terrain_note">Nutzt das Gelände um die Tour. Es wird heruntergeladen, außer die Tour ist offline verfügbar.</string>
     <string name="analysis_try_again">Nochmal versuchen</string>
     <string name="analysis_crashed">%1$s wurde unerwartet beendet.</string>
     <string name="analysis_timed_out">%1$s hat zu lange gebraucht.</string>
     <string name="analysis_off_api">%1$s funktioniert mit dieser Fernweh-Version nicht.</string>
     <string name="analysis_off_failing">%1$s ist ausgeschaltet, weil es mehrmals fehlgeschlagen ist. Starte die App neu, um es wieder zu versuchen.</string>
-    <string name="consent_text">%1$s sendet %2$s an %3$s. Sonst verlässt nichts über dich dein Handy.</string>
+    <string name="consent_text">%1$s sendet das an %3$s: %2$s. Sonst verlässt nichts über dich dein Telefon.</string>
     <string name="consent_allow">Erlauben</string>
-    <string name="data_coarse_location">Orte entlang des Wegs, auf etwa 1&#160;km gerundet</string>
+    <string name="data_coarse_location">Orte entlang der Tour, auf etwa 1&#160;km gerundet</string>
     <string name="data_precise_location">genaue Orte</string>
-    <string name="data_route">den Verlauf des Wegs</string>
+    <string name="data_route">den Verlauf der Tour</string>
     <string name="data_credentials">deine Anmeldedaten</string>
 </resources>

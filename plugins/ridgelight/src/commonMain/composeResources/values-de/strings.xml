@@ -9,5 +9,5 @@
     <string name="cancel">Abbrechen</string>
     <string name="choose">Auswählen</string>
     <string name="clouds_switch">Wolkenprognose berücksichtigen</string>
-    <string name="clouds_help">Sendet Orte entlang des Wegs, auf etwa 1&#160;km gerundet, an Open-Meteo.</string>
+    <string name="clouds_help">Sendet Orte entlang der Tour, auf etwa 1&#160;km gerundet, an Open-Meteo.</string>
 </resources>

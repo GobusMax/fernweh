@@ -1,6 +1,6 @@
 # 0002 Plugin API
 
-Status: accepted in outline (2026-11-26); the types arrive in M1 step 6.
+Status: accepted (2026-11-26 in outline; 2026-12-02 with the v1 types of M1 step 6). The host side is [0010](0010-plugin-host.md).
 
 ## Context
 Plugins (Ridge Light first; later avalanche layers, webcams, routers, connectors to trail
@@ -17,7 +17,7 @@ Security Manager.
 
 ## Decision
 - **`:plugin-api` is data-only:**
-  - commonMain only, serializable DTOs, `suspend` and `Flow`;
+  - commonMain only, DTOs (plain data classes until the first out-of-process transport makes them serializable), `suspend` and `Flow`;
   - `explicitApi()`;
   - the ABI is recorded in `plugin-api/api/` and checked by `checkKotlinAbi` on every `check`.
 - **Descriptor first.** A `PluginDescriptor` is readable without instantiating the plugin. It holds:
@@ -39,6 +39,13 @@ Security Manager.
   - **Generated from the declarations:** the consent prompt, the Settings card and the privacy statement.
   - **Build-time enforcement:** `fernweh.plugin-module` runs `checkPluginBoundary`. Plugin modules may depend only on `:plugin-api`, `:designsystem` and their own engines, and may not depend on or import network libraries (`java.net`, Ktor, OkHttp…).
 - **Fault containment:** each plugin gets its own `SupervisorJob` scope with timeouts. Exceptions are attributed to the plugin, which is turned off after repeated failures.
+
+## The v1 types (M1 step 6)
+- `PluginDescriptor` with `Text(en, de)` name and description, `Contribution.TrailAnalysis(id, title, version, start)`, `Connector`, `TerrainNeed(zoom, radiusM, tileSize)`.
+- `TrailAnalysisV1.analyse(trail: TrailSnapshot, plan, host): Flow<AnalysisEvent>` behind `@ExperimentalTrailAnalysis`; events `Progress(stage, fraction)`, `Done(AnalysisResult)`, `Problem(reason)`.
+- `AnalysisResult`: classed stretches in the trail's own distances, legend (label, `DataColour` token, `LinePattern` SOLID/DASHED/DOTTED/DASH_DOT), summary rows, accessible summary, inputs.
+- `PluginHost`: `language`, `storage`, `terrain(needs, around, onProgress)`, `get(connector, path, query)`, `log`.
+- `PLUGIN_API_LEVEL` is 1.
 
 ## Stability and deprecation policy
 - **Extension points:**

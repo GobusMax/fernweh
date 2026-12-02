@@ -118,7 +118,7 @@ class RidgeLightAnalysis internal constructor(private val now: () -> Long) : Tra
             legend = present.map { LegendEntry(classOf(it), Words.label(it).inLanguage(language), colourOf(it), patternOf(it)) },
             summary = shares.map { (light, s) -> row(Words.label(light), s, result.duration, language) } +
                 skyRows.map { (light, s) -> row(Words.skyLabel(light), s, result.duration, language) },
-            accessibleSummary = Words.accessible(start, shares, language) + Words.accessibleSky(skyRows, language),
+            accessibleSummary = Words.accessible(start, shares, language) + Words.accessibleSky(report != null, skyRows, language),
             inputs = listOf(
                 SummaryRow(Words.back.inLanguage(language), Words.about.inLanguage(language).replace("%s", clockText(arrival))),
                 SummaryRow(Words.terrain.inLanguage(language), Words.terrainSource.inLanguage(language)),

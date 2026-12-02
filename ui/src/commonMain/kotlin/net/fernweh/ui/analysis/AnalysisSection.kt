@@ -2,6 +2,8 @@ package net.fernweh.ui.analysis
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -122,22 +124,26 @@ private fun Result(result: AnalysisResult) {
         result.legend.forEach { entry ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PatternSwatch(entry.colour.colour(), entry.pattern.pattern(), Modifier.padding(end = 12.dp))
-                Text(entry.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                values[entry.label]?.let {
-                    Text(it, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
-                }
+                LabelAndValue(entry.label, values[entry.label], Modifier.weight(1f))
             }
         }
         result.summary.filter { row -> result.legend.none { it.label == row.label } }.forEach { row ->
-            Row {
-                Text(row.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(row.value, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
-            }
+            LabelAndValue(row.label, row.value, Modifier.fillMaxWidth())
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Note(stringResource(Res.string.analysis_estimate))
         result.inputs.forEach { Note("${it.label}: ${it.value}") }
+    }
+}
+
+/** A label and its value on one line, or the value on the next when both don't fit (never a word broken). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LabelAndValue(label: String, value: String?, modifier: Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(end = 12.dp))
+        value?.let { Text(it, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")) }
     }
 }
 

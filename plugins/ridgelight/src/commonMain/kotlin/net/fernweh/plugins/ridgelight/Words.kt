@@ -12,21 +12,21 @@ import kotlin.math.roundToInt
 internal object Words {
     val loadingTerrain = Text("Loading terrain", "Gelände laden")
     val computing = Text("Computing sun and shade", "Sonne und Schatten berechnen")
-    val tooShort = Text("This trail is too short to analyse.", "Dieser Weg ist zu kurz für eine Analyse.")
+    val tooShort = Text("This trail is too short to analyse.", "Diese Tour ist zu kurz für eine Analyse.")
     val tooLong = Text(
         "This trail is longer than 250\u00A0km. Split it to analyse it.",
-        "Dieser Weg ist länger als 250\u00A0km. Teile ihn für eine Analyse.",
+        "Diese Tour ist länger als 250\u00A0km. Teile sie für eine Analyse.",
     )
-    val badCoordinates = Text("This trail has invalid coordinates.", "Dieser Weg hat ungültige Koordinaten.")
+    val badCoordinates = Text("This trail has invalid coordinates.", "Diese Tour hat ungültige Koordinaten.")
     val terrainOffline = Text(
         "The terrain around this trail isn’t on your phone. " +
             "Turn off “Work offline”, or make the trail available offline while connected.",
-        "Das Gelände um diesen Weg ist nicht auf deinem Handy. " +
-            "Schalte „Offline arbeiten“ aus oder mach den Weg mit Verbindung offline verfügbar.",
+        "Das Gelände um diese Tour ist nicht auf deinem Telefon. " +
+            "Schalte „Offline arbeiten“ aus oder mach die Tour mit Verbindung offline verfügbar.",
     )
     val terrainFailed = Text(
         "Couldn’t load the terrain around this trail. Try again later.",
-        "Das Gelände um diesen Weg konnte nicht geladen werden. Versuch es später noch einmal.",
+        "Das Gelände um diese Tour konnte nicht geladen werden. Versuch es später noch einmal.",
     )
 
     fun label(light: Light): Text = when (light) {
@@ -94,19 +94,22 @@ internal object Words {
     val cloudsOff = Text("not included", "nicht berücksichtigt")
     val loadingClouds = Text("Loading the cloud forecast", "Wolkenprognose laden")
 
-    /** The sky in the sun, for the summary; shade and darkness stay as the terrain has them. */
-    val skyLights = listOf(SkyLight.SUN, SkyLight.SUN_AND_CLOUDS, SkyLight.CLOUDED)
+    /** Clouds in front of the sun, for the summary (the clear rest is the sun row's); shade and darkness stay as the terrain has them. */
+    val skyLights = listOf(SkyLight.SUN_AND_CLOUDS, SkyLight.CLOUDED)
 
     fun skyLabel(light: SkyLight): Text = when (light) {
-        SkyLight.SUN_AND_CLOUDS -> Text("Sun and clouds", "Sonne und Wolken")
         SkyLight.CLOUDED -> Text("Sun behind clouds", "Sonne hinter Wolken")
-        else -> Text("Sun, clear or thin clouds", "Sonne, klar oder dünne Wolken")
+        else -> Text("Sun and clouds", "Sonne und Wolken")
     }
 
+    private val noClouds = Text("no clouds in front of the sun", "keine Wolken vor der Sonne")
+
     /** " With the cloud forecast: sun behind clouds for 20 minutes." (empty without a forecast). */
-    fun accessibleSky(rows: List<Pair<SkyLight, Double>>, language: String): String {
-        if (rows.isEmpty()) return ""
+    fun accessibleSky(forecast: Boolean, rows: List<Pair<SkyLight, Double>>, language: String): String {
+        if (!forecast) return ""
         val de = language.startsWith("de")
+        val intro = if (de) " Mit der Wolkenprognose: " else " With the cloud forecast: "
+        if (rows.isEmpty()) return intro + noClouds.inLanguage(language) + "."
         val list = rows.joinToString(", ") { (light, s) ->
             val what = skyLabel(light).inLanguage(language).replaceFirstChar { if (de) it else it.lowercaseChar() }
             if (de) "$what ${spokenDuration(s, language)}" else "$what for ${spokenDuration(s, language)}"
@@ -116,14 +119,14 @@ internal object Words {
 
     fun cloudsInput(outcome: CloudOutcome?, language: String): String = when (outcome) {
         null -> cloudsOff
-        is CloudOutcome.Forecast -> if (outcome.report == null) {
-            Text("no forecast for those hours", "keine Prognose für diese Stunden")
-        } else {
+        is CloudOutcome.Forecast -> outcome.report?.let { report ->
+            val clear = skyLights.none { report.seconds(it) > 0 }
+            val note = if (clear) Text(": ${noClouds.en}", ": ${noClouds.de}") else Text("", "")
             Text(
-                "Open-Meteo.com forecast from ${clockText(outcome.fetchedAt)} (CC BY 4.0)",
-                "Open-Meteo.com-Prognose von ${clockText(outcome.fetchedAt)} (CC BY 4.0)",
+                "Open-Meteo.com forecast from ${clockText(outcome.fetchedAt)}${note.en} (CC BY 4.0)",
+                "Open-Meteo.com-Prognose von ${clockText(outcome.fetchedAt)}${note.de} (CC BY 4.0)",
             )
-        }
+        } ?: Text("no forecast for those hours", "keine Prognose für diese Stunden")
         CloudOutcome.NoConsent -> Text("not included: Open-Meteo isn’t allowed", "nicht berücksichtigt: Open-Meteo ist nicht erlaubt")
         CloudOutcome.Offline -> Text("not loaded: no connection, or working offline", "nicht geladen: keine Verbindung oder offline")
         CloudOutcome.Failed -> Text("couldn’t be loaded", "konnte nicht geladen werden")

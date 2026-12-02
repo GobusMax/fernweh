@@ -12,7 +12,7 @@ provider is a risk ("may discontinue it at any time").
 |---|---|---|
 | Base map, live and offline | OpenFreeMap (OpenMapTiles schema) | **Live:** no limits. **Offline:** each download is user-started and has ≤ 3,000 tiles, ≤ 50 MB and ≤ 4 parallel requests, with an app-specific User-Agent; larger areas are several downloads, each started by the user. Attribution: © OpenMapTiles, data © OpenStreetMap contributors (OpenFreeMap optional). |
 | Terrain (hillshade, Ridge Light) | Mapterhorn tiles (Terrarium, 512 px WebP, z ≤ 12 used) | Offline storage and caching allowed. No stated volume policy, so we fetch what a trail or area needs, once, and cache it. Attribution is per data source, from `attribution.json`, for the downloaded area. |
-| Clouds (Ridge Light) | Open-Meteo | CC BY 4.0. Its logs keep coordinates for 90 days, so coordinates are rounded to about 1 km, at most 6 places are sent, only after consent, and results are cached on a grid. |
+| Clouds (Ridge Light) | Open-Meteo | CC BY 4.0. Its logs keep coordinates for 90 days, so coordinates are rounded to about 1 km, at most 6 places are sent, only after consent, never while working offline, and the answer is kept per trail for 3 hours (ADR 0010). |
 
 - **Not used:**
   - Protomaps daily builds: they ask not to be hotlinked.

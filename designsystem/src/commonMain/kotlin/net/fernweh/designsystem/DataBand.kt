@@ -59,20 +59,22 @@ internal fun DrawScope.drawBand(pieces: List<BandPiece>, lengthM: Double) {
 
 private fun DrawScope.drawPatternLine(colour: Color, pattern: DataPattern, from: Offset, to: Offset, stroke: Float) {
     val effect = pattern.intervals()?.let { PathEffect.dashPathEffect(FloatArray(it.size) { i -> it[i] * stroke }) }
-    // Dots are round caps on (almost) empty dashes; other patterns keep their ends square.
-    val cap = if (pattern == DataPattern.SOLID) StrokeCap.Butt else StrokeCap.Round
+    // Dots are round caps on (almost) empty dashes; solid and dashed lines keep their ends square.
+    val cap = if (pattern == DataPattern.SOLID || pattern == DataPattern.DASHED) StrokeCap.Butt else StrokeCap.Round
     drawLine(colour, from, to, strokeWidth = stroke, cap = cap, pathEffect = effect)
 }
 
 /** A short sample of a class's line, for legends. Decorative: the legend's text names the class. */
 @Composable
 fun PatternSwatch(colour: Color, pattern: DataPattern, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(width = 32.dp, height = 12.dp)) {
+    // Long and thin enough for two dashes or several dots: the pattern is what tells classes apart.
+    Canvas(modifier.size(width = 44.dp, height = 12.dp)) {
         val y = size.height / 2
         drawLine(DataColours.track, Offset(0f, y), Offset(size.width, y), strokeWidth = size.height)
-        val stroke = size.height * BAND_LINE
+        val stroke = size.height * SWATCH_LINE
         drawPatternLine(colour, pattern, Offset(stroke, y), Offset(size.width - stroke, y), stroke)
     }
 }
 
 private const val BAND_LINE = 0.6f
+private const val SWATCH_LINE = 0.4f

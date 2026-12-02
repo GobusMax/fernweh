@@ -107,11 +107,11 @@
     <string name="zoom_out">Zoom out</string>
 
     <string name="make_offline">Make available offline</string>
-    <string name="make_offline_hint">Map and terrain within 2&#160;km</string>
+    <string name="make_offline_hint">Map and terrain around the trail</string>
     <string name="remove_offline">Remove offline map</string>
     <string name="make_offline_title">Make “%1$s” available offline?</string>
-    <string name="make_offline_text">Downloads the map and terrain within 2&#160;km of the trail: about %1$s.</string>
-    <string name="make_offline_text_stored">Keeps the map and terrain within 2&#160;km of the trail. All of it is already on this phone, so nothing needs to be downloaded.</string>
+    <string name="make_offline_text">Downloads the map within 2&#160;km of the trail, and the terrain around it: about %1$s.</string>
+    <string name="make_offline_text_stored">Keeps the map within 2&#160;km of the trail, and the terrain around it. All of it is already on this phone, so nothing needs to be downloaded.</string>
     <string name="offline_started">Downloading the map for “%1$s”</string>
     <string name="trail_too_large">This trail is too long for one download: about %1$s, and OpenFreeMap allows up to 50&#160;MB per download.</string>
     <string name="trail_offline">Available offline</string>
@@ -240,7 +240,7 @@
     <string name="analysis_timed_out">%1$s took too long.</string>
     <string name="analysis_off_api">%1$s doesn’t work with this version of Fernweh.</string>
     <string name="analysis_off_failing">%1$s is turned off because it failed several times. Restart the app to try again.</string>
-    <string name="consent_text">%1$s sends %2$s to %3$s. Nothing else about you leaves your phone.</string>
+    <string name="consent_text">%1$s sends this to %3$s: %2$s. Nothing else about you leaves your phone.</string>
     <string name="consent_allow">Allow</string>
     <string name="data_coarse_location">places along the trail, rounded to about 1&#160;km</string>
     <string name="data_precise_location">exact places</string>

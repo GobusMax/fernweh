@@ -32,11 +32,12 @@ class CloudsTest {
     fun restore() = Locale.setDefault(locale)
 
     /** Overcast everywhere, every hour of the day, for as many places as the request names. */
-    private fun overcast(query: Map<String, String>): ConnectorResult {
+    private fun overcast(query: Map<String, String>, cover: Int = 100): ConnectorResult {
         val places = query.getValue("latitude").split(',').size
         val day = start / 1000 / 86_400 * 86_400
         val hours = (0 until 48).map { day + it * 3_600L }
-        val one = """{"hourly":{"time":[${hours.joinToString(",") { "$it.0" }}],"cloud_cover":[${hours.joinToString(",") { "100.0" }}]}}"""
+        val times = hours.joinToString(",") { "$it.0" }
+        val one = """{"hourly":{"time":[$times],"cloud_cover":[${hours.joinToString(",") { "$cover.0" }}]}}"""
         return ConnectorResult.Ok(List(places) { one }.joinToString(",", "[", "]"))
     }
 
@@ -114,5 +115,14 @@ class CloudsTest {
         val r = run(straightTrail(), later, host)
         assertEquals(emptyList(), host.requests)
         assertEquals("no forecast that far ahead", r.input("Clouds"))
+    }
+
+    @Test
+    fun aClearSkyRepeatsNothing() = runTest {
+        val host = FakeHost().apply { answer = { _, q -> overcast(q, cover = 0) } }
+        val r = run(straightTrail(), withClouds, host)
+        assertEquals(listOf("Sun"), r.summary.map { it.label }, "the sun row already says it")
+        assertTrue(r.input("Clouds").endsWith(": no clouds in front of the sun (CC BY 4.0)"), r.input("Clouds"))
+        assertTrue(r.accessibleSummary.endsWith("With the cloud forecast: no clouds in front of the sun."), r.accessibleSummary)
     }
 }

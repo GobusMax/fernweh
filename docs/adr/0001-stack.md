@@ -35,8 +35,9 @@ Keep this list current. Each entry is a place where an upstream release may brea
 - **maplibre-compose** is pre-1.0, with breaking changes expected between minor versions. It is used only inside `:maps`.
 - **`-Xexpect-actual-classes`** is passed in Room modules, because Room generates the `actual` of the database constructor.
 - **Opt-ins in use:**
-  - `@ExperimentalMaterial3Api` for TopAppBar;
-  - `@ExperimentalLayoutApi` for FlowRow (trail page, recording panel);
+  - `@ExperimentalMaterial3Api` for TopAppBar, and TimeInput, DatePicker and DatePickerDialog (Ridge Light's start);
+  - `@ExperimentalLayoutApi` for FlowRow (trail page, recording panel, Ridge Light's start);
+  - `@ExperimentalTrailAnalysis` (ours, error level) for the trail-analysis extension point, and `@InternalPluginApi` for Ridge Light's panel;
   - `@ExperimentalCoroutinesApi` for `flatMapLatest`;
   - `@ExperimentalTestApi` for Compose UI tests (`runComposeUiTest`, v2) in `:designsystem`.
 - **navigationevent-compose 1.1.0** (`NavigationBackHandler`, for the map sheet's Back) is an early 1.x API from AndroidX.

@@ -55,7 +55,7 @@ class RidgeLightPlugin(private val now: () -> Long = { Clock.System.now().toEpoc
                     ConnectorKind.PublicApi("https://api.open-meteo.com", listOf("/v1/forecast")),
                     setOf(DataCategory.COARSE_LOCATION),
                     Trigger.USER,
-                    Text("Cloud forecast along the trail", "Wolkenprognose entlang des Wegs"),
+                    Text("Cloud forecast along the trail", "Wolkenprognose entlang der Tour"),
                 ),
             ),
             // Mapterhorn's 512 px tiles: z12 near the trail, z10 out to the horizon.

@@ -11,7 +11,7 @@ Who depends on whom (arrows point to dependencies):
 
 ```
 :androidApp   → :ui
-:ui           → :maps, :plugin-host, :data, :designsystem, :core
+:ui           → :maps, :plugin-host, :plugins:*, :data, :designsystem, :core
 :maps         → :net, :core
 :plugin-host  → :net, :plugin-api, :core
 :data         → :core
@@ -21,7 +21,7 @@ Who depends on whom (arrows point to dependencies):
 | Module | Owns |
 |---|---|
 | `:androidApp` | Activity, recording foreground service, file intents, signing, backup rules |
-| `:ui` | Screens, navigation (Navigation 3), view models, `AppGraph` (hand-wired). It talks to the platform through `PlatformFiles` (picker, share sheet, save dialog). |
+| `:ui` | Screens, navigation (Navigation 3), view models, `AppGraph` (hand-wired). It talks to the platform through `PlatformFiles` (picker, share sheet, save dialog). It lists the shipped plugins and shows first-party plugin panels (`@InternalPluginApi`). |
 | `:designsystem` | Theme, fixed data-colour tokens, shared components (sheet, info popups, profile chart) |
 | `:maps` | Map facade over maplibre-compose, the resource provider that routes all of MapLibre's requests, tile store, offline areas, styles, attribution, overlay slots |
 | `:plugin-host` | Plugin registry, connectors on top of the gateway, consent, DEM service, plugin storage, fault containment |
