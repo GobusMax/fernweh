@@ -30,4 +30,5 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk      # system java is 8
   - Nothing leaves the phone without a declared connector, and consent where data categories need it.
   - The User-Agent is `Fernweh-Android/<version>`, with nothing about the user.
   - No trackers or crash SDKs.
-- **Commits:** commit to `main` after each feedback round. Don't push. Never commit signing material (`~/.android/fernweh-release.*`).
+- **Commits:** commit to `main` after each feedback round. Never commit signing material (`~/.android/fernweh-release.*`).
+- **Releases:** at the end of each step and feedback round, `scripts/publish-release.sh <tag> <title> <notes>` builds the arm64 release APK, pushes `main` (here and in `../ridge_light`) and publishes a GitHub pre-release (tags `v0.1.0-dev.<step>[.<round>]`). Don't push otherwise.
