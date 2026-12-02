@@ -53,7 +53,8 @@ sealed interface RecordingAction {
     /** [precise]: the location permission covers precise location (approximate can't record). */
     data class Start(val precise: Boolean) : RecordingAction
     data object Pause : RecordingAction
-    data object Resume : RecordingAction
+    /** [precise]: as for [Start]; without it, the service can't run (and Android would refuse it). */
+    data class Resume(val precise: Boolean) : RecordingAction
     data class Finish(val name: String) : RecordingAction
     data object Discard : RecordingAction
 }
@@ -144,7 +145,9 @@ class RecordingViewModel(
             when (action) {
                 is RecordingAction.Start -> start(action.precise)
                 RecordingAction.Pause -> recordings.pause()
-                RecordingAction.Resume -> {
+                is RecordingAction.Resume -> if (!action.precise) {
+                    _events.send(RecordingEvent.AskPrecise)
+                } else {
                     startedHere.value = true
                     recordings.resume()
                     host.startService()

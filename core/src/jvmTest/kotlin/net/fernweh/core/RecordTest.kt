@@ -13,32 +13,46 @@ private fun fix(northM: Double, time: Long, accuracy: Double? = 5.0) = GpsFix(46
 class RecordTest {
     @Test
     fun firstFixIsKept() {
-        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(0.0, 0), last = null))
+        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(0.0, 0), last = null, lastFixAt = null))
     }
 
     @Test
     fun inaccurateFixesAreSkipped() {
-        assertEquals(FixDecision.SKIP, PointFilter.decide(fix(50.0, 1_000, accuracy = 31.0), last = fix(0.0, 0)))
-        assertEquals(FixDecision.SKIP, PointFilter.decide(fix(0.0, 0, accuracy = 31.0), last = null), "not even as the first point")
+        val inaccurate = fix(50.0, 1_000, accuracy = 31.0)
+        assertEquals(FixDecision.SKIP, PointFilter.decide(inaccurate, last = fix(0.0, 0), lastFixAt = 0))
+        val firstButInaccurate = PointFilter.decide(fix(0.0, 0, accuracy = 31.0), last = null, lastFixAt = null)
+        assertEquals(FixDecision.SKIP, firstButInaccurate, "not even as the first point")
         val unknownAccuracy = fix(50.0, 1_000, accuracy = null)
-        assertEquals(FixDecision.KEEP, PointFilter.decide(unknownAccuracy, last = fix(0.0, 0)), "unknown accuracy: judged by distance")
+        val decision = PointFilter.decide(unknownAccuracy, last = fix(0.0, 0), lastFixAt = 0)
+        assertEquals(FixDecision.KEEP, decision, "unknown accuracy: judged by distance")
     }
 
     @Test
     fun smallStepsAreSkipped() {
-        assertEquals(FixDecision.SKIP, PointFilter.decide(fix(4.0, 1_000), last = fix(0.0, 0)))
-        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(6.0, 1_000), last = fix(0.0, 0)))
+        assertEquals(FixDecision.SKIP, PointFilter.decide(fix(4.0, 1_000), last = fix(0.0, 0), lastFixAt = 0))
+        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(6.0, 1_000), last = fix(0.0, 0), lastFixAt = 0))
     }
 
     @Test
     fun aLongGapStartsANewSegment() {
-        assertEquals(FixDecision.KEEP_NEW_SEGMENT, PointFilter.decide(fix(50.0, 61_000), last = fix(0.0, 0)))
-        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(50.0, 59_000), last = fix(0.0, 0)))
+        assertEquals(FixDecision.KEEP_NEW_SEGMENT, PointFilter.decide(fix(50.0, 61_000), last = fix(0.0, 0), lastFixAt = 0))
+        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(50.0, 59_000), last = fix(0.0, 0), lastFixAt = 0))
     }
 
     @Test
     fun pausesDontCount() {
         assertEquals(660_000L, recordingTimeMs(activeMs = 600_000, segmentStartedAt = 1_000, now = 61_000))
         assertEquals(600_000L, recordingTimeMs(activeMs = 600_000, segmentStartedAt = null, now = 99_000), "paused: the clock stands")
+    }
+
+    @Test
+    fun standingStillIsNotAGap() {
+        // Kept at 0 s, then fixes every second in place (skipped) until walking on at 600 s.
+        assertEquals(FixDecision.KEEP, PointFilter.decide(fix(50.0, 600_000), last = fix(0.0, 0), lastFixAt = 599_000))
+    }
+
+    @Test
+    fun olderFixesAreSkipped() {
+        assertEquals(FixDecision.SKIP, PointFilter.decide(fix(50.0, 1_000), last = fix(0.0, 2_000), lastFixAt = 2_000), "out of order")
     }
 }

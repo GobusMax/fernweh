@@ -21,7 +21,13 @@ class AndroidRecorderHost(private val app: Application) : RecorderHost {
     /** The activity's way to ask for the notification permission; null while no activity is shown. */
     var askNotificationsWith: (suspend () -> Boolean)? = null
 
+    /** Without location permission Android refuses a location service (and would end the app): say so instead. */
     override fun startService() {
+        val allowed = ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!allowed) {
+            status.value = RecorderStatus.LOCATION_OFF
+            return
+        }
         ContextCompat.startForegroundService(app, Intent(app, RecordingService::class.java))
     }
 

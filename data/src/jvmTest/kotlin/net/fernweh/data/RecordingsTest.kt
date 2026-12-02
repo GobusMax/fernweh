@@ -2,6 +2,7 @@ package net.fernweh.data
 
 import androidx.room3.Room
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import net.fernweh.core.gpx.GpxReader
 import net.fernweh.core.id.HybridClock
@@ -139,5 +140,35 @@ class RecordingsTest {
         recordings.pause()
         recordings.append(fix(10.0), newSegment = false)
         assertTrue(recordings.points(id).first().isEmpty(), "paused: no points")
+    }
+
+    @Test
+    fun resumingAfterAnInterruptionDoesntCountTheOutage() = runTest {
+        val (first, _) = open()
+        first.start()
+        first.append(fix(0.0), newSegment = false)
+        clock += 1_800_000
+        first.append(fix(500.0), newSegment = false)
+        clock += 12_600_000 // the app's process was gone for 3.5 h
+        val (second, _) = open()
+        second.resume()
+        val resumed = second.active.first()!!
+        assertEquals(1_800_000L, resumed.activeMs, "recording time ends with the last point before the interruption")
+        assertEquals(1, resumed.segment)
+    }
+
+    @Test
+    fun aPauseDuringASegmentChangeStaysPaused() = kotlinx.coroutines.runBlocking {
+        val (recordings, _) = open()
+        repeat(30) { round ->
+            recordings.start()
+            recordings.append(fix(round * 10.0), newSegment = false)
+            kotlinx.coroutines.coroutineScope {
+                launch(kotlinx.coroutines.Dispatchers.Default) { recordings.append(fix(round * 10.0 + 5.0), newSegment = true) }
+                launch(kotlinx.coroutines.Dispatchers.Default) { recordings.pause() }
+            }
+            assertEquals(RecordingState.PAUSED, recordings.active.first()!!.state, "round $round")
+            recordings.discard()
+        }
     }
 }

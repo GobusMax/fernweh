@@ -7,6 +7,8 @@ import androidx.room3.Index
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
+import androidx.room3.immediateTransaction
+import androidx.room3.useWriterConnection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import net.fernweh.core.gpx.GpxDocument
@@ -77,6 +79,9 @@ interface RecordingDao {
     @Query("SELECT COUNT(*) FROM recording_point WHERE recording_id = :id AND segment = :segment")
     suspend fun countIn(id: String, segment: Int): Int
 
+    @Query("SELECT MAX(time) FROM recording_point WHERE recording_id = :id AND segment = :segment")
+    suspend fun lastTimeIn(id: String, segment: Int): Long?
+
     @Query("DELETE FROM recording_point WHERE recording_id = :id")
     suspend fun deletePoints(id: String)
 
@@ -100,14 +105,14 @@ data class RecordedPoint(val segment: Int, val lat: Double, val lon: Double, val
 
 /** The points as track parts, one per segment, in order. */
 fun List<RecordedPoint>.parts(): List<List<GpxPoint>> =
-    groupBy { it.segment }.toSortedMap().values.map { part -> part.map { GpxPoint(it.lat, it.lon, it.ele, it.time) } }
+    groupBy { it.segment }.entries.sortedBy { it.key }.map { (_, part) -> part.map { GpxPoint(it.lat, it.lon, it.ele, it.time) } }
 
 /**
  * The recording in progress (docs/plans/m1-step5-design.md): the single source of truth for the
  * screen and the recording service. Points are written as they are accepted, so nothing is lost
  * when the app's process dies; [finish] turns them into a library trail.
  */
-class Recordings(db: FernwehDatabase, private val library: Library, private val now: () -> Long) {
+class Recordings(private val db: FernwehDatabase, private val library: Library, private val now: () -> Long) {
     private val dao = db.recordings()
     private val random = Random.Default
 
@@ -127,8 +132,8 @@ class Recordings(db: FernwehDatabase, private val library: Library, private val 
     }
 
     /** Adds an accepted fix to the open segment, or to a new one after a GPS gap; ignored unless recording. */
-    suspend fun append(fix: GpsFix, newSegment: Boolean) {
-        val r = dao.active()?.takeIf { it.state == RecordingState.RECORDING.name } ?: return
+    suspend fun append(fix: GpsFix, newSegment: Boolean) = write {
+        val r = dao.active()?.takeIf { it.state == RecordingState.RECORDING.name } ?: return@write
         var segment = r.segment
         if (newSegment && dao.countIn(r.id, segment) > 0) {
             segment++
@@ -147,24 +152,35 @@ class Recordings(db: FernwehDatabase, private val library: Library, private val 
         )
     }
 
-    suspend fun pause() {
-        val r = dao.active()?.takeIf { it.state == RecordingState.RECORDING.name } ?: return
+    suspend fun pause() = write {
+        val r = dao.active()?.takeIf { it.state == RecordingState.RECORDING.name } ?: return@write
         val active = r.activeMs + (r.segmentStartedAt?.let { (now() - it).coerceAtLeast(0) } ?: 0)
         dao.update(r.id, RecordingState.PAUSED.name, r.segment, active, segmentStartedAt = null)
     }
 
-    /** Continues after a pause (or an interruption) in a new segment: no line across the pause. */
-    suspend fun resume() {
-        val r = dao.active() ?: return
-        val segment = if (dao.countIn(r.id, r.segment) > 0) r.segment + 1 else r.segment
-        val active = r.activeMs + (r.segmentStartedAt?.let { (now() - it).coerceAtLeast(0) } ?: 0)
+    /**
+     * Continues after a pause, or after an interruption (the app's process ended while recording),
+     * in a new segment: no line across the gap. An interrupted segment ends with its last point,
+     * so the time the app was gone doesn't count.
+     */
+    suspend fun resume() = write {
+        val r = dao.active() ?: return@write
+        val hasPoints = dao.countIn(r.id, r.segment) > 0
+        val segment = if (hasPoints) r.segment + 1 else r.segment
+        val openUntil = dao.lastTimeIn(r.id, r.segment) ?: r.segmentStartedAt
+        val active = r.activeMs + (r.segmentStartedAt?.let { start -> ((openUntil ?: start) - start).coerceAtLeast(0) } ?: 0)
         dao.update(r.id, RecordingState.RECORDING.name, segment, active, segmentStartedAt = now())
     }
 
-    suspend fun discard() {
-        val r = dao.active() ?: return
+    suspend fun discard() = write {
+        val r = dao.active() ?: return@write
         dao.deletePoints(r.id)
         dao.delete(r.id)
+    }
+
+    /** Each change reads and writes in one transaction: a pause can't be lost to a concurrent append. */
+    private suspend fun write(block: suspend () -> Unit) {
+        db.useWriterConnection { connection -> connection.immediateTransaction { block() } }
     }
 
     /**

@@ -167,7 +167,7 @@ class RecordingViewModelTest {
         val vm = viewModel()
         val interrupted = assertIs<RecordingUi.Interrupted>(vm.await { it is RecordingUi.Interrupted })
         assertEquals(stoppedAt, interrupted.at)
-        vm.onAction(RecordingAction.Resume)
+        vm.onAction(RecordingAction.Resume(precise = true))
         vm.await { it is RecordingUi.Active && it.state == RecordingState.RECORDING }
         assertEquals(1, host.started)
         assertEquals(1, real { recordings.active.first() }!!.segment, "resumed in a new segment")
@@ -198,5 +198,16 @@ class RecordingViewModelTest {
         vm.onAction(RecordingAction.Finish("Too soon"))
         vm.onAction(RecordingAction.Discard)
         assertEquals(RecordingState.RECORDING, real { recordings.active.first() }!!.state, "pause first")
+    }
+
+    @Test
+    fun resumeWithoutPreciseLocationAsksFirst() = vmTest {
+        recordings.start()
+        recordings.append(fix(0.0), newSegment = false)
+        val vm = viewModel()
+        vm.await { it is RecordingUi.Interrupted }
+        vm.onAction(RecordingAction.Resume(precise = false))
+        assertEquals(RecordingEvent.AskPrecise, real { vm.events.first() })
+        assertEquals(0, host.started, "no location service without the permission")
     }
 }

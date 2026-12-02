@@ -55,11 +55,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The recording on the map (docs/plans/m1-step5-design.md): what is happening, the numbers, and
  * the controls. Finishing and discarding need a pause first; discarding asks, naming what is lost.
+ * [onResume] goes through the screen's location checks, as starting does.
  */
 @Composable
 fun RecordingPanel(
     ui: RecordingUi,
     onAction: (RecordingAction) -> Unit,
+    onResume: () -> Unit,
     onOpenLocationSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,7 +83,7 @@ fun RecordingPanel(
             Status(ui)
             if (ui is RecordingUi.Active) Numbers(ui, words)
             Notes(ui, onOpenLocationSettings)
-            Controls(ui, onAction, onFinish = { onAction(RecordingAction.Finish(name)) }, onDiscard = { discarding = true })
+            Controls(ui, onAction, onResume, onFinish = { onAction(RecordingAction.Finish(name)) }, onDiscard = { discarding = true })
         }
     }
     if (discarding) {
@@ -166,7 +168,14 @@ private fun Notes(ui: RecordingUi, onOpenLocationSettings: () -> Unit) {
 
 /** Pause while recording (64 dp); after a pause or an interruption: resume or finish, and discard set apart. */
 @Composable
-private fun Controls(ui: RecordingUi, onAction: (RecordingAction) -> Unit, onFinish: () -> Unit, onDiscard: () -> Unit) {
+@Suppress("LongParameterList")
+private fun Controls(
+    ui: RecordingUi,
+    onAction: (RecordingAction) -> Unit,
+    onResume: () -> Unit,
+    onFinish: () -> Unit,
+    onDiscard: () -> Unit,
+) {
     val recording = ui is RecordingUi.Active && ui.state == RecordingState.RECORDING
     if (recording) {
         Button(onClick = { onAction(RecordingAction.Pause) }, Modifier.fillMaxWidth().heightIn(min = BIG_CONTROL)) {
@@ -178,7 +187,7 @@ private fun Controls(ui: RecordingUi, onAction: (RecordingAction) -> Unit, onFin
     }
     // Side by side while both labels fit; stacked at large text, so no label breaks mid-word.
     val resume: @Composable (Modifier) -> Unit = { m ->
-        Button(onClick = { onAction(RecordingAction.Resume) }, m.heightIn(min = BIG_CONTROL)) {
+        Button(onClick = onResume, m.heightIn(min = BIG_CONTROL)) {
             Icon(AppIcons.Play, contentDescription = null)
             Spacer(Modifier.size(8.dp))
             Text(stringResource(Res.string.resume), style = MaterialTheme.typography.titleMedium, maxLines = 1)

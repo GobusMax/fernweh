@@ -73,6 +73,12 @@ class RecordingService : Service() {
     private var watchdog: Job? = null
     private var lastFixAt = 0L
 
+    /** Set when the recording ended: nothing may post the notification again afterwards. */
+    private var stopped = false
+
+    /** When the previous fix arrived (any fix, kept or not), for telling a GPS gap from standing still. */
+    private var previousFixTime: Long? = null
+
     /** The last point kept, for the filter; fixes are handled one at a time. */
     private var last: GpsFix? = null
     private val handling = Mutex()
@@ -108,8 +114,15 @@ class RecordingService : Service() {
             return START_NOT_STICKY
         }
         if (!running) {
+            try {
+                ServiceCompat.startForeground(this, NOTIFICATION, notification(null, 0.0), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            } catch (_: SecurityException) {
+                // Location permission gone: Android refuses the service; the panel says location is off.
+                host.status.value = RecorderStatus.LOCATION_OFF
+                stopSelf()
+                return START_NOT_STICKY
+            }
             running = true
-            ServiceCompat.startForeground(this, NOTIFICATION, notification(null, 0.0), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             follow()
         }
         when (intent.action) {
@@ -145,6 +158,7 @@ class RecordingService : Service() {
     private suspend fun listen() {
         if (listening) return
         last = graph.recordings.lastPoint()?.let { GpsFix(it.lat, it.lon, it.ele, it.time, null) }
+        previousFixTime = null
         val allowed = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!allowed) {
             host.status.value = RecorderStatus.LOCATION_OFF
@@ -174,19 +188,23 @@ class RecordingService : Service() {
         host.status.value = RecorderStatus.RECORDING
     }
 
-    /** A fix: sea-level elevation (Android 14+), the filter, and the database, one fix at a time. */
+    /**
+     * A fix: sea-level elevation (Android 14+), the filter, and the database — one fix at a time,
+     * in the order they arrived (the lock comes before the slow elevation lookup).
+     */
     private suspend fun handle(location: Location) {
         lastFixAt = System.currentTimeMillis()
         host.status.value = RecorderStatus.RECORDING
-        val ele = withContext(Dispatchers.Default) { seaLevel(location) }
-        val accuracy = location.accuracy.toDouble().takeIf { location.hasAccuracy() }
-        val fix = GpsFix(location.latitude, location.longitude, ele, location.time, accuracy)
         handling.withLock {
-            when (PointFilter.decide(fix, last)) {
+            val ele = withContext(Dispatchers.Default) { seaLevel(location) }
+            val accuracy = location.accuracy.toDouble().takeIf { location.hasAccuracy() }
+            val fix = GpsFix(location.latitude, location.longitude, ele, location.time, accuracy)
+            when (PointFilter.decide(fix, last, previousFixTime)) {
                 FixDecision.SKIP -> Unit
                 FixDecision.KEEP -> keep(fix, newSegment = false)
                 FixDecision.KEEP_NEW_SEGMENT -> keep(fix, newSegment = true)
             }
+            previousFixTime = maxOf(previousFixTime ?: fix.time, fix.time)
         }
     }
 
@@ -210,6 +228,7 @@ class RecordingService : Service() {
     }
 
     private fun notify(active: ActiveRecording, distanceM: Double) {
+        if (stopped) return
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(active, distanceM))
     }
 
@@ -237,6 +256,7 @@ class RecordingService : Service() {
     }.build()
 
     private fun stop() {
+        stopped = true
         quiet()
         host.status.value = RecorderStatus.STOPPED
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

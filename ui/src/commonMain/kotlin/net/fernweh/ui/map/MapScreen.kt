@@ -197,6 +197,12 @@ fun MapScreen(
             RecordingPanel(
                 recordingUi,
                 onAction = recording::onAction,
+                onResume = {
+                    starter.begin(you, onRefused = { scope.launch { offerLocationSettings(snackbar, you) } }) {
+                        recording.onAction(RecordingAction.Resume(precise = true))
+                        location.followForRecording()
+                    }
+                },
                 onOpenLocationSettings = graph.recorder::openLocationSettings,
                 modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { panelHeight = with(density) { it.height.toDp() } },
             )
