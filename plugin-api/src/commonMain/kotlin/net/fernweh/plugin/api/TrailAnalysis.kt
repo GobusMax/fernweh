@@ -50,6 +50,6 @@ public data class LegendEntry(val classId: String, val label: String, val colour
 /** The host's data colours, readable on the map and in the profile (the host checks their contrast). */
 public enum class DataColour { SUN, SHADE, NIGHT, UNKNOWN }
 
-public enum class LinePattern { SOLID, DASHED, DOTTED }
+public enum class LinePattern { SOLID, DASHED, DOTTED, DASH_DOT }
 
 public data class SummaryRow(val label: String, val value: String)

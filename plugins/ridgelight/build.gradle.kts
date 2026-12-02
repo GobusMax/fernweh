@@ -9,5 +9,11 @@ kotlin {
             implementation(project(":designsystem"))
             implementation(libs.ridgelight.core)
         }
+        // Dates, times and the worker pool through java.time and java.util.concurrent.
+        androidMain { kotlin.srcDir("src/jvmShared/kotlin") }
+        jvmMain { kotlin.srcDir("src/jvmShared/kotlin") }
+        jvmTest.dependencies {
+            implementation(libs.coroutines.test)
+        }
     }
 }

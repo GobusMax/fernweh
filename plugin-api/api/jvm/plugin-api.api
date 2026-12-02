@@ -237,6 +237,7 @@ public final class net/fernweh/plugin/api/LegendEntry {
 
 public final class net/fernweh/plugin/api/LinePattern : java/lang/Enum {
 	public static final field DASHED Lnet/fernweh/plugin/api/LinePattern;
+	public static final field DASH_DOT Lnet/fernweh/plugin/api/LinePattern;
 	public static final field DOTTED Lnet/fernweh/plugin/api/LinePattern;
 	public static final field SOLID Lnet/fernweh/plugin/api/LinePattern;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
