@@ -43,8 +43,8 @@ sealed interface AnalysisRun {
     data class Off(val reason: OffReason) : AnalysisRun
 }
 
-/** Asking whether [plugin]'s [connector] may send its data, before [plan] (which uses it) applies. */
-data class ConsentRequest(val plugin: PluginDescriptor, val connector: Connector, val plan: Map<String, String>)
+/** Asking whether [plugin]'s [connector] may send its data, before [plan] (which uses it) applies to trail [trailId]. */
+data class ConsentRequest(val plugin: PluginDescriptor, val connector: Connector, val trailId: String, val plan: Map<String, String>)
 
 /** The analysis section of a trail's sheet: [title] from the plugin, the trail's [plan] (null: never analysed). */
 data class TrailAnalysisUi(
@@ -125,11 +125,12 @@ class TrailAnalysisViewModel(
      */
     fun useConnector(connectorId: String, plan: Map<String, String>) {
         val connector = entry.descriptor.connectors.firstOrNull { it.id == connectorId } ?: return
+        val trailId = trail?.id ?: return
         viewModelScope.launch {
             if (!Connectors.needsConsent(connector.dataCategories) || consents.isGranted(pluginId, connectorId)) {
-                setPlan(plan)
+                applyPlan(trailId, plan)
             } else {
-                _consentRequest.value = ConsentRequest(entry.descriptor, connector, plan)
+                _consentRequest.value = ConsentRequest(entry.descriptor, connector, trailId, plan)
             }
         }
     }
@@ -141,8 +142,13 @@ class TrailAnalysisViewModel(
         if (!allow) return
         viewModelScope.launch {
             consents.set(pluginId, request.connector.id, true)
-            setPlan(request.plan)
+            applyPlan(request.trailId, request.plan)
         }
+    }
+
+    /** [plan] for trail [trailId]: run at once if it is still shown, else kept for when it is. */
+    private suspend fun applyPlan(trailId: String, plan: Map<String, String>) {
+        if (trail?.id == trailId) setPlan(plan) else plans.set(pluginId, trailId, plan)
     }
 
     private suspend fun run(snapshot: TrailSnapshot, plan: Map<String, String>) {

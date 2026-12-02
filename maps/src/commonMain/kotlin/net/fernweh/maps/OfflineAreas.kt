@@ -124,12 +124,12 @@ class OfflineAreas(
     }
 
     /**
-     * The corridor around a trail's [lines]: the base map and terrain within 2 km, plus what
-     * terrain plugins declare in [pluginLayers].
+     * The corridor around a trail's [lines]: the base map and terrain within 2 km, plus [extraTiles]
+     * (the terrain plugins ask for around the trail, as they plan it).
      */
-    suspend fun planTrail(lines: List<List<LatLon>>, pluginLayers: List<CorridorLayer> = emptyList()): AreaPlan {
-        val layers = source.corridorLayers(TRAIL_RADIUS_M) + pluginLayers
-        return plan(AreaPlanner.bounds(lines), withContext(Dispatchers.Default) { AreaPlanner.corridor(lines, layers) })
+    suspend fun planTrail(lines: List<List<LatLon>>, extraTiles: Set<TileKey> = emptySet()): AreaPlan {
+        val layers = source.corridorLayers(TRAIL_RADIUS_M)
+        return plan(AreaPlanner.bounds(lines), withContext(Dispatchers.Default) { AreaPlanner.corridor(lines, layers) + extraTiles })
     }
 
     private suspend fun plan(bounds: Bounds, tiles: Set<TileKey>): AreaPlan =

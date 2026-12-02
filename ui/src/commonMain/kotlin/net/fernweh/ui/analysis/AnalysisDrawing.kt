@@ -48,7 +48,7 @@ fun classedLines(points: List<ProfilePoint>, result: AnalysisResult): List<Class
     result.stretches.groupBy { it.classId }.mapNotNull { (classId, stretches) ->
         val legend = result.legendOf(classId) ?: return@mapNotNull null
         val lines = stretches.flatMap { cut(points, it.fromM, it.toM) }
-        ClassedLines(lines, legend.colour.colour(), legend.pattern.pattern().intervals()?.toList())
+        ClassedLines(lines, legend.colour.colour(), legend.pattern.pattern().intervals(roundCaps = true)?.toList())
     }
 
 /** The trail between [from] and [to] metres, one line per part it touches. */

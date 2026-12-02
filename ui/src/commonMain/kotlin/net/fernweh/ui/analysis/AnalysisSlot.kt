@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.intl.Locale
+import net.fernweh.core.track.ProfilePoint
 import net.fernweh.plugin.api.Contribution
 import net.fernweh.plugin.api.SnapshotPoint
 import net.fernweh.plugin.api.TrailSnapshot
@@ -47,10 +48,13 @@ fun rememberAnalysisSlot(vm: TrailAnalysisViewModel, selected: TrailView?, now: 
     )
 }
 
+/** A profile point as plugins get it. */
+internal fun ProfilePoint.toSnapshotPoint() = SnapshotPoint(distanceM, lat, lon, ele, part)
+
 /** The trail as a plugin sees it: its profile's points and the pace its time estimate uses. */
 fun snapshotOf(view: TrailView): TrailSnapshot = TrailSnapshot(
     id = view.details.summary.id,
     name = view.details.summary.name,
-    points = view.details.profile.points.map { SnapshotPoint(it.distanceM, it.lat, it.lon, it.ele, it.part) },
+    points = view.details.profile.points.map { it.toSnapshotPoint() },
     paceFactor = view.estimate.pace.factor,
 )

@@ -3,7 +3,7 @@ package net.fernweh.ui.analysis
 import androidx.compose.ui.text.intl.Locale
 import net.fernweh.data.PluginData
 import net.fernweh.data.Settings
-import net.fernweh.maps.CorridorLayer
+import net.fernweh.core.track.ProfilePoint
 import net.fernweh.maps.TileKey
 import net.fernweh.maps.TileSets
 import net.fernweh.maps.TileStore
@@ -21,6 +21,7 @@ import net.fernweh.plugin.host.PluginHostFor
 import net.fernweh.plugin.host.PluginPlans
 import net.fernweh.plugin.host.PluginRegistry
 import net.fernweh.plugin.host.TerrainKey
+import net.fernweh.plugin.host.TerrainPlanner
 import net.fernweh.plugin.host.TerrainService
 import net.fernweh.plugin.host.TerrainTiles
 import net.fernweh.plugin.host.TileDownload
@@ -73,9 +74,15 @@ class PluginServices(
     fun trailAnalysisViewModel(entry: PluginEntry): TrailAnalysisViewModel =
         TrailAnalysisViewModel(entry, ::hostFor, plans, consents) { Locale.current.language }
 
-    /** The terrain plugins declare, kept with a trail made available offline. */
-    val corridorLayers: List<CorridorLayer> = registry.descriptors.flatMap { it.terrainNeeds }.distinct()
-        .map { CorridorLayer(TileSets.mapterhorn, it.zoom..it.zoom, it.radiusM) }
+    private val terrainNeeds = registry.descriptors.flatMap { it.terrainNeeds }.distinct()
+
+    /**
+     * The terrain tiles plugins ask for around a trail's profile [points] (what their runs get as
+     * the trail), planned as the host plans their runs: kept with a trail made available offline.
+     */
+    fun terrainTiles(points: List<ProfilePoint>): Set<TileKey> =
+        TerrainPlanner.tiles(terrainNeeds, points.map { it.toSnapshotPoint() })
+            .mapTo(LinkedHashSet()) { TileKey(TileSets.mapterhorn.id, it.z, it.x, it.y) }
 }
 
 /** Terrain tiles for plugins: Mapterhorn's, from offline areas first, else through the gateway. */

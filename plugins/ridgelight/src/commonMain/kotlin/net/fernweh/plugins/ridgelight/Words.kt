@@ -47,12 +47,12 @@ internal object Words {
     private const val MINUTE = 60
     private const val PERCENT = 100
 
-    /** "2 h 10 min", "45 min". */
+    /** "2 h 10 min", "45 min", without a place to wrap. */
     fun duration(seconds: Double): String {
         val minutes = (seconds / MINUTE).roundToInt()
         val h = minutes / MINUTE
         val m = minutes % MINUTE
-        return if (h > 0) "$h\u00A0h $m\u00A0min" else "$m\u00A0min"
+        return if (h > 0) "$h\u00A0h\u00A0$m\u00A0min" else "$m\u00A0min"
     }
 
     /** "2 hours 10 minutes", "1 Stunde 5 Minuten", for screen readers. */

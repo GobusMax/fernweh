@@ -67,7 +67,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
         LaunchedEffect(graph.inbox) { graph.inbox.pending.collect { if (it != null) backStack.showTab(Route.Library, tabs) } }
         val fullScreen = backStack.lastOrNull() == Route.SelectArea
         val trailActions = remember(graph, files) {
-            TrailActions(graph.library, graph.maps.offline, files, graph.gateway, graph.pluginCorridorLayers)
+            TrailActions(graph.library, graph.maps.offline, files, graph.gateway, graph::pluginTerrainTiles)
         }
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()

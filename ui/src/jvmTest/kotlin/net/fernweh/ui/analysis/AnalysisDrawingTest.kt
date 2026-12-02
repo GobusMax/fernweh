@@ -65,7 +65,7 @@ class AnalysisDrawingTest {
             listOf(listOf(LatLon(47.0, 8.05), LatLon(47.0, 8.1), LatLon(47.0, 8.2)), listOf(LatLon(47.5, 8.2), LatLon(47.5, 8.25))),
             shade.lines.map { line -> line.map { it.round() } },
         )
-        assertEquals(listOf(2f, 1.5f), shade.dash)
+        assertEquals(listOf(1f, 2.5f), shade.dash, "dashes of 2 and gaps of 1.5 widths once the map's round caps are on")
     }
 
     private fun LatLon.round() = LatLon(Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6)

@@ -10,10 +10,7 @@ import kotlin.math.max
 /** What one tile set contributes to an area: its tiles at [zooms]. */
 data class AreaLayer(val set: TileSet, val zooms: IntRange)
 
-/**
- * What one tile set contributes to a trail's corridor: its tiles at [zooms] within [radiusMeters]
- * of the trail. Terrain plugins declare layers like this for what they analyse (step 6).
- */
+/** What one tile set contributes to a trail's corridor: its tiles at [zooms] within [radiusMeters] of the trail. */
 data class CorridorLayer(val set: TileSet, val zooms: IntRange, val radiusMeters: Double)
 
 /** Tiles and an approximate size, checked against the provider's limits. */

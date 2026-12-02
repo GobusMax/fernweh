@@ -43,7 +43,10 @@ public sealed interface ConnectorResult {
     public data class Failed(val reason: String) : ConnectorResult
 }
 
-/** Small values a plugin keeps, per trail ([trailId]) or for itself (null). Kept on the phone. */
+/**
+ * Small values a plugin keeps, per trail ([trailId]) or for itself (null). Kept on the phone. Keys
+ * starting with "host." belong to the host: using one throws [IllegalArgumentException].
+ */
 public interface PluginStorage {
     public suspend fun get(key: String, trailId: String? = null): String?
 

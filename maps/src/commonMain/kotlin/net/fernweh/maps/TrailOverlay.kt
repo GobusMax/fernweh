@@ -42,7 +42,7 @@ data class TrailStyle(
     val recordingCasing: Color,
 )
 
-/** One class's stretches: [lines], their [colour], and dash intervals in line widths ([dash]; null: solid). */
+/** One class's stretches: [lines], their [colour], and dash intervals in line widths for round caps ([dash]; null: solid). */
 data class ClassedLines(val lines: List<List<LatLon>>, val colour: Color, val dash: List<Float>?)
 
 /**

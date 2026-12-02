@@ -93,6 +93,24 @@ class GatewayTest {
     }
 
     @Test
+    fun failuresDoNotLogWhatTheQuerySends() = runTest {
+        val failures = mutableListOf<String>()
+        val g = Gateway(
+            "Fernweh-Android/test",
+            listOf(HostRule("api.example.org", "forecast")),
+            // As Ktor's timeouts say it.
+            MockEngine { request ->
+                throw java.io.IOException("Request timeout has expired [url=${request.url}, request_timeout=60000 ms]")
+            },
+            onFailure = { failures += it },
+        )
+        g.get("https://api.example.org/v1/forecast?latitude=46.56&longitude=7.91")
+        val logged = failures.single() + " | " + g.log.value.single().outcome
+        assertTrue("46.56" !in logged && "latitude" !in logged, logged)
+        assertTrue("api.example.org/v1/forecast" in logged, logged)
+    }
+
+    @Test
     fun connectionProblemPrecedence() {
         val bools = listOf(false, true)
         val cases = bools.flatMap { off -> bools.flatMap { visible -> bools.map { failing -> Triple(off, visible, failing) } } }

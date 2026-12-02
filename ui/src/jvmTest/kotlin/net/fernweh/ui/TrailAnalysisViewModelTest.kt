@@ -223,6 +223,21 @@ class TrailAnalysisViewModelTest {
     }
 
     @Test
+    fun consentAppliesThePlanToTheTrailItWasAskedFor() = vmTest {
+        val vm = viewModel()
+        vm.show(trail)
+        vm.start()
+        vm.useConnector("weather", mapOf("clouds" to "true"))
+        vm.show(trail.copy(id = "t2"))
+        vm.answerConsent(allow = true)
+
+        assertEquals(mapOf("clouds" to "true"), plans.get("sun", "t1"))
+        assertNull(plans.get("sun", "t2"), "the trail shown now keeps its own plan")
+        assertEquals("t2", vm.state.value!!.trailId)
+        assertNull(vm.state.value!!.plan)
+    }
+
+    @Test
     fun withConsentAConnectorIsUsedAtOnce() = vmTest {
         consents.set("sun", "weather", true)
         val vm = viewModel()

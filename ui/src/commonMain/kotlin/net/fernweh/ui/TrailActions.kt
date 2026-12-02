@@ -2,14 +2,16 @@ package net.fernweh.ui
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import net.fernweh.core.track.ProfilePoint
 import net.fernweh.data.ExportResult
 import net.fernweh.data.Library
+import net.fernweh.data.details
 import net.fernweh.data.summaries
 import net.fernweh.maps.AreaKind
 import net.fernweh.maps.AreaPlan
 import net.fernweh.maps.AreaStatus
-import net.fernweh.maps.CorridorLayer
 import net.fernweh.maps.OfflineAreas
+import net.fernweh.maps.TileKey
 import net.fernweh.net.Gateway
 
 /** Something to tell the user once after a trail action (a snackbar). */
@@ -48,7 +50,8 @@ class TrailActions(
     private val offline: OfflineAreas,
     private val files: PlatformFiles,
     private val gateway: Gateway,
-    private val pluginLayers: List<CorridorLayer>,
+    /** The terrain tiles plugins would ask for along a trail's profile points (kept with its offline map). */
+    private val pluginTerrain: (List<ProfilePoint>) -> Set<TileKey>,
 ) {
     /** Each trail's offline map state, by trail id. */
     val offlineStatus: Flow<Map<String, AreaStatus>> = offline.summary.map { summary ->
@@ -89,7 +92,8 @@ class TrailActions(
         if (gateway.offline.value) return OfflineOfferResult.WorkOffline
         val lines = library.document(id)?.lines()?.filter { it.isNotEmpty() }.orEmpty()
         if (lines.isEmpty()) return OfflineOfferResult.NoGeometry
-        val plan = offline.planTrail(lines, pluginLayers)
+        val terrain = library.details(id)?.profile?.points?.let(pluginTerrain).orEmpty()
+        val plan = offline.planTrail(lines, terrain)
         if (!plan.toFetch.withinLimits) return OfflineOfferResult.TooLarge(plan.toFetch.approxBytes)
         val offer = OfflineOffer(id, name, plan.toFetch.approxBytes, alreadyStored = plan.toFetch.tiles == 0)
         return OfflineOfferResult.Offer(PendingOffline(offer, plan))

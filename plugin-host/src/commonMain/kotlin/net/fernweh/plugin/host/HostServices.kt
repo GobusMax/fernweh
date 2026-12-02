@@ -15,11 +15,23 @@ interface PluginDataStore {
     suspend fun put(pluginId: String, trailId: String?, key: String, value: String?)
 }
 
-/** A plugin's view of [data]: its own values only. */
+/**
+ * A plugin's view of [data]: its own values only. Keys starting with [HOST_PREFIX] are the host's
+ * (such as [PluginPlans]), so a plugin can neither read nor overwrite them.
+ */
 class PluginStorageFor(private val pluginId: String, private val data: PluginDataStore) : PluginStorage {
-    override suspend fun get(key: String, trailId: String?): String? = data.get(pluginId, trailId, key)
+    override suspend fun get(key: String, trailId: String?): String? = data.get(pluginId, trailId, checked(key))
 
-    override suspend fun put(key: String, value: String?, trailId: String?) = data.put(pluginId, trailId, key, value)
+    override suspend fun put(key: String, value: String?, trailId: String?) = data.put(pluginId, trailId, checked(key), value)
+
+    private fun checked(key: String): String {
+        require(!key.startsWith(HOST_PREFIX)) { "Keys starting with $HOST_PREFIX are the host's" }
+        return key
+    }
+
+    companion object {
+        const val HOST_PREFIX = "host."
+    }
 }
 
 /**
@@ -59,19 +71,16 @@ class PluginPlans(private val data: PluginDataStore) {
     suspend fun set(pluginId: String, trailId: String, plan: Map<String, String>) = data.put(pluginId, trailId, KEY, encode(plan))
 
     private companion object {
-        const val KEY = "host.plan"
+        const val KEY = PluginStorageFor.HOST_PREFIX + "plan"
 
         /** One "key=value" line per entry; '%', '=' and line breaks escaped. */
         fun encode(plan: Map<String, String>): String = plan.entries.joinToString("\n") { (k, v) -> escape(k) + "=" + escape(v) }
 
-        fun decode(text: String): Map<String, String> = if (text.isEmpty()) {
-            emptyMap()
-        } else {
-            text.split('\n').associate { line ->
-                val i = line.indexOf('=')
-                unescape(line.substring(0, i)) to unescape(line.substring(i + 1))
-            }
-        }
+        /** The entries of [text]; a line without '=' (never written by [encode]) is skipped. */
+        fun decode(text: String): Map<String, String> = text.split('\n').mapNotNull { line ->
+            val i = line.indexOf('=')
+            if (i < 0) null else unescape(line.substring(0, i)) to unescape(line.substring(i + 1))
+        }.toMap()
 
         fun escape(s: String) = s.replace("%", "%25").replace("=", "%3D").replace("\n", "%0A")
 

@@ -45,14 +45,14 @@ internal fun descriptor(id: String = "test", min: Int = 1, max: Int = 1, connect
 /** A plugin whose analysis is [analysis]. */
 internal class FakePlugin(
     override val descriptor: PluginDescriptor = descriptor(),
-    private val analysis: (TrailSnapshot) -> Flow<AnalysisEvent> = { flowOf() },
+    private val analysis: (TrailSnapshot, PluginHost) -> Flow<AnalysisEvent> = { _, _ -> flowOf() },
 ) : FernwehPlugin {
     var created = 0
 
     override fun trailAnalysis(): TrailAnalysisV1 {
         created++
         return object : TrailAnalysisV1 {
-            override fun analyse(trail: TrailSnapshot, plan: Map<String, String>, host: PluginHost) = analysis(trail)
+            override fun analyse(trail: TrailSnapshot, plan: Map<String, String>, host: PluginHost) = analysis(trail, host)
         }
     }
 }

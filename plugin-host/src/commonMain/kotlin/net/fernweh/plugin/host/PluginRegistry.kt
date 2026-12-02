@@ -5,20 +5,28 @@ package net.fernweh.plugin.host
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import net.fernweh.plugin.api.AnalysisEvent
+import net.fernweh.plugin.api.ConnectorResult
 import net.fernweh.plugin.api.ExperimentalTrailAnalysis
 import net.fernweh.plugin.api.FernwehPlugin
 import net.fernweh.plugin.api.PLUGIN_API_LEVEL
 import net.fernweh.plugin.api.PluginDescriptor
 import net.fernweh.plugin.api.PluginHost
+import net.fernweh.plugin.api.SnapshotPoint
+import net.fernweh.plugin.api.TerrainNeed
+import net.fernweh.plugin.api.TerrainResult
 import net.fernweh.plugin.api.TrailSnapshot
 
 sealed interface PluginStatus {
@@ -48,7 +56,9 @@ enum class Failure { CRASHED, TIMED_OUT, TURNED_OFF }
  * The plugins the app ships (docs/adr/0010-plugin-host.md): an explicit list, read by their
  * descriptors first. A plugin outside the host's API range is turned off with the reason; one that
  * fails [maxFailures] times in a session is turned off too. Plugin code is only called when
- * something is analysed, on [dispatcher], with a time limit of [timeoutMs].
+ * something is analysed, on [dispatcher], with a limit of [timeoutMs] on its own time: time in the
+ * host's calls (terrain downloads, connector requests) doesn't count, a slow connection isn't the
+ * plugin's fault.
  */
 class PluginRegistry(
     plugins: List<FernwehPlugin>,
@@ -96,27 +106,38 @@ class PluginRegistry(
                 send(RunEvent.Failed(Failure.TURNED_OFF))
                 return@channelFlow
             }
+            val timed = TimedHost(host)
+            var timedOut = false
             try {
-                withTimeout(timeoutMs) {
-                    val events = analysis?.analyse(trail, plan, host) ?: error("${descriptor.id} has no trail analysis")
+                val events = analysis?.analyse(trail, plan, timed) ?: error("${descriptor.id} has no trail analysis")
+                coroutineScope {
                     // In this coroutine (not flowOn), so events sent before a crash still arrive.
-                    withContext(dispatcher) { events.collect { send(RunEvent.Event(it)) } }
+                    val run = launch { withContext(dispatcher) { events.collect { send(RunEvent.Event(it)) } } }
+                    val watch = launch {
+                        timed.awaitPluginTime(timeoutMs)
+                        timedOut = true
+                        run.cancel()
+                    }
+                    run.join()
+                    watch.cancel()
                 }
-            } catch (e: TimeoutCancellationException) {
-                fail("timed out after $timeoutMs ms", e)
-                send(RunEvent.Failed(Failure.TIMED_OUT))
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
                 // A plugin is code we don't control: anything it throws ends its run, not the app.
-                fail(e.message ?: e::class.simpleName ?: "error", e)
+                fail(e.message ?: e::class.simpleName ?: "error", e::class.simpleName)
                 send(RunEvent.Failed(Failure.CRASHED))
+                return@channelFlow
+            }
+            if (timedOut) {
+                fail("took more than $timeoutMs ms of its own time", null)
+                send(RunEvent.Failed(Failure.TIMED_OUT))
             }
         }
 
-        private fun fail(message: String, cause: Throwable) {
+        private fun fail(message: String, cause: String?) {
             failures++
-            log("Plugin ${descriptor.id} failed ($failures/$maxFailures): $message; ${cause::class.simpleName}")
+            log("Plugin ${descriptor.id} failed ($failures/$maxFailures): $message${cause?.let { "; $it" }.orEmpty()}")
             if (failures >= maxFailures) _status.value = PluginStatus.Off(OffReason.Failing(message))
         }
     }
@@ -124,6 +145,44 @@ class PluginRegistry(
     companion object {
         const val DEFAULT_TIMEOUT_MS = 120_000L
         const val DEFAULT_MAX_FAILURES = 3
+    }
+}
+
+/**
+ * [host] as a plugin's run sees it, keeping track of the plugin's own time: the run's time while
+ * no host call (terrain, a connector request) is under way, counted in steps of [TICK_MS].
+ */
+private class TimedHost(private val host: PluginHost) : PluginHost by host {
+    private val lock = Mutex()
+    private var calls = 0
+
+    /** Returns once the plugin has used [limitMs] of its own time. */
+    suspend fun awaitPluginTime(limitMs: Long) {
+        var used = 0L
+        while (used < limitMs) {
+            val step = minOf(TICK_MS, limitMs - used)
+            delay(step)
+            if (lock.withLock { calls == 0 }) used += step
+        }
+    }
+
+    private suspend fun <T> call(block: suspend () -> T): T {
+        lock.withLock { calls++ }
+        try {
+            return block()
+        } finally {
+            withContext(NonCancellable) { lock.withLock { calls-- } }
+        }
+    }
+
+    override suspend fun terrain(needs: List<TerrainNeed>, around: List<SnapshotPoint>, onProgress: (Int, Int) -> Unit): TerrainResult =
+        call { host.terrain(needs, around, onProgress) }
+
+    override suspend fun get(connectorId: String, path: String, query: Map<String, String>): ConnectorResult =
+        call { host.get(connectorId, path, query) }
+
+    private companion object {
+        const val TICK_MS = 1_000L
     }
 }
 

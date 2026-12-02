@@ -17,6 +17,7 @@ import net.fernweh.data.FernwehDatabase
 import net.fernweh.data.ImportProblem
 import net.fernweh.data.Library
 import net.fernweh.data.buildLibraryDatabase
+import net.fernweh.data.details
 import net.fernweh.data.platformBlobFiles
 import net.fernweh.ui.library.LibraryAction
 import net.fernweh.ui.library.LibraryMessage
@@ -28,10 +29,14 @@ import net.fernweh.maps.AreaStatus
 import net.fernweh.maps.CorridorLayer
 import net.fernweh.maps.OfflineAreas
 import net.fernweh.maps.OfflineSource
+import net.fernweh.maps.TileKey
 import net.fernweh.maps.TileSets
 import net.fernweh.maps.TileStore
 import net.fernweh.net.Gateway
 import net.fernweh.net.HostRule
+import net.fernweh.plugin.api.SnapshotPoint
+import net.fernweh.plugin.host.TerrainPlanner
+import net.fernweh.plugins.ridgelight.RidgeLightPlugin
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -44,11 +49,12 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-private fun gpx(name: String, points: Int, step: Double) = buildString {
+private fun gpx(name: String, points: Int, step: Double, lon: Double = 7.0) = buildString {
     append("""<gpx version="1.1"><trk><name>$name</name><trkseg>""")
-    repeat(points) { append("""<trkpt lat="${46.0 + it * step}" lon="7.0"><ele>${500 + it}</ele></trkpt>""") }
+    repeat(points) { append("""<trkpt lat="${46.0 + it * step}" lon="$lon"><ele>${500 + it}</ele></trkpt>""") }
     append("</trkseg></trk></gpx>")
 }.encodeToByteArray()
 
@@ -93,7 +99,7 @@ class LibraryViewModelTest {
     private val offline = OfflineAreas(store, terrainOnly, AreaDownloader(gateway, store), scope)
 
     private fun viewModel() =
-        LibraryViewModel(library, inbox, files, TrailActions(library, offline, files, gateway, emptyList()), offline).tracked()
+        LibraryViewModel(library, inbox, files, TrailActions(library, offline, files, gateway) { emptySet() }, offline).tracked()
 
     /** View models made by a test; their scopes end with it, before Main is reset. */
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
@@ -227,8 +233,26 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun aTrailMadeAvailableOfflineHoldsTheTerrainItsAnalysisAsksFor() = runTest {
+        // East of the trail, the analysis' 46 km of terrain reaches a few hundred metres into the next
+        // z10 tile column (its own padding and maths): the offline corridor must hold that tile too.
+        library.import(gpx("Dolomites", 20, 0.0001, lon = 11.7073), "d.gpx")
+        val id = viewModel().awaitTrails(1).trails!!.single().id
+        val needs = RidgeLightPlugin.DESCRIPTOR.terrainNeeds
+        val actions = TrailActions(library, offline, files, gateway) { points ->
+            TerrainPlanner.tiles(needs, points.map { SnapshotPoint(it.distanceM, it.lat, it.lon, it.ele, it.part) })
+                .mapTo(HashSet()) { TileKey(TileSets.mapterhorn.id, it.z, it.x, it.y) }
+        }
+
+        val offer = assertIs<OfflineOfferResult.Offer>(actions.offerOffline(id, "Dolomites"))
+        val points = real { library.details(id) }!!.profile.points.map { SnapshotPoint(it.distanceM, it.lat, it.lon, it.ele, it.part) }
+        val asked = TerrainPlanner.tiles(needs, points).map { TileKey(TileSets.mapterhorn.id, it.z, it.x, it.y) }
+        assertEquals(emptyList(), asked - offer.pending.plan.tiles)
+    }
+
+    @Test
     fun deletingATrailAlreadyGoneStillRemovesItsOfflineMap() = runTest {
-        val actions = TrailActions(library, offline, files, gateway, emptyList())
+        val actions = TrailActions(library, offline, files, gateway) { emptySet() }
         val line = listOf(listOf(net.fernweh.core.geo.LatLon(46.59, 7.90), net.fernweh.core.geo.LatLon(46.60, 7.92)))
         offline.start(offline.planTrail(line), "Ghost", AreaKind.TRAIL, trailId = "ghost")
         real { offline.summary.first { s -> s?.areas?.size == 1 } }

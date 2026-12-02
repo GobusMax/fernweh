@@ -35,14 +35,26 @@ enum class DataPattern { SOLID, DASHED, DOTTED, DASH_DOT }
 /** A stretch of the trail, [fromM] to [toM], in [colour] and [pattern]. */
 data class BandPiece(val fromM: Double, val toM: Double, val colour: Color, val pattern: DataPattern)
 
-/** Dash intervals in line widths, as on the map: on, off, on, off. */
+/** The pattern as seen, in line widths: on, off, on, off (a dot is one width long). */
 @Suppress("MagicNumber") // the patterns themselves
-fun DataPattern.intervals(): FloatArray? = when (this) {
+private fun DataPattern.seen(): FloatArray? = when (this) {
     DataPattern.SOLID -> null
     DataPattern.DASHED -> floatArrayOf(2f, 1.5f)
-    DataPattern.DOTTED -> floatArrayOf(0.01f, 1.5f)
-    DataPattern.DASH_DOT -> floatArrayOf(2f, 1.2f, 0.01f, 1.2f)
+    DataPattern.DOTTED -> floatArrayOf(1f, 1.5f)
+    DataPattern.DASH_DOT -> floatArrayOf(2f, 1.2f, 1f, 1.2f)
 }
+
+/**
+ * Dash intervals in line widths (on, off, …) that draw this pattern. Round caps add half a width at
+ * each end of every dash, so with [roundCaps] each dash is a width shorter (a dot: almost none) and
+ * each gap a width longer; otherwise dots and dashes would close the gaps.
+ */
+fun DataPattern.intervals(roundCaps: Boolean): FloatArray? = seen()?.let { seen ->
+    if (!roundCaps) seen else FloatArray(seen.size) { i -> if (i % 2 == 0) maxOf(seen[i] - 1f, DOT) else seen[i] + 1f }
+}
+
+/** A dash that round caps turn into a dot (MapLibre and Skia draw nothing for an empty one). */
+private const val DOT = 0.01f
 
 /** Draws [pieces] of a [lengthM]-long trail as a line along this scope's width, on the band's track. */
 internal fun DrawScope.drawBand(pieces: List<BandPiece>, lengthM: Double) {
@@ -58,10 +70,10 @@ internal fun DrawScope.drawBand(pieces: List<BandPiece>, lengthM: Double) {
 }
 
 private fun DrawScope.drawPatternLine(colour: Color, pattern: DataPattern, from: Offset, to: Offset, stroke: Float) {
-    val effect = pattern.intervals()?.let { PathEffect.dashPathEffect(FloatArray(it.size) { i -> it[i] * stroke }) }
     // Dots are round caps on (almost) empty dashes; solid and dashed lines keep their ends square.
-    val cap = if (pattern == DataPattern.SOLID || pattern == DataPattern.DASHED) StrokeCap.Butt else StrokeCap.Round
-    drawLine(colour, from, to, strokeWidth = stroke, cap = cap, pathEffect = effect)
+    val round = pattern == DataPattern.DOTTED || pattern == DataPattern.DASH_DOT
+    val effect = pattern.intervals(round)?.let { PathEffect.dashPathEffect(FloatArray(it.size) { i -> it[i] * stroke }) }
+    drawLine(colour, from, to, strokeWidth = stroke, cap = if (round) StrokeCap.Round else StrokeCap.Butt, pathEffect = effect)
 }
 
 /** A short sample of a class's line, for legends. Decorative: the legend's text names the class. */

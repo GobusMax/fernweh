@@ -123,6 +123,20 @@ class TerrainServiceTest {
     }
 
     @Test
+    fun aTileThatCannotBeReadIsDownloadedAgain() = runTest {
+        // A captive portal (hut Wi-Fi) answers with its login page instead of the tile.
+        val tiles = FakeTiles(stored = emptySet()) { TileDownload.Ok("<html>".encodeToByteArray()) }
+        val decode: (ByteArray) -> DecodedImage? = { b -> if (b[0] == '<'.code.toByte()) null else fakeDecode(b) }
+        val service = TerrainService(tiles, decode)
+        assertEquals(planned.size, service.grids(needs, around) { _, _ -> }.missing)
+
+        tiles.answer = { TileDownload.Ok(byteArrayOf(it.x.toByte())) }
+        val again = service.grids(needs, around) { _, _ -> }
+        assertEquals(0, again.missing, "Try again downloads it again")
+        assertEquals(planned.size, again.grids.size)
+    }
+
+    @Test
     fun downloadsAreKeptForTheSession() = runTest {
         val tiles = FakeTiles(stored = emptySet()) { TileDownload.Ok(byteArrayOf(it.x.toByte())) }
         val service = TerrainService(tiles, fakeDecode)

@@ -121,4 +121,12 @@ class SettingsTest {
         settings.setConsent("ridgelight", "open-meteo", false)
         assertEquals(false, settings.consent("ridgelight", "open-meteo"))
     }
+
+    @Test
+    fun consentIsForExactlyThatPluginAndConnector() = runTest {
+        val settings = Settings(db)
+        settings.setConsent("a.b", "c", true)
+        assertEquals(false, settings.consent("a", "b.c"))
+        assertEquals(true, settings.consent("a.b", "c"))
+    }
 }

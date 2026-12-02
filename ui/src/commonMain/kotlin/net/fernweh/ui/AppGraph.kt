@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import net.fernweh.core.id.HybridClock
+import net.fernweh.core.track.ProfilePoint
 import net.fernweh.data.FernwehDatabase
 import net.fernweh.data.Library
 import net.fernweh.data.PluginData
@@ -26,9 +27,9 @@ import net.fernweh.data.Recordings
 import net.fernweh.data.buildLibraryDatabase
 import net.fernweh.data.platformBlobFiles
 import net.fernweh.maps.Bounds
-import net.fernweh.maps.CorridorLayer
 import net.fernweh.maps.MapServices
 import net.fernweh.maps.MapView
+import net.fernweh.maps.TileKey
 import net.fernweh.maps.TileSets
 import net.fernweh.net.AlwaysOnline
 import net.fernweh.net.ConnectionProblem
@@ -104,8 +105,8 @@ class AppGraph(
     /** An area the map should show whole when it opens next ("Show on map"); consumed by the map. */
     val showOnMap = MutableStateFlow<MapTarget?>(null)
 
-    /** Terrain plugins' declared needs around a trail, kept when it is made available offline. */
-    val pluginCorridorLayers: List<CorridorLayer> get() = plugins.corridorLayers
+    /** The terrain plugins ask for around a trail's profile points, kept when it is made available offline. */
+    fun pluginTerrainTiles(points: List<ProfilePoint>): Set<TileKey> = plugins.terrainTiles(points)
 
     /** Free space where offline maps are stored. */
     fun freeBytes(): Long = usableBytes(dataDir)

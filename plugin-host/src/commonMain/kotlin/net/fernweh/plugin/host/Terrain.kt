@@ -159,7 +159,8 @@ class TerrainService(
     }
 
     private suspend fun load(key: TerrainKey): Loaded = when (val source = bytesOf(key)) {
-        is TileDownload.Ok -> decodeGrid(key, source.bytes)
+        // Unreadable bytes (a captive portal's page, a cut-off download) aren't kept: Try again fetches the tile anew.
+        is TileDownload.Ok -> decodeGrid(key, source.bytes).also { if (it is Loaded.Missing) forget(key) }
         TileDownload.NotThere -> Loaded.Nothing
         TileDownload.Offline -> Loaded.Missing(offline = true)
         TileDownload.Failed -> Loaded.Missing(offline = false)
@@ -180,6 +181,10 @@ class TerrainService(
 
     private suspend fun cached(key: TerrainKey): ByteArray? = cacheLock.withLock {
         cache.remove(key)?.also { cache[key] = it } // most recently used last
+    }
+
+    private suspend fun forget(key: TerrainKey) = cacheLock.withLock {
+        cache.remove(key)?.let { cacheBytes -= it.size }
     }
 
     private suspend fun remember(key: TerrainKey, bytes: ByteArray) = cacheLock.withLock {

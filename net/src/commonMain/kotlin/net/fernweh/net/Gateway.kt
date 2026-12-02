@@ -186,6 +186,10 @@ class Gateway(
 /** The exception and its causes, class names included (some network exceptions are anonymous classes). */
 internal fun describe(e: Throwable): String =
     generateSequence(e) { it.cause.takeIf { cause -> cause !== it } }.take(MAX_CAUSES).joinToString(" ← ") { it.toString() }
+        .replace(URL_QUERY, "$1?…")
+
+/** A URL's query in an error message (Ktor's timeouts name the whole URL): it may hold what was sent, such as coordinates. */
+private val URL_QUERY = Regex("""(\w+://[^\s?,\]]*)\?[^\s,\]]*""")
 
 private const val MAX_CAUSES = 4
 

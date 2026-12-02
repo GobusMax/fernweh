@@ -99,7 +99,7 @@ class MapViewModelTest {
         override fun offlineResources() = emptyList<String>()
     }
     private val offline = OfflineAreas(store, terrainOnly, AreaDownloader(gateway, store), scope)
-    private val actions = TrailActions(library, offline, NoFiles, gateway, emptyList())
+    private val actions = TrailActions(library, offline, NoFiles, gateway) { emptySet() }
     private val problem = MutableStateFlow<ConnectionProblem?>(null)
 
     private fun viewModel(initialTrailId: String? = null) = MapViewModel(library, settings, actions, problem, initialTrailId).tracked()

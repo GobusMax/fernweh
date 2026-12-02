@@ -3,6 +3,7 @@ package net.fernweh.plugin.host
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class HostServicesTest {
@@ -23,6 +24,18 @@ class HostServicesTest {
 
         a.put("start", null, trailId = "t1")
         assertNull(a.get("start", "t1"))
+    }
+
+    @Test
+    fun theHostsOwnValuesAreOutOfThePluginsReach() = runTest {
+        val data = MemoryPluginData()
+        val plans = PluginPlans(data)
+        plans.set("a", "t1", mapOf("start" to "9"))
+        val a = PluginStorageFor("a", data)
+
+        assertFailsWith<IllegalArgumentException> { a.put("host.plan", "x", trailId = "t1") }
+        assertFailsWith<IllegalArgumentException> { a.get("host.plan", trailId = "t1") }
+        assertEquals(mapOf("start" to "9"), plans.get("a", "t1"))
     }
 }
 
@@ -65,5 +78,12 @@ class PluginPlansTest {
         assertEquals(tricky, plans.get("ridgelight", "t2"))
         assertEquals(emptyMap(), plans.get("ridgelight", "t1"), "per trail")
         assertNull(plans.get("other", "t2"), "per plugin")
+    }
+
+    @Test
+    fun aDamagedPlanKeepsWhatCanBeRead() = kotlinx.coroutines.test.runTest {
+        val data = MemoryPluginData()
+        data.put("ridgelight", "t1", "host.plan", "start=9\ngarbage\nclouds=true")
+        assertEquals(mapOf("start" to "9", "clouds" to "true"), PluginPlans(data).get("ridgelight", "t1"))
     }
 }

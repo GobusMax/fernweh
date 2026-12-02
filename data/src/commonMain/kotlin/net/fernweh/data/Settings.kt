@@ -61,7 +61,10 @@ class Settings(db: FernwehDatabase) {
     suspend fun setConsent(pluginId: String, connectorId: String, granted: Boolean) =
         dao.put(SettingEntity(consentKey(pluginId, connectorId), if (granted) GRANTED else REFUSED))
 
-    private fun consentKey(pluginId: String, connectorId: String) = "consent.$pluginId.$connectorId"
+    /** `consent.<plugin>.<connector>`, with '.' and '%' in the ids escaped so two pairs never share a key. */
+    private fun consentKey(pluginId: String, connectorId: String) = "consent.${escapeId(pluginId)}.${escapeId(connectorId)}"
+
+    private fun escapeId(id: String) = id.replace("%", "%25").replace(".", "%2E")
 
     private companion object {
         const val GRANTED = "granted"
