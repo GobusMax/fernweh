@@ -10,6 +10,10 @@ plugins {
 
 kotlin {
     explicitApi()
+    sourceSets {
+        // Flow is part of the contract (analysis progress and results).
+        commonMain.dependencies { api(libs.coroutines.core) }
+    }
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation()
 }

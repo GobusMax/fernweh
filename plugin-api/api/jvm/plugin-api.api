@@ -1,7 +1,404 @@
+public abstract interface class net/fernweh/plugin/api/AnalysisEvent {
+}
+
+public final class net/fernweh/plugin/api/AnalysisEvent$Done : net/fernweh/plugin/api/AnalysisEvent {
+	public fun <init> (Lnet/fernweh/plugin/api/AnalysisResult;)V
+	public final fun component1 ()Lnet/fernweh/plugin/api/AnalysisResult;
+	public final fun copy (Lnet/fernweh/plugin/api/AnalysisResult;)Lnet/fernweh/plugin/api/AnalysisEvent$Done;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/AnalysisEvent$Done;Lnet/fernweh/plugin/api/AnalysisResult;ILjava/lang/Object;)Lnet/fernweh/plugin/api/AnalysisEvent$Done;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getResult ()Lnet/fernweh/plugin/api/AnalysisResult;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/AnalysisEvent$Problem : net/fernweh/plugin/api/AnalysisEvent {
+	public fun <init> (Lnet/fernweh/plugin/api/Text;)V
+	public final fun component1 ()Lnet/fernweh/plugin/api/Text;
+	public final fun copy (Lnet/fernweh/plugin/api/Text;)Lnet/fernweh/plugin/api/AnalysisEvent$Problem;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/AnalysisEvent$Problem;Lnet/fernweh/plugin/api/Text;ILjava/lang/Object;)Lnet/fernweh/plugin/api/AnalysisEvent$Problem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lnet/fernweh/plugin/api/Text;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/AnalysisEvent$Progress : net/fernweh/plugin/api/AnalysisEvent {
+	public fun <init> (Lnet/fernweh/plugin/api/Text;Ljava/lang/Double;)V
+	public synthetic fun <init> (Lnet/fernweh/plugin/api/Text;Ljava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lnet/fernweh/plugin/api/Text;
+	public final fun component2 ()Ljava/lang/Double;
+	public final fun copy (Lnet/fernweh/plugin/api/Text;Ljava/lang/Double;)Lnet/fernweh/plugin/api/AnalysisEvent$Progress;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/AnalysisEvent$Progress;Lnet/fernweh/plugin/api/Text;Ljava/lang/Double;ILjava/lang/Object;)Lnet/fernweh/plugin/api/AnalysisEvent$Progress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFraction ()Ljava/lang/Double;
+	public final fun getStage ()Lnet/fernweh/plugin/api/Text;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/AnalysisResult {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Lnet/fernweh/plugin/api/AnalysisResult;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/AnalysisResult;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lnet/fernweh/plugin/api/AnalysisResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccessibleSummary ()Ljava/lang/String;
+	public final fun getInputs ()Ljava/util/List;
+	public final fun getLegend ()Ljava/util/List;
+	public final fun getStretches ()Ljava/util/List;
+	public final fun getSummary ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/ClassedStretch {
+	public fun <init> (DDLjava/lang/String;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (DDLjava/lang/String;)Lnet/fernweh/plugin/api/ClassedStretch;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/ClassedStretch;DDLjava/lang/String;ILjava/lang/Object;)Lnet/fernweh/plugin/api/ClassedStretch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClassId ()Ljava/lang/String;
+	public final fun getFromM ()D
+	public final fun getToM ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/Connector {
+	public fun <init> (Ljava/lang/String;Lnet/fernweh/plugin/api/ConnectorKind;Ljava/util/Set;Lnet/fernweh/plugin/api/Trigger;Lnet/fernweh/plugin/api/Text;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lnet/fernweh/plugin/api/ConnectorKind;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Lnet/fernweh/plugin/api/Trigger;
+	public final fun component5 ()Lnet/fernweh/plugin/api/Text;
+	public final fun copy (Ljava/lang/String;Lnet/fernweh/plugin/api/ConnectorKind;Ljava/util/Set;Lnet/fernweh/plugin/api/Trigger;Lnet/fernweh/plugin/api/Text;)Lnet/fernweh/plugin/api/Connector;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/Connector;Ljava/lang/String;Lnet/fernweh/plugin/api/ConnectorKind;Ljava/util/Set;Lnet/fernweh/plugin/api/Trigger;Lnet/fernweh/plugin/api/Text;ILjava/lang/Object;)Lnet/fernweh/plugin/api/Connector;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDataCategories ()Ljava/util/Set;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Lnet/fernweh/plugin/api/ConnectorKind;
+	public final fun getPurpose ()Lnet/fernweh/plugin/api/Text;
+	public final fun getTrigger ()Lnet/fernweh/plugin/api/Trigger;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class net/fernweh/plugin/api/ConnectorKind {
+}
+
+public final class net/fernweh/plugin/api/ConnectorKind$PublicApi : net/fernweh/plugin/api/ConnectorKind {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lnet/fernweh/plugin/api/ConnectorKind$PublicApi;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/ConnectorKind$PublicApi;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lnet/fernweh/plugin/api/ConnectorKind$PublicApi;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getPathPrefixes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/ConnectorKind$UserConfigured : net/fernweh/plugin/api/ConnectorKind {
+	public static final field INSTANCE Lnet/fernweh/plugin/api/ConnectorKind$UserConfigured;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class net/fernweh/plugin/api/ConnectorResult {
+}
+
+public final class net/fernweh/plugin/api/ConnectorResult$Failed : net/fernweh/plugin/api/ConnectorResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lnet/fernweh/plugin/api/ConnectorResult$Failed;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/ConnectorResult$Failed;Ljava/lang/String;ILjava/lang/Object;)Lnet/fernweh/plugin/api/ConnectorResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/ConnectorResult$NoConsent : net/fernweh/plugin/api/ConnectorResult {
+	public static final field INSTANCE Lnet/fernweh/plugin/api/ConnectorResult$NoConsent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/ConnectorResult$Offline : net/fernweh/plugin/api/ConnectorResult {
+	public static final field INSTANCE Lnet/fernweh/plugin/api/ConnectorResult$Offline;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/ConnectorResult$Ok : net/fernweh/plugin/api/ConnectorResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lnet/fernweh/plugin/api/ConnectorResult$Ok;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/ConnectorResult$Ok;Ljava/lang/String;ILjava/lang/Object;)Lnet/fernweh/plugin/api/ConnectorResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class net/fernweh/plugin/api/Contribution {
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getVersion ()I
+}
+
+public final class net/fernweh/plugin/api/Contribution$TrailAnalysis : net/fernweh/plugin/api/Contribution {
+	public fun <init> (Ljava/lang/String;Lnet/fernweh/plugin/api/Text;I)V
+	public synthetic fun <init> (Ljava/lang/String;Lnet/fernweh/plugin/api/Text;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lnet/fernweh/plugin/api/Text;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Lnet/fernweh/plugin/api/Text;I)Lnet/fernweh/plugin/api/Contribution$TrailAnalysis;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/Contribution$TrailAnalysis;Ljava/lang/String;Lnet/fernweh/plugin/api/Text;IILjava/lang/Object;)Lnet/fernweh/plugin/api/Contribution$TrailAnalysis;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getTitle ()Lnet/fernweh/plugin/api/Text;
+	public fun getVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/DataCategory : java/lang/Enum {
+	public static final field COARSE_LOCATION Lnet/fernweh/plugin/api/DataCategory;
+	public static final field CREDENTIALS Lnet/fernweh/plugin/api/DataCategory;
+	public static final field NONE Lnet/fernweh/plugin/api/DataCategory;
+	public static final field PRECISE_LOCATION Lnet/fernweh/plugin/api/DataCategory;
+	public static final field ROUTE_GEOMETRY Lnet/fernweh/plugin/api/DataCategory;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lnet/fernweh/plugin/api/DataCategory;
+	public static fun values ()[Lnet/fernweh/plugin/api/DataCategory;
+}
+
+public final class net/fernweh/plugin/api/DataColour : java/lang/Enum {
+	public static final field NIGHT Lnet/fernweh/plugin/api/DataColour;
+	public static final field SHADE Lnet/fernweh/plugin/api/DataColour;
+	public static final field SUN Lnet/fernweh/plugin/api/DataColour;
+	public static final field UNKNOWN Lnet/fernweh/plugin/api/DataColour;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lnet/fernweh/plugin/api/DataColour;
+	public static fun values ()[Lnet/fernweh/plugin/api/DataColour;
+}
+
+public final class net/fernweh/plugin/api/ElevationGrid {
+	public fun <init> (IIII[F)V
+	public final fun getHeights ()[F
+	public final fun getSize ()I
+	public final fun getX ()I
+	public final fun getY ()I
+	public final fun getZoom ()I
+}
+
+public abstract interface annotation class net/fernweh/plugin/api/ExperimentalTrailAnalysis : java/lang/annotation/Annotation {
+}
+
+public abstract interface class net/fernweh/plugin/api/FernwehPlugin {
+	public abstract fun getDescriptor ()Lnet/fernweh/plugin/api/PluginDescriptor;
+	public fun trailAnalysis ()Lnet/fernweh/plugin/api/TrailAnalysisV1;
+}
+
+public final class net/fernweh/plugin/api/FernwehPlugin$DefaultImpls {
+	public static fun trailAnalysis (Lnet/fernweh/plugin/api/FernwehPlugin;)Lnet/fernweh/plugin/api/TrailAnalysisV1;
+}
+
 public abstract interface annotation class net/fernweh/plugin/api/InternalPluginApi : java/lang/annotation/Annotation {
+}
+
+public final class net/fernweh/plugin/api/LegendEntry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lnet/fernweh/plugin/api/DataColour;Lnet/fernweh/plugin/api/LinePattern;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lnet/fernweh/plugin/api/DataColour;
+	public final fun component4 ()Lnet/fernweh/plugin/api/LinePattern;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lnet/fernweh/plugin/api/DataColour;Lnet/fernweh/plugin/api/LinePattern;)Lnet/fernweh/plugin/api/LegendEntry;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/LegendEntry;Ljava/lang/String;Ljava/lang/String;Lnet/fernweh/plugin/api/DataColour;Lnet/fernweh/plugin/api/LinePattern;ILjava/lang/Object;)Lnet/fernweh/plugin/api/LegendEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClassId ()Ljava/lang/String;
+	public final fun getColour ()Lnet/fernweh/plugin/api/DataColour;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getPattern ()Lnet/fernweh/plugin/api/LinePattern;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/LinePattern : java/lang/Enum {
+	public static final field DASHED Lnet/fernweh/plugin/api/LinePattern;
+	public static final field DOTTED Lnet/fernweh/plugin/api/LinePattern;
+	public static final field SOLID Lnet/fernweh/plugin/api/LinePattern;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lnet/fernweh/plugin/api/LinePattern;
+	public static fun values ()[Lnet/fernweh/plugin/api/LinePattern;
 }
 
 public final class net/fernweh/plugin/api/PluginApiKt {
 	public static final field PLUGIN_API_LEVEL I
+}
+
+public final class net/fernweh/plugin/api/PluginDescriptor {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;IIILnet/fernweh/plugin/api/Text;Lnet/fernweh/plugin/api/Text;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IIILnet/fernweh/plugin/api/Text;Lnet/fernweh/plugin/api/Text;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Lnet/fernweh/plugin/api/Text;
+	public final fun component7 ()Lnet/fernweh/plugin/api/Text;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;IIILnet/fernweh/plugin/api/Text;Lnet/fernweh/plugin/api/Text;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lnet/fernweh/plugin/api/PluginDescriptor;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/PluginDescriptor;Ljava/lang/String;Ljava/lang/String;IIILnet/fernweh/plugin/api/Text;Lnet/fernweh/plugin/api/Text;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lnet/fernweh/plugin/api/PluginDescriptor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApiLevel ()I
+	public final fun getConnectors ()Ljava/util/List;
+	public final fun getContributions ()Ljava/util/List;
+	public final fun getDescription ()Lnet/fernweh/plugin/api/Text;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMaxHostApi ()I
+	public final fun getMinHostApi ()I
+	public final fun getName ()Lnet/fernweh/plugin/api/Text;
+	public final fun getTerrainNeeds ()Ljava/util/List;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class net/fernweh/plugin/api/PluginHost {
+	public abstract fun get (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getLanguage ()Ljava/lang/String;
+	public abstract fun getStorage ()Lnet/fernweh/plugin/api/PluginStorage;
+	public abstract fun log (Ljava/lang/String;)V
+	public abstract fun terrain (Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class net/fernweh/plugin/api/PluginStorage {
+	public abstract fun get (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun get$default (Lnet/fernweh/plugin/api/PluginStorage;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun put (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun put$default (Lnet/fernweh/plugin/api/PluginStorage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class net/fernweh/plugin/api/PluginStorage$DefaultImpls {
+	public static synthetic fun get$default (Lnet/fernweh/plugin/api/PluginStorage;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun put$default (Lnet/fernweh/plugin/api/PluginStorage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class net/fernweh/plugin/api/SnapshotPoint {
+	public fun <init> (DDDLjava/lang/Double;I)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun component5 ()I
+	public final fun copy (DDDLjava/lang/Double;I)Lnet/fernweh/plugin/api/SnapshotPoint;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/SnapshotPoint;DDDLjava/lang/Double;IILjava/lang/Object;)Lnet/fernweh/plugin/api/SnapshotPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDistanceM ()D
+	public final fun getEle ()Ljava/lang/Double;
+	public final fun getLat ()D
+	public final fun getLon ()D
+	public final fun getPart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/SummaryRow {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lnet/fernweh/plugin/api/SummaryRow;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/SummaryRow;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lnet/fernweh/plugin/api/SummaryRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/TerrainNeed {
+	public fun <init> (IDI)V
+	public synthetic fun <init> (IDIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()D
+	public final fun component3 ()I
+	public final fun copy (IDI)Lnet/fernweh/plugin/api/TerrainNeed;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/TerrainNeed;IDIILjava/lang/Object;)Lnet/fernweh/plugin/api/TerrainNeed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRadiusM ()D
+	public final fun getTileSize ()I
+	public final fun getZoom ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/TerrainResult {
+	public fun <init> (Ljava/util/List;I)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun copy (Ljava/util/List;I)Lnet/fernweh/plugin/api/TerrainResult;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/TerrainResult;Ljava/util/List;IILjava/lang/Object;)Lnet/fernweh/plugin/api/TerrainResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGrids ()Ljava/util/List;
+	public final fun getMissing ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/Text {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lnet/fernweh/plugin/api/Text;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/Text;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lnet/fernweh/plugin/api/Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDe ()Ljava/lang/String;
+	public final fun getEn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun inLanguage (Ljava/lang/String;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class net/fernweh/plugin/api/TrailAnalysisV1 {
+	public abstract fun analyse (Lnet/fernweh/plugin/api/TrailSnapshot;Ljava/util/Map;Lnet/fernweh/plugin/api/PluginHost;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class net/fernweh/plugin/api/TrailSnapshot {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;D)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()D
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;D)Lnet/fernweh/plugin/api/TrailSnapshot;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/TrailSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;DILjava/lang/Object;)Lnet/fernweh/plugin/api/TrailSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPaceFactor ()D
+	public final fun getPoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class net/fernweh/plugin/api/Trigger : java/lang/Enum {
+	public static final field APP Lnet/fernweh/plugin/api/Trigger;
+	public static final field USER Lnet/fernweh/plugin/api/Trigger;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lnet/fernweh/plugin/api/Trigger;
+	public static fun values ()[Lnet/fernweh/plugin/api/Trigger;
 }
 
