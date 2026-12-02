@@ -11,6 +11,9 @@ internal expect fun clockText(utcMs: Long): String
 /** A day as the phone shows short dates, with the weekday ("Tue, 3 Dec"). */
 internal expect fun dayText(utcMs: Long, language: String): String
 
+/** The UTC date of [utcMs] as ISO "2026-06-21". */
+internal expect fun isoDateUtc(utcMs: Long): String
+
 /** Runs the engine's tasks on all cores. */
 internal expect fun parallelRunner(): TaskRunner
 

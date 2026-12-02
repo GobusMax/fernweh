@@ -30,6 +30,8 @@ internal actual fun dayText(utcMs: Long, language: String): String {
     return DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag(language)).format(local(utcMs))
 }
 
+internal actual fun isoDateUtc(utcMs: Long): String = Instant.ofEpochMilli(utcMs).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+
 internal actual fun parallelRunner(): TaskRunner = object : TaskRunner {
     override val parallelism: Int = ForkJoinPool.commonPool().parallelism.coerceAtLeast(1)
 

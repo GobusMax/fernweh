@@ -68,8 +68,8 @@ internal class FakeHost(
 }
 
 /** A straight 3 km trail heading east at about 46.6° N, a point every 50 m. */
-internal fun straightTrail(lat: Double = 46.6, parts: Int = 1, gapM: Double = 0.0): net.fernweh.plugin.api.TrailSnapshot {
-    val perPart = 60 / parts
+internal fun straightTrail(lat: Double = 46.6, parts: Int = 1, gapM: Double = 0.0, points: Int = 60): net.fernweh.plugin.api.TrailSnapshot {
+    val perPart = points / parts
     val points = mutableListOf<SnapshotPoint>()
     var distance = 0.0
     var lon = 7.9

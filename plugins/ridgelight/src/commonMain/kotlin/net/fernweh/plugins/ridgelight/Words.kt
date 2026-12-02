@@ -2,6 +2,7 @@ package net.fernweh.plugins.ridgelight
 
 import net.fernweh.plugin.api.Text
 import net.ridgelight.core.analysis.Light
+import net.ridgelight.core.weather.SkyLight
 import kotlin.math.roundToInt
 
 /**
@@ -91,4 +92,41 @@ internal object Words {
     val terrainSource = Text("Mapterhorn, about 25\u00A0m grid", "Mapterhorn, etwa 25-m-Raster")
     val clouds = Text("Clouds", "Wolken")
     val cloudsOff = Text("not included", "nicht berücksichtigt")
+    val loadingClouds = Text("Loading the cloud forecast", "Wolkenprognose laden")
+
+    /** The sky in the sun, for the summary; shade and darkness stay as the terrain has them. */
+    val skyLights = listOf(SkyLight.SUN, SkyLight.SUN_AND_CLOUDS, SkyLight.CLOUDED)
+
+    fun skyLabel(light: SkyLight): Text = when (light) {
+        SkyLight.SUN_AND_CLOUDS -> Text("Sun and clouds", "Sonne und Wolken")
+        SkyLight.CLOUDED -> Text("Sun behind clouds", "Sonne hinter Wolken")
+        else -> Text("Sun, clear or thin clouds", "Sonne, klar oder dünne Wolken")
+    }
+
+    /** " With the cloud forecast: sun behind clouds for 20 minutes." (empty without a forecast). */
+    fun accessibleSky(rows: List<Pair<SkyLight, Double>>, language: String): String {
+        if (rows.isEmpty()) return ""
+        val de = language.startsWith("de")
+        val list = rows.joinToString(", ") { (light, s) ->
+            val what = skyLabel(light).inLanguage(language).replaceFirstChar { if (de) it else it.lowercaseChar() }
+            if (de) "$what ${spokenDuration(s, language)}" else "$what for ${spokenDuration(s, language)}"
+        }
+        return if (de) " Mit der Wolkenprognose: $list." else " With the cloud forecast: $list."
+    }
+
+    fun cloudsInput(outcome: CloudOutcome?, language: String): String = when (outcome) {
+        null -> cloudsOff
+        is CloudOutcome.Forecast -> if (outcome.report == null) {
+            Text("no forecast for those hours", "keine Prognose für diese Stunden")
+        } else {
+            Text(
+                "Open-Meteo.com forecast from ${clockText(outcome.fetchedAt)} (CC BY 4.0)",
+                "Open-Meteo.com-Prognose von ${clockText(outcome.fetchedAt)} (CC BY 4.0)",
+            )
+        }
+        CloudOutcome.NoConsent -> Text("not included: Open-Meteo isn’t allowed", "nicht berücksichtigt: Open-Meteo ist nicht erlaubt")
+        CloudOutcome.Offline -> Text("not loaded: no connection, or working offline", "nicht geladen: keine Verbindung oder offline")
+        CloudOutcome.Failed -> Text("couldn’t be loaded", "konnte nicht geladen werden")
+        CloudOutcome.TooFar -> Text("no forecast that far ahead", "keine Prognose so weit im Voraus")
+    }.inLanguage(language)
 }

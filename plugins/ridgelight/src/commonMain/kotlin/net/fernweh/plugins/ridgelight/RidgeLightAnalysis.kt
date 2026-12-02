@@ -43,6 +43,7 @@ class RidgeLightAnalysis internal constructor(private val now: () -> Long) : Tra
     }
 
     private val lock = Mutex()
+    private val clouds = Clouds(now)
     private var last: Prepared? = null
 
     override fun analyse(trail: TrailSnapshot, plan: Map<String, String>, host: PluginHost): Flow<AnalysisEvent> = channelFlow {
@@ -55,7 +56,13 @@ class RidgeLightAnalysis internal constructor(private val now: () -> Long) : Tra
             send(AnalysisEvent.Progress(Words.computing))
             prepared to prepared.analyzer.analyse(prepared.schedule, p.startUtc)
         }
-        send(AnalysisEvent.Done(present(result, prepared.distances, p, host.language)))
+        val sky = if (p.clouds) {
+            send(AnalysisEvent.Progress(Words.loadingClouds))
+            clouds.forecast(host, trail.id, result)
+        } else {
+            null
+        }
+        send(AnalysisEvent.Done(present(result, prepared.distances, p, host.language, sky)))
     }
 
     /** Route, terrain, sampled route; null after sending the problem when the trail can't be analysed. */
@@ -90,7 +97,13 @@ class RidgeLightAnalysis internal constructor(private val now: () -> Long) : Tra
         else -> Words.tooShort
     }
 
-    private fun present(result: SunResult, distances: DistanceMap, plan: RidgeLightPlan, language: String): AnalysisResult {
+    private fun present(
+        result: SunResult,
+        distances: DistanceMap,
+        plan: RidgeLightPlan,
+        language: String,
+        sky: CloudOutcome?,
+    ): AnalysisResult {
         val stretches = result.runs.map {
             ClassedStretch(distances.trailDistance(it.startDistance), distances.trailDistance(it.endDistance), classOf(it.light))
         }
@@ -98,20 +111,25 @@ class RidgeLightAnalysis internal constructor(private val now: () -> Long) : Tra
         val shares = present.map { it to result.seconds(it) }
         val start = clockText(plan.startUtc)
         val arrival = plan.startUtc + (result.duration * MILLIS).toLong()
+        val report = (sky as? CloudOutcome.Forecast)?.report
+        val skyRows = Words.skyLights.mapNotNull { light -> report?.seconds(light)?.takeIf { it > 0 }?.let { light to it } }
         return AnalysisResult(
             stretches = stretches,
             legend = present.map { LegendEntry(classOf(it), Words.label(it).inLanguage(language), colourOf(it), patternOf(it)) },
-            summary = shares.map { (light, s) ->
-                val share = Words.percent(s / result.duration, language)
-                SummaryRow(Words.label(light).inLanguage(language), "${Words.duration(s)} ($share)")
-            },
-            accessibleSummary = Words.accessible(start, shares, language),
+            summary = shares.map { (light, s) -> row(Words.label(light), s, result.duration, language) } +
+                skyRows.map { (light, s) -> row(Words.skyLabel(light), s, result.duration, language) },
+            accessibleSummary = Words.accessible(start, shares, language) + Words.accessibleSky(skyRows, language),
             inputs = listOf(
                 SummaryRow(Words.back.inLanguage(language), Words.about.inLanguage(language).replace("%s", clockText(arrival))),
                 SummaryRow(Words.terrain.inLanguage(language), Words.terrainSource.inLanguage(language)),
-                SummaryRow(Words.clouds.inLanguage(language), Words.cloudsOff.inLanguage(language)),
+                SummaryRow(Words.clouds.inLanguage(language), Words.cloudsInput(sky, language)),
             ),
         )
+    }
+
+    private fun row(label: Text, seconds: Double, total: Double, language: String): SummaryRow {
+        val share = Words.percent(seconds / total, language)
+        return SummaryRow(label.inLanguage(language), "${Words.duration(seconds)} ($share)")
     }
 
     internal companion object {
