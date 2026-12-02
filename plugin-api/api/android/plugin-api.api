@@ -347,14 +347,17 @@ public final class net/fernweh/plugin/api/TerrainNeed {
 }
 
 public final class net/fernweh/plugin/api/TerrainResult {
-	public fun <init> (Ljava/util/List;I)V
+	public fun <init> (Ljava/util/List;IZ)V
+	public synthetic fun <init> (Ljava/util/List;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()I
-	public final fun copy (Ljava/util/List;I)Lnet/fernweh/plugin/api/TerrainResult;
-	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/TerrainResult;Ljava/util/List;IILjava/lang/Object;)Lnet/fernweh/plugin/api/TerrainResult;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/util/List;IZ)Lnet/fernweh/plugin/api/TerrainResult;
+	public static synthetic fun copy$default (Lnet/fernweh/plugin/api/TerrainResult;Ljava/util/List;IZILjava/lang/Object;)Lnet/fernweh/plugin/api/TerrainResult;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getGrids ()Ljava/util/List;
 	public final fun getMissing ()I
+	public final fun getOffline ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

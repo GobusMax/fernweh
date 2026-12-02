@@ -25,3 +25,27 @@ class HostServicesTest {
         assertNull(a.get("start", "t1"))
     }
 }
+
+class PluginHostForTest {
+    @Test
+    fun undeclaredTerrainNeedsAreIgnored() = kotlinx.coroutines.test.runTest {
+        val declared = net.fernweh.plugin.api.TerrainNeed(12, 3_600.0)
+        val plugin = descriptor().copy(terrainNeeds = listOf(declared))
+        val asked = mutableListOf<TerrainKey>()
+        val tiles = object : TerrainTiles {
+            override suspend fun stored(key: TerrainKey): ByteArray? = null
+
+            override suspend fun download(key: TerrainKey): TileDownload {
+                asked += key
+                return TileDownload.NotThere
+            }
+        }
+        val gateway = net.fernweh.net.Gateway("Fernweh-Android/test", emptyList())
+        val host = PluginHostFor(plugin, "en", MemoryPluginData(), TerrainService(tiles), Connectors(gateway, MemoryConsents())) {}
+        val around = listOf(net.fernweh.plugin.api.SnapshotPoint(0.0, 47.0567, 8.4853, null, 0))
+
+        host.terrain(listOf(declared, net.fernweh.plugin.api.TerrainNeed(8, 500_000.0)), around) { _, _ -> }
+
+        assertEquals(TerrainPlanner.tiles(listOf(declared), around), asked.toSet())
+    }
+}

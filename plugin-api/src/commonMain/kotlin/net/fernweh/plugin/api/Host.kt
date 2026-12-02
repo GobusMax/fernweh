@@ -25,8 +25,11 @@ public interface PluginHost {
 /** One elevation tile: heights in metres, row-major from the north-west corner, NaN where unknown. */
 public class ElevationGrid(public val zoom: Int, public val x: Int, public val y: Int, public val size: Int, public val heights: FloatArray)
 
-/** The grids found, and how many tiles were missing (not stored, and not downloadable now). */
-public data class TerrainResult(val grids: List<ElevationGrid>, val missing: Int)
+/**
+ * The grids found, and how many tiles were [missing] (not stored, and not downloadable now);
+ * [offline] is true when tiles are missing because the app works offline or has no connection.
+ */
+public data class TerrainResult(val grids: List<ElevationGrid>, val missing: Int, val offline: Boolean = false)
 
 public sealed interface ConnectorResult {
     public data class Ok(val body: String) : ConnectorResult
