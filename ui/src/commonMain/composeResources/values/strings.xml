@@ -301,4 +301,5 @@
     <string name="a11y_gaps_text">For TalkBack the map itself is one element. A trail’s page, its profile and the library give the same information.</string>
     <string name="a11y_report">Report a problem</string>
     <string name="a11y_report_text">Something doesn’t work for you? Tell us on GitHub.</string>
+    <string name="open_source_libraries">Open-source libraries</string>
 </resources>

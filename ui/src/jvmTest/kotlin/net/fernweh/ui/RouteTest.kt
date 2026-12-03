@@ -70,6 +70,7 @@ class RouteTest {
         val routes = listOf(
             Route.Map("a", "FULL"), Route.Library, Route.Settings, Route.OfflineMaps, Route.SelectArea,
             Route.Plugin("ridgelight"), Route.About, Route.Privacy, Route.Sources, Route.TerrainSources, Route.Accessibility,
+            Route.Libraries,
         )
         for (route in routes) {
             val saved = json.encodeToString(PolymorphicSerializer(NavKey::class), route)

@@ -301,4 +301,5 @@
     <string name="a11y_gaps_text">Für TalkBack ist die Karte selbst ein einziges Element. Die Seite einer Tour, ihr Profil und die Liste der Touren geben dieselben Informationen.</string>
     <string name="a11y_report">Problem melden</string>
     <string name="a11y_report_text">Funktioniert etwas für dich nicht? Sag es uns auf GitHub.</string>
+    <string name="open_source_libraries">Open-Source-Bibliotheken</string>
 </resources>

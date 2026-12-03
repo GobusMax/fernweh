@@ -54,6 +54,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Accessibility : Route
+
+    @Serializable
+    data object Libraries : Route
 }
 
 val routeConfiguration = SavedStateConfiguration {
@@ -70,6 +73,7 @@ val routeConfiguration = SavedStateConfiguration {
             subclass(Route.Sources::class)
             subclass(Route.TerrainSources::class)
             subclass(Route.Accessibility::class)
+            subclass(Route.Libraries::class)
         }
     }
 }

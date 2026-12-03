@@ -3,6 +3,8 @@ package net.fernweh.app
 import android.app.Application
 import android.util.Log
 import androidx.room3.Room
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.fernweh.data.FernwehDatabase
 import net.fernweh.ui.AppGraph
 import java.io.File
@@ -28,8 +30,14 @@ class FernwehApplication : Application() {
             network = AndroidNetworkMonitor(this),
             recorder = recorder,
             languages = AndroidLanguages(this),
+            libraries = ::readLibraryList,
         )
         graph.start()
+    }
+
+    /** The open-source libraries of this build, listed by the AboutLibraries Gradle plugin. */
+    private suspend fun readLibraryList(): String = withContext(Dispatchers.IO) {
+        resources.openRawResource(R.raw.aboutlibraries).bufferedReader().use { it.readText() }
     }
 
     /**

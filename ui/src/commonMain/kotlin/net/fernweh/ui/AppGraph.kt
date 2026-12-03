@@ -59,6 +59,8 @@ class AppGraph(
     val recorder: RecorderHost = NoRecorder,
     /** The app's own language, where the platform keeps one (Android 13+). */
     val languages: AppLanguages = PhoneLanguageOnly,
+    /** The build's list of open-source libraries (AboutLibraries' JSON); null where there is none. */
+    val libraries: suspend () -> String? = { null },
 ) {
     /** The wall clock, in epoch milliseconds. */
     val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }

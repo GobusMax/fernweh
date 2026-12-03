@@ -47,6 +47,7 @@ import net.fernweh.ui.resources.about_source_code
 import net.fernweh.ui.resources.about_version
 import net.fernweh.ui.resources.accessibility
 import net.fernweh.ui.resources.back
+import net.fernweh.ui.resources.open_source_libraries
 import net.fernweh.ui.resources.opens_in_browser
 import net.fernweh.ui.resources.plugin_sends
 import net.fernweh.ui.resources.plugin_sends_nothing
@@ -90,6 +91,7 @@ class AboutLinks(
     val onPrivacy: () -> Unit,
     val onSources: () -> Unit,
     val onAccessibility: () -> Unit,
+    val onLibraries: () -> Unit,
 )
 
 @Composable
@@ -102,6 +104,7 @@ fun AboutScreen(version: String, links: AboutLinks, onBack: () -> Unit) = Page(s
     PageRow(stringResource(Res.string.privacy), onClick = links.onPrivacy)
     PageRow(stringResource(Res.string.sources), onClick = links.onSources)
     PageRow(stringResource(Res.string.accessibility), onClick = links.onAccessibility)
+    PageRow(stringResource(Res.string.open_source_libraries), onClick = links.onLibraries)
     HorizontalDivider()
     LinkRow(stringResource(Res.string.about_licence), stringResource(Res.string.about_licence_name), LICENCE_URL)
     LinkRow(stringResource(Res.string.about_source_code), SOURCE_URL.removePrefix("https://"), SOURCE_URL)
@@ -203,6 +206,21 @@ fun AccessibilityScreen(onBack: () -> Unit) = Page(stringResource(Res.string.acc
     Paragraph(stringResource(Res.string.a11y_gaps_text))
     Heading(stringResource(Res.string.a11y_report))
     LinkRow(stringResource(Res.string.a11y_report_text), ISSUES_URL.removePrefix("https://"), ISSUES_URL)
+}
+
+/** Every library in the app with its version and licences; a row opens its website, else its licence. */
+@Composable
+fun LibrariesScreen(read: suspend () -> String?, onBack: () -> Unit) {
+    val libraries by produceState(emptyList<OpenSourceLibrary>()) { value = read()?.let(::readLibraries).orEmpty() }
+    PageFrame(stringResource(Res.string.open_source_libraries), onBack) { modifier ->
+        LazyColumn(modifier) {
+            items(libraries) { lib ->
+                val about = listOfNotNull(lib.version) + lib.licences.map { it.name }
+                val url = lib.website ?: lib.licences.firstNotNullOfOrNull { it.url }
+                if (url != null) LinkRow(lib.name, about.joinToString(" · "), url) else PageRow(lib.name, about.joinToString(" · ")) {}
+            }
+        }
+    }
 }
 
 /** A page of About: a title with Back, and scrolling content. */

@@ -17,4 +17,5 @@ dependencies {
     implementation(libs.gradle.kotlin.serialization)
     implementation(libs.gradle.ksp)
     implementation(libs.gradle.room3)
+    implementation(libs.gradle.aboutlibraries)
 }

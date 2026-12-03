@@ -21,6 +21,7 @@ containing whatever is still moving.
 | Network | Ktor client, in the host only |
 | Map | maplibre-compose 0.20.x, only behind `:maps`' own facade, with the OpenGL ES runtime ([0006](0006-map-plumbing.md)) |
 | Quality | Android lint, detekt 1.23.8, Kotlin ABI validation for `:plugin-api`, and the plugin boundary check |
+| Licences | AboutLibraries Gradle plugin 15.3.0 (Android variant, offline mode) lists the release build's libraries for About; no runtime dependency ([0011](0011-settings-and-about.md)) |
 
 **Version policy:**
 - Every version is pinned in `gradle/libs.versions.toml`.

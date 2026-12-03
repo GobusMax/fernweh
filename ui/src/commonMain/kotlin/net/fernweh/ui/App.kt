@@ -58,6 +58,7 @@ import net.fernweh.ui.resources.offline_maps
 import net.fernweh.ui.about.AboutLinks
 import net.fernweh.ui.about.AboutScreen
 import net.fernweh.ui.about.AccessibilityScreen
+import net.fernweh.ui.about.LibrariesScreen
 import net.fernweh.ui.about.PrivacyScreen
 import net.fernweh.ui.about.SourcesScreen
 import net.fernweh.ui.about.TerrainSourcesScreen
@@ -153,6 +154,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                                 onPrivacy = { backStack.add(Route.Privacy) },
                                 onSources = { backStack.add(Route.Sources) },
                                 onAccessibility = { backStack.add(Route.Accessibility) },
+                                onLibraries = { backStack.add(Route.Libraries) },
                             ),
                             onBack = { backStack.pop(Route.About) },
                         )
@@ -171,6 +173,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                     }
                     entry<Route.TerrainSources> { TerrainSourcesScreen(onBack = { backStack.pop(Route.TerrainSources) }) }
                     entry<Route.Accessibility> { AccessibilityScreen(onBack = { backStack.pop(Route.Accessibility) }) }
+                    entry<Route.Libraries> { LibrariesScreen(graph.libraries, onBack = { backStack.pop(Route.Libraries) }) }
                     entry<Route.Plugin> { key ->
                         val card by remember(key.id) { graph.plugins.card(key.id) }.collectAsState(null)
                         PluginScreen(
