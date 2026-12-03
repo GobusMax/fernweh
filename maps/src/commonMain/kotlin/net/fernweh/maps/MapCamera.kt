@@ -91,7 +91,8 @@ internal fun pickPlace(candidates: List<PlaceCandidate>, nearest: Boolean): Stri
 }
 
 /** Changes the zoom by [delta], keeping the centre (the non-drag way to zoom). */
-suspend fun MapState.zoomBy(delta: Double) = animateCamera(CameraUpdate(zoom = cameraPosition.zoom + delta))
+suspend fun MapState.zoomBy(delta: Double) = move(CameraUpdate(zoom = cameraPosition.zoom + delta))
+
 
 /**
  * Shows [bounds] whole, with a margin, in the part of the map not covered by the insets given to
@@ -111,11 +112,11 @@ private val FIT_MARGIN_BOTTOM = 64.dp
 /** The map's rotation in degrees clockwise from north. */
 val MapState.bearing: Double get() = cameraPosition.bearing
 
-suspend fun MapState.northUp() = animateCamera(CameraUpdate(bearing = 0.0))
+suspend fun MapState.northUp() = move(CameraUpdate(bearing = 0.0))
 
 /** Centres the map on a position (follow mode), turning it to [bearing] when given. */
 suspend fun MapState.moveTo(lat: Double, lon: Double, bearing: Double?) =
-    animateCamera(CameraUpdate(center = Position(lon, lat), bearing = bearing))
+    move(CameraUpdate(center = Position(lon, lat), bearing = bearing))
 
 private const val MAX_LAT = 85.0
 private const val MAX_LON = 180.0

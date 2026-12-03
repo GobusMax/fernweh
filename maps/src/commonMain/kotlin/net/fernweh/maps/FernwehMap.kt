@@ -12,9 +12,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import net.fernweh.core.geo.Geo
@@ -57,7 +59,9 @@ fun rememberFernwehMapState(
     overlay: TrailOverlay? = null,
     trailStyle: TrailStyle? = null,
 ): MapState? {
-    val style by produceState<String?>(null, baseMap) { value = baseMap.styleJson() }
+    // Labels follow the phone's text size (Android 14 scales large text less than small, as here).
+    val labelScale = with(LocalDensity.current) { LABEL_SP.sp.toPx() / LABEL_SP.dp.toPx() }.toDouble()
+    val style by produceState<String?>(null, baseMap, labelScale) { value = scaleLabels(baseMap.styleJson(), labelScale) }
     // The map's content is set once; reading this state inside it redraws the outlines when they change.
     val currentOutlines = rememberUpdatedState(outlines)
     val json = style ?: return null
@@ -88,7 +92,10 @@ private fun TerrainShading() {
         tiles = listOf(TileSets.MAPTERHORN_TEMPLATE),
         tileSize = 512,
         encoding = RasterDemEncoding.Terrarium,
-    ) { maxZoom = TileSets.mapterhorn.maxZoom }
+    ) {
+        maxZoom = TileSets.mapterhorn.maxZoom
+        attributionHtml = MAPTERHORN_ATTRIBUTION
+    }
     Anchor.Below("waterway_tunnel") {
         HillshadeLayer(
             id = "fernweh-hillshade",
@@ -121,6 +128,12 @@ private fun Outlines(outlines: List<Bounds>) {
 }
 
 private val OUTLINE = Color(0xFF2F5D8C)
+
+/** Mapterhorn asks to be credited, with its sources (docs/adr/0004); the app lists them in About. */
+private const val MAPTERHORN_ATTRIBUTION = "<a href=\"https://mapterhorn.com/attribution\">© Mapterhorn</a>"
+
+/** A typical label size; how much the phone enlarges it scales all labels. */
+private const val LABEL_SP = 12
 private const val FIRST_LABEL_LAYER = "waterway_line_label"
 private const val CARDINALS = 4
 private const val SNAP_DEGREES = 10.0
