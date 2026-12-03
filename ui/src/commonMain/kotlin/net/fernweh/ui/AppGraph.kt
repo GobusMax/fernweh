@@ -130,10 +130,23 @@ class AppGraph(
         scope.launch { loadMapView() }
     }
 
-    /** Reads the saved map view, then keeps saving changes (one writer, so no older view wins). */
+    /**
+     * Reads the saved map view and "Work offline", then keeps saving changes (one writer each, so
+     * no older value wins). Maps wait for this, so nothing is requested before Work offline is known.
+     */
     @OptIn(FlowPreview::class)
     internal suspend fun loadMapView() {
         if (_mapViewReady.value) return
+        var offline = settings.workOffline()
+        gateway.offline.value = offline
+        scope.launch {
+            gateway.offline.collect {
+                if (it != offline) {
+                    settings.setWorkOffline(it)
+                    offline = it
+                }
+            }
+        }
         settings.mapView()?.let { mapView.value = MapView(it.lat, it.lon, it.zoom) }
         var stored = mapView.value
         _mapViewReady.value = true

@@ -55,11 +55,20 @@ class Settings(db: FernwehDatabase) {
 
     suspend fun setMapView(view: SavedView) = dao.put(SettingEntity(MAP_VIEW, "${view.lat},${view.lon},${view.zoom}"))
 
+    /** Whether "Work offline" is on; off until the user turns it on. Read before anything is requested. */
+    suspend fun workOffline(): Boolean = dao.get(WORK_OFFLINE) == ON
+
+    suspend fun setWorkOffline(on: Boolean) = dao.put(SettingEntity(WORK_OFFLINE, if (on) ON else OFF))
+
     /** Whether the user agreed that [pluginId]'s connector [connectorId] may send its data (off until agreed). */
     suspend fun consent(pluginId: String, connectorId: String): Boolean = dao.get(consentKey(pluginId, connectorId)) == GRANTED
 
     suspend fun setConsent(pluginId: String, connectorId: String, granted: Boolean) =
         dao.put(SettingEntity(consentKey(pluginId, connectorId), if (granted) GRANTED else REFUSED))
+
+    /** [consent], as it changes (for the plugin page's switch). */
+    fun consentFlow(pluginId: String, connectorId: String): Flow<Boolean> =
+        dao.observe(consentKey(pluginId, connectorId)).map { it == GRANTED }
 
     /** `consent.<plugin>.<connector>`, with '.' and '%' in the ids escaped so two pairs never share a key. */
     private fun consentKey(pluginId: String, connectorId: String) = "consent.${escapeId(pluginId)}.${escapeId(connectorId)}"
@@ -69,6 +78,9 @@ class Settings(db: FernwehDatabase) {
     private companion object {
         const val GRANTED = "granted"
         const val REFUSED = "refused"
+        const val ON = "on"
+        const val OFF = "off"
+        const val WORK_OFFLINE = "work.offline"
         const val PACE = "pace"
         const val MAP_VIEW = "map.view"
         const val MAP_TURNING = "map.turning"

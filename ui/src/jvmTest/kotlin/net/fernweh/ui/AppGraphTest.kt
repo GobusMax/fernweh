@@ -46,4 +46,31 @@ class AppGraphTest {
         delay(3_500)
         assertEquals(SavedView(50.0, 7.0, 12.0), stored())
     }
+
+    @Test
+    fun workOfflineHoldsFromTheFirstRequest() = runBlocking<Unit> {
+        Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase().also {
+            Settings(it).setWorkOffline(true)
+            it.close()
+        }
+        val graph = graph()
+        graph.loadMapView()
+        withTimeout(5_000) { graph.mapViewReady.first { it } }
+        assertEquals(true, graph.gateway.offline.value, "maps show only after the map view is read, and by then nothing may go out")
+    }
+
+    @Test
+    fun workOfflineChangesAreStored() = runBlocking<Unit> {
+        val graph = graph()
+        graph.loadMapView()
+        graph.gateway.offline.value = true
+        withTimeout(5_000) { while (!storedWorkOffline()) delay(50) }
+        graph.gateway.offline.value = false
+        withTimeout(5_000) { while (storedWorkOffline()) delay(50) }
+    }
+
+    private suspend fun storedWorkOffline(): Boolean {
+        val db = Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase()
+        return Settings(db).workOffline().also { db.close() }
+    }
 }

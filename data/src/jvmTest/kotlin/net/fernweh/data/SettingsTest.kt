@@ -112,6 +112,23 @@ class SettingsTest {
     }
 
     @Test
+    fun workOfflineIsRemembered() = runTest {
+        assertEquals(false, settings.workOffline(), "online until the user turns it on")
+        settings.setWorkOffline(true)
+        assertEquals(true, Settings(db).workOffline())
+        settings.setWorkOffline(false)
+        assertEquals(false, Settings(db).workOffline())
+    }
+
+    @Test
+    fun consentCanBeWatched() = runTest {
+        assertEquals(false, settings.consentFlow("ridgelight", "open-meteo").first())
+        settings.setConsent("ridgelight", "open-meteo", true)
+        assertEquals(true, settings.consentFlow("ridgelight", "open-meteo").first())
+        assertEquals(false, settings.consentFlow("ridgelight", "other").first())
+    }
+
+    @Test
     fun consentIsOffUntilGrantedAndCanBeRevoked() = runTest {
         val settings = Settings(db)
         assertEquals(false, settings.consent("ridgelight", "open-meteo"))
