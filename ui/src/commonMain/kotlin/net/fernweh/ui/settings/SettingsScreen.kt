@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.fernweh.core.pace.PacePreset
 import net.fernweh.data.MapTurning
@@ -42,6 +44,9 @@ import net.fernweh.ui.resources.offline_maps_none
 import net.fernweh.ui.resources.offline_maps_summary
 import net.fernweh.ui.resources.pace_default_keeps
 import net.fernweh.ui.resources.pace_option
+import net.fernweh.ui.resources.plugin_may_send
+import net.fernweh.ui.resources.plugin_turned_off
+import net.fernweh.ui.resources.plugins_heading
 import net.fernweh.ui.resources.settings_title
 import net.fernweh.ui.resources.work_offline
 import net.fernweh.ui.resources.work_offline_hint
@@ -49,16 +54,20 @@ import net.fernweh.ui.sizeText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Settings. For now working offline and the offline maps; the rest comes in M1 step 7. */
+/**
+ * Settings (docs/adr/0011-settings-and-about.md): working offline and the offline maps; pace, map
+ * turning and language; the plugins; About.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, onPlugin: (String) -> Unit, modifier: Modifier = Modifier) {
     val workOffline by graph.gateway.offline.collectAsState()
     val summary by graph.maps.offline.summary.collectAsState()
     val pace by graph.settings.pace.collectAsState(PacePreset.SIGNPOSTS)
     var choosingPace by rememberSaveable { mutableStateOf(false) }
     val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
     var choosingTurning by rememberSaveable { mutableStateOf(false) }
+    val plugins by graph.plugins.cards.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
     Scaffold(
         modifier = modifier,
@@ -71,25 +80,6 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
                 trailingContent = { Switch(checked = workOffline, onCheckedChange = null) },
                 modifier = Modifier.toggleable(workOffline, role = Role.Switch) { graph.gateway.offline.value = it },
             )
-            HorizontalDivider()
-            ListItem(
-                headlineContent = { Text(stringResource(Res.string.hiking_pace)) },
-                supportingContent = {
-                    Column {
-                        Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
-                        // The default doesn't reach trails given a pace of their own on the map.
-                        Text(stringResource(Res.string.pace_default_keeps), style = MaterialTheme.typography.bodySmall)
-                    }
-                },
-                modifier = Modifier.clickable { choosingPace = true },
-            )
-            HorizontalDivider()
-            ListItem(
-                headlineContent = { Text(stringResource(Res.string.map_turning)) },
-                supportingContent = { Text(stringResource(turning.label())) },
-                modifier = Modifier.clickable { choosingTurning = true },
-            )
-            HorizontalDivider()
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.offline_maps)) },
                 supportingContent = {
@@ -110,6 +100,26 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
                 leadingContent = { Icon(AppIcons.Download, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onOfflineMaps),
             )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.hiking_pace)) },
+                supportingContent = {
+                    Column {
+                        Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
+                        // The default doesn't reach trails given a pace of their own on the map.
+                        Text(stringResource(Res.string.pace_default_keeps), style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                modifier = Modifier.clickable { choosingPace = true },
+            )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.map_turning)) },
+                supportingContent = { Text(stringResource(turning.label())) },
+                modifier = Modifier.clickable { choosingTurning = true },
+            )
+            HorizontalDivider()
+            PluginRows(plugins, onPlugin)
         }
     }
     if (choosingPace) {
@@ -133,4 +143,33 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, modifier: Modifie
             onDismiss = { choosingTurning = false },
         )
     }
+}
+
+/** The "Plugins" heading and a row per plugin: what it adds, where it may send, or that it is off. */
+@Composable
+private fun PluginRows(plugins: List<PluginCard>, onPlugin: (String) -> Unit) {
+    if (plugins.isEmpty()) return
+    val language = Locale.current.language
+    Text(
+        stringResource(Res.string.plugins_heading),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+    )
+    for (plugin in plugins) {
+        val parts = plugin.contributions.map { it.inLanguage(language) } +
+            plugin.maySendTo.map { stringResource(Res.string.plugin_may_send, it) }
+        ListItem(
+            headlineContent = { Text(plugin.name.inLanguage(language)) },
+            supportingContent = {
+                if (plugin.off != null) {
+                    Text(stringResource(Res.string.plugin_turned_off), color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(parts.joinToString(" · "))
+                }
+            },
+            modifier = Modifier.clickable { onPlugin(plugin.id) },
+        )
+    }
+    HorizontalDivider()
 }

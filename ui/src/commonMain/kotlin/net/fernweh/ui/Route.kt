@@ -35,6 +35,10 @@ sealed interface Route : NavKey {
     /** Full screen: the map with a frame to choose an area to download. */
     @Serializable
     data object SelectArea : Route
+
+    /** A plugin's page in Settings: what it adds and sends, its consent switches. */
+    @Serializable
+    data class Plugin(val id: String) : Route
 }
 
 val routeConfiguration = SavedStateConfiguration {
@@ -45,6 +49,7 @@ val routeConfiguration = SavedStateConfiguration {
             subclass(Route.Settings::class)
             subclass(Route.OfflineMaps::class)
             subclass(Route.SelectArea::class)
+            subclass(Route.Plugin::class)
         }
     }
 }

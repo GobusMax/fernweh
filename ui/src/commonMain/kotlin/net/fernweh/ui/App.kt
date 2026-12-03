@@ -17,6 +17,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +55,7 @@ import net.fernweh.ui.resources.nav_library
 import net.fernweh.ui.resources.nav_map
 import net.fernweh.ui.resources.nav_settings
 import net.fernweh.ui.resources.offline_maps
+import net.fernweh.ui.settings.PluginScreen
 import net.fernweh.ui.settings.SettingsScreen
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -130,7 +133,20 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                         )
                     }
                     entry<Route.Settings> {
-                        SettingsScreen(graph, onOfflineMaps = { backStack.add(Route.OfflineMaps) })
+                        SettingsScreen(
+                            graph,
+                            onOfflineMaps = { backStack.add(Route.OfflineMaps) },
+                            onPlugin = { backStack.add(Route.Plugin(it)) },
+                        )
+                    }
+                    entry<Route.Plugin> { key ->
+                        val card by remember(key.id) { graph.plugins.card(key.id) }.collectAsState(null)
+                        PluginScreen(
+                            card,
+                            onBack = { backStack.pop(key) },
+                            onConsent = { connector, granted -> scope.launch { graph.plugins.setConsent(key.id, connector, granted) } },
+                            onTurnOn = { graph.plugins.turnOn(key.id) },
+                        )
                     }
                     entry<Route.OfflineMaps> {
                         OfflineMapsScreen(

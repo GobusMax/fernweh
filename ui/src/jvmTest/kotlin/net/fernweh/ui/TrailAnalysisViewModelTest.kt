@@ -187,6 +187,19 @@ class TrailAnalysisViewModelTest {
     }
 
     @Test
+    fun turningThePluginOnAgainRunsAgain() = vmTest {
+        analysis = { flow { error("boom") } }
+        val vm = viewModel()
+        vm.show(trail)
+        vm.start()
+        repeat(2) { vm.retry() }
+        assertIs<AnalysisRun.Off>(vm.state.value!!.run, "three failures turn it off")
+        analysis = { flow { emit(AnalysisEvent.Problem(Text("Too short", "Zu kurz"))) } }
+        vm.turnOn()
+        assertEquals(AnalysisRun.Problem("Too short"), vm.state.value!!.run, "the trail runs again at once")
+    }
+
+    @Test
     fun anotherTrailStopsTheRunAndClosingClears() = vmTest {
         val gate = CompletableDeferred<Unit>()
         analysis = { flow { emit(AnalysisEvent.Progress(Text("Loading terrain", "Gelände laden"))); gate.await() } }

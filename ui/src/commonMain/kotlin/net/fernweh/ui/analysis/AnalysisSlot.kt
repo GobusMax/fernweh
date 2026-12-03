@@ -22,6 +22,7 @@ class AnalysisSlot(
     val nowMs: Long,
     val onStart: () -> Unit,
     val onRetry: () -> Unit,
+    val onTurnOn: () -> Unit,
     val onPlan: (Map<String, String>) -> Unit,
     val onUseConnector: (String, Map<String, String>) -> Unit,
 )
@@ -43,6 +44,7 @@ fun rememberAnalysisSlot(vm: TrailAnalysisViewModel, selected: TrailView?, now: 
         nowMs = now(),
         onStart = vm::start,
         onRetry = vm::retry,
+        onTurnOn = vm::turnOn,
         onPlan = vm::setPlan,
         onUseConnector = vm::useConnector,
     )

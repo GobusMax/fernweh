@@ -2,6 +2,8 @@ package net.fernweh.ui
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -59,5 +61,19 @@ class RouteTest {
         }
         val saved = with(TabMemory.Saver) { scope.save(memory) }!!
         assertEquals(Route.Map("a", sheet = "FULL"), TabMemory.Saver.restore(saved)!!.map)
+    }
+
+    @Test
+    fun everyRouteCanBeSaved() {
+        // An unregistered route crashes the app when Android saves its state (in the background).
+        val json = Json { serializersModule = routeConfiguration.serializersModule }
+        val routes = listOf(
+            Route.Map("a", "FULL"), Route.Library, Route.Settings, Route.OfflineMaps, Route.SelectArea,
+            Route.Plugin("ridgelight"),
+        )
+        for (route in routes) {
+            val saved = json.encodeToString(PolymorphicSerializer(NavKey::class), route)
+            assertEquals<NavKey>(route, json.decodeFromString(PolymorphicSerializer(NavKey::class), saved))
+        }
     }
 }

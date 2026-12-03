@@ -1,6 +1,10 @@
 package net.fernweh.ui.analysis
 
 import androidx.compose.ui.text.intl.Locale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import net.fernweh.data.PluginData
 import net.fernweh.data.Settings
 import net.fernweh.core.track.ProfilePoint
@@ -26,6 +30,8 @@ import net.fernweh.plugin.host.TerrainService
 import net.fernweh.plugin.host.TerrainTiles
 import net.fernweh.plugin.host.TileDownload
 import net.fernweh.plugins.ridgelight.RidgeLightPlugin
+import net.fernweh.ui.settings.PluginCard
+import net.fernweh.ui.settings.pluginCard
 
 /** The plugins the app ships (docs/adr/0010-plugin-host.md): an explicit list. */
 fun shippedPlugins(log: (String) -> Unit): PluginRegistry = PluginRegistry(listOf(RidgeLightPlugin()), log = log)
@@ -38,7 +44,7 @@ class PluginServices(
     val registry: PluginRegistry,
     gateway: Gateway,
     store: TileStore,
-    settings: Settings,
+    private val settings: Settings,
     pluginData: PluginData,
     private val log: (String) -> Unit,
 ) {
@@ -73,6 +79,28 @@ class PluginServices(
 
     fun trailAnalysisViewModel(entry: PluginEntry): TrailAnalysisViewModel =
         TrailAnalysisViewModel(entry, ::hostFor, plans, consents) { Locale.current.language }
+
+    /** Each shipped plugin's card for Settings, as its status and consents change. */
+    val cards: Flow<List<PluginCard>> =
+        if (registry.entries.isEmpty()) flowOf(emptyList()) else combine(registry.entries.map(::cardOf)) { it.toList() }
+
+    /** Plugin [id]'s card; null if no such plugin is shipped. */
+    fun card(id: String): Flow<PluginCard?> = registry.entry(id)?.let(::cardOf) ?: flowOf(null)
+
+    private fun cardOf(entry: PluginEntry): Flow<PluginCard> {
+        val id = entry.descriptor.id
+        val grants = entry.descriptor.connectors.map { c -> settings.consentFlow(id, c.id).map { c.id to it } }
+        val granted = if (grants.isEmpty()) flowOf(emptyMap()) else combine(grants) { it.toMap() }
+        return combine(entry.status, granted) { status, g ->
+            pluginCard(entry.descriptor, status, { g[it] == true }, TileSets.MAPTERHORN_HOST)
+        }
+    }
+
+    /** The user's answer on a plugin's page: [granted] or withdrawn consent for its connector. */
+    suspend fun setConsent(pluginId: String, connectorId: String, granted: Boolean) = settings.setConsent(pluginId, connectorId, granted)
+
+    /** Turns plugin [id] back on after it failed too often. */
+    fun turnOn(id: String) = registry.entry(id)?.turnOn()
 
     private val terrainNeeds = registry.descriptors.flatMap { it.terrainNeeds }.distinct()
 

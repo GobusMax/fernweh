@@ -61,6 +61,30 @@ class PluginRegistryTest {
     }
 
     @Test
+    fun aPluginTurnedOffForFailingCanBeTurnedOnAgain() = runTest {
+        var fail = true
+        val plugin = FakePlugin { _, _ -> flow { if (fail) error("boom") else emit(AnalysisEvent.Problem(Text("Done", "Fertig"))) } }
+        val entry = PluginRegistry(listOf(plugin), dispatcher = StandardTestDispatcher(testScheduler)).entry("test")!!
+        repeat(3) { entry.analyse(trail, emptyMap(), noHost).toList() }
+        assertIs<PluginStatus.Off>(entry.status.value)
+
+        fail = false
+        entry.turnOn()
+        assertEquals(PluginStatus.Active, entry.status.value)
+        assertIs<RunEvent.Event>(entry.analyse(trail, emptyMap(), noHost).toList().single(), "it runs again")
+        fail = true
+        repeat(2) { entry.analyse(trail, emptyMap(), noHost).toList() }
+        assertEquals(PluginStatus.Active, entry.status.value, "failures count afresh after turning it on")
+    }
+
+    @Test
+    fun anIncompatiblePluginStaysOff() {
+        val entry = PluginRegistry(listOf(FakePlugin(descriptor("old", min = 0, max = 0))), hostApi = 1).entry("old")!!
+        entry.turnOn()
+        assertEquals(PluginStatus.Off(OffReason.IncompatibleApi(0, 0, 1)), entry.status.value)
+    }
+
+    @Test
     fun aHangingAnalysisTimesOut() = runTest {
         val plugin = FakePlugin { _, _ -> flow { awaitCancellation() } }
         val entry = PluginRegistry(listOf(plugin), timeoutMs = 120_000, dispatcher = StandardTestDispatcher(testScheduler)).entry("test")!!

@@ -82,6 +82,16 @@ class TrailAnalysisViewModel(
     private var job: Job? = null
     private val pluginId = entry.descriptor.id
 
+    init {
+        // Turned on again (in this section or in Settings): what showed "turned off" runs again.
+        viewModelScope.launch {
+            entry.status.collect { if (it == PluginStatus.Active && _state.value?.run is AnalysisRun.Off) retry() }
+        }
+    }
+
+    /** Turns the plugin back on after it failed too often; the trail then runs again. */
+    fun turnOn() = entry.turnOn()
+
     private val title: String
         get() = entry.descriptor.contributions.filterIsInstance<Contribution.TrailAnalysis>().firstOrNull()?.title?.inLanguage(language())
             ?: entry.descriptor.name.inLanguage(language())

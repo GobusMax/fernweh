@@ -135,6 +135,17 @@ class PluginRegistry(
             }
         }
 
+        /**
+         * Turns a plugin that failed too often back on, when the user asks; its failures count
+         * afresh. One turned off for its API range stays off: it can't work with this host.
+         */
+        fun turnOn() {
+            if ((_status.value as? PluginStatus.Off)?.reason !is OffReason.Failing) return
+            failures = 0
+            _status.value = PluginStatus.Active
+            log("Plugin ${descriptor.id} turned on again")
+        }
+
         private fun fail(message: String, cause: String?) {
             failures++
             log("Plugin ${descriptor.id} failed ($failures/$maxFailures): $message${cause?.let { "; $it" }.orEmpty()}")

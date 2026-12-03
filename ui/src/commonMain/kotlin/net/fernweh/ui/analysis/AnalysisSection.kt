@@ -52,6 +52,7 @@ import net.fernweh.ui.resources.analysis_timed_out
 import net.fernweh.ui.resources.analysis_try_again
 import net.fernweh.ui.resources.consent_allow
 import net.fernweh.ui.resources.consent_text
+import net.fernweh.ui.resources.plugin_turn_on
 import net.fernweh.ui.resources.data_coarse_location
 import net.fernweh.ui.resources.data_credentials
 import net.fernweh.ui.resources.data_precise_location
@@ -86,12 +87,16 @@ fun AnalysisSection(slot: AnalysisSlot) {
                 val message = if (run.failure == Failure.TIMED_OUT) Res.string.analysis_timed_out else Res.string.analysis_crashed
                 Retry(stringResource(message, slot.pluginName), slot.onRetry)
             }
-            is AnalysisRun.Off -> Note(
-                stringResource(
-                    if (run.reason is OffReason.IncompatibleApi) Res.string.analysis_off_api else Res.string.analysis_off_failing,
-                    slot.pluginName,
-                ),
-            )
+            is AnalysisRun.Off -> if (run.reason is OffReason.IncompatibleApi) {
+                Note(stringResource(Res.string.analysis_off_api, slot.pluginName))
+            } else {
+                Text(
+                    stringResource(Res.string.analysis_off_failing, slot.pluginName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                TextButton(onClick = slot.onTurnOn) { Text(stringResource(Res.string.plugin_turn_on)) }
+            }
         }
     }
 }
@@ -177,7 +182,7 @@ fun ConsentDialog(request: ConsentRequest, onAnswer: (Boolean) -> Unit) {
     )
 }
 
-private fun DataCategory.words(): StringResource = when (this) {
+internal fun DataCategory.words(): StringResource = when (this) {
     DataCategory.COARSE_LOCATION, DataCategory.NONE -> Res.string.data_coarse_location
     DataCategory.PRECISE_LOCATION -> Res.string.data_precise_location
     DataCategory.ROUTE_GEOMETRY -> Res.string.data_route
