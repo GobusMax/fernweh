@@ -262,4 +262,6 @@
     <string name="plugin_off_failing">Turned off because it failed several times.</string>
     <string name="plugin_off_api">Turned off: it doesn’t work with this version of Fernweh.</string>
     <string name="plugin_turn_on">Turn on again</string>
+    <string name="language">Language</string>
+    <string name="language_phone">Phone’s language</string>
 </resources>

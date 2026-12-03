@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.map.label
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.hiking_pace
+import net.fernweh.ui.resources.language
 import net.fernweh.ui.resources.map_turning
 import net.fernweh.ui.resources.offline_maps
 import net.fernweh.ui.resources.offline_maps_none
@@ -67,6 +69,9 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, onPlugin: (String
     var choosingPace by rememberSaveable { mutableStateOf(false) }
     val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
     var choosingTurning by rememberSaveable { mutableStateOf(false) }
+    // Read once: choosing a language restarts the screens in it.
+    val language = remember { LanguageChoice.of(graph.languages.chosen()) }
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val plugins by graph.plugins.cards.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
     Scaffold(
@@ -112,12 +117,18 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, onPlugin: (String
                 },
                 modifier = Modifier.clickable { choosingPace = true },
             )
-            HorizontalDivider()
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.map_turning)) },
                 supportingContent = { Text(stringResource(turning.label())) },
                 modifier = Modifier.clickable { choosingTurning = true },
             )
+            if (graph.languages.canChoose) {
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.language)) },
+                    supportingContent = { Text(language.label()) },
+                    modifier = Modifier.clickable { choosingLanguage = true },
+                )
+            }
             HorizontalDivider()
             PluginRows(plugins, onPlugin)
         }
@@ -131,6 +142,16 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, onPlugin: (String
                 chosen?.let { scope.launch { graph.settings.setPace(it) } }
             },
             onDismiss = { choosingPace = false },
+        )
+    }
+    if (choosingLanguage) {
+        LanguageDialog(
+            current = language,
+            onChoose = {
+                choosingLanguage = false
+                graph.languages.choose(it.tag)
+            },
+            onDismiss = { choosingLanguage = false },
         )
     }
     if (choosingTurning) {

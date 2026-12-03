@@ -23,6 +23,8 @@ import net.fernweh.data.SavedView
 import net.fernweh.data.Settings
 import net.fernweh.ui.record.RecorderHost
 import net.fernweh.ui.record.NoRecorder
+import net.fernweh.ui.settings.AppLanguages
+import net.fernweh.ui.settings.PhoneLanguageOnly
 import net.fernweh.data.Recordings
 import net.fernweh.data.buildLibraryDatabase
 import net.fernweh.data.platformBlobFiles
@@ -45,6 +47,7 @@ import net.fernweh.ui.analysis.shippedPlugins
  * The app's object graph, wired by hand (docs/adr/0001-stack.md). [dataDir] is the platform's
  * private files directory; [database] is the platform's builder for the library database.
  */
+@Suppress("LongParameterList") // the platform's parts, handed in one by one (hand-wired graph)
 class AppGraph(
     private val dataDir: String,
     appVersion: String,
@@ -53,6 +56,8 @@ class AppGraph(
     network: NetworkMonitor = AlwaysOnline,
     /** The recording service; the platform provides it. */
     val recorder: RecorderHost = NoRecorder,
+    /** The app's own language, where the platform keeps one (Android 13+). */
+    val languages: AppLanguages = PhoneLanguageOnly,
 ) {
     /** The wall clock, in epoch milliseconds. */
     val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }

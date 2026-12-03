@@ -27,6 +27,7 @@ class FernwehApplication : Application() {
             log = { Log.w("FernwehNet", it) },
             network = AndroidNetworkMonitor(this),
             recorder = recorder,
+            languages = AndroidLanguages(this),
         )
         graph.start()
     }
