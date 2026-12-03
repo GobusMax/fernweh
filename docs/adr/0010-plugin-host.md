@@ -16,7 +16,7 @@ how the user agrees before data leaves the phone. The module graph (ARCHITECTURE
 - **Fault containment:** `PluginEntry.analyse` runs the plugin's flow on a worker dispatcher with a
   2-minute limit on the plugin's own time: time in host calls (terrain downloads, connector
   requests) doesn't count, so a slow connection never turns a plugin off. A crash or timeout ends that run with `RunEvent.Failed` (the screen says which
-  plugin failed and offers Try again); three failures in a session turn the plugin off. Events sent
+  plugin failed and offers Try again); three failures in a session turn the plugin off, until the user turns it on again (Settings or the trail's section, [0011](0011-settings-and-about.md)). Events sent
   before a crash still arrive (the plugin's flow runs in the host's coroutine, not behind `flowOn`).
 - **Connectors:** a connector's base URL becomes a gateway `HostRule` whose purpose names the plugin.
   A request names a connector, a path and a query; the host builds the URL. It is sent only if the
@@ -26,8 +26,8 @@ how the user agrees before data leaves the phone. The module graph (ARCHITECTURE
   redirect target.
 - **Consent:** stored in settings (`consent.<plugin>.<connector>`, dots in ids escaped), off until granted. It is asked
   when a plugin's own control uses a connector, in a dialog generated from the declaration (purpose
-  as title; plugin, data categories and host in the text); "Not now" changes nothing. Revoking comes
-  with Settings in step 7.
+  as title; plugin, data categories and host in the text); "Not now" changes nothing. It is given or
+  withdrawn with a switch on the plugin's page in Settings ([0011](0011-settings-and-about.md)).
 - **Terrain:** the host plans the tiles for the needs a plugin declared (others are ignored; at most
   400 tiles), by the same rule as Ridge Light's `TilePlanner` (a test compares them tile for tile).
   Tiles come from offline areas first, else through the gateway (never while working offline), and

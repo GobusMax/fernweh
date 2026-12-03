@@ -15,3 +15,4 @@ changes is superseded by a new record, not edited away.
 | [0008](0008-map-screen.md) | Map screen: one sheet with three heights, selection in the route, linked profile, explained numbers, no-connection causes |
 | [0009](0009-recording.md) | Recording: the database is the truth, the service follows it; started only on screen; segments across gaps |
 | [0010](0010-plugin-host.md) | Plugin host: explicit registry, contained runs, connectors with consent, terrain for plugins, plans per trail |
+| [0011](0011-settings-and-about.md) | Settings and About: generated plugin pages and privacy statement, consent you can withdraw, attribution and licences, the app's language, motion and label size on the map |
