@@ -58,7 +58,8 @@ privacy and accessibility.
    - Mapterhorn and all its terrain sources (bundled from `attribution.json`);
    - Open-Meteo (CC BY 4.0).
 
-   The map's own (i) gains "© Mapterhorn".
+   The map's own (i) was to gain "© Mapterhorn"; maplibre-compose 0.20 doesn't list a runtime
+   source's credit, so About carries it (see the ledger ruling).
 9. **Accessibility statement:**
    - the target (WCAG 2.2 AA) and how it was last checked;
    - what works and the known gaps;

@@ -61,7 +61,9 @@ fun rememberFernwehMapState(
 ): MapState? {
     // Labels follow the phone's text size (Android 14 scales large text less than small, as here).
     val labelScale = with(LocalDensity.current) { LABEL_SP.sp.toPx() / LABEL_SP.dp.toPx() }.toDouble()
-    val style by produceState<String?>(null, baseMap, labelScale) { value = scaleLabels(baseMap.styleJson(), labelScale) }
+    val style by produceState<String?>(null, baseMap, labelScale) {
+        value = scaleLabels(baseMap.styleJson(), labelScale)
+    }
     // The map's content is set once; reading this state inside it redraws the outlines when they change.
     val currentOutlines = rememberUpdatedState(outlines)
     val json = style ?: return null
@@ -94,6 +96,8 @@ private fun TerrainShading() {
         encoding = RasterDemEncoding.Terrarium,
     ) {
         maxZoom = TileSets.mapterhorn.maxZoom
+        // Declared for correctness; maplibre-compose 0.20's (i) doesn't list it (it shows the
+        // base style's tile set credits only), so About > Map and data sources credits Mapterhorn.
         attributionHtml = MAPTERHORN_ATTRIBUTION
     }
     Anchor.Below("waterway_tunnel") {

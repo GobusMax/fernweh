@@ -61,6 +61,7 @@ import net.fernweh.ui.resources.privacy_every_request
 import net.fernweh.ui.resources.privacy_intro
 import net.fernweh.ui.resources.privacy_map_tiles
 import net.fernweh.ui.resources.privacy_not_allowed
+import net.fernweh.ui.resources.privacy_same_area
 import net.fernweh.ui.resources.privacy_sent
 import net.fernweh.ui.resources.privacy_terrain_plugins
 import net.fernweh.ui.resources.privacy_work_offline
@@ -127,9 +128,10 @@ fun PrivacyScreen(cards: List<PluginCard>, version: String, onPlugin: (String) -
                     headlineContent = { Text(stringResource(Res.string.plugin_terrain)) },
                     supportingContent = {
                         val names = recipient.analysedBy.joinToString(", ") { it.inLanguage(language) }
+                        // Always after the map tiles: "the same area" says it once.
                         Text(
                             if (names.isEmpty()) {
-                                stringResource(Res.string.privacy_area, recipient.host)
+                                stringResource(Res.string.privacy_same_area, recipient.host)
                             } else {
                                 stringResource(Res.string.privacy_terrain_plugins, recipient.host, names)
                             },
@@ -191,7 +193,9 @@ fun TerrainSourcesScreen(onBack: () -> Unit) {
     PageFrame(stringResource(Res.string.terrain_sources), onBack) { modifier ->
         LazyColumn(modifier) {
             item { LinkRow("Mapterhorn", stringResource(Res.string.terrain_sources_intro), "https://mapterhorn.com/attribution") }
-            items(sources) { s -> LinkRow(s.producer, "${s.name} · ${s.license}", s.website) }
+            items(byProducer(sources)) { (producer, datasets) ->
+                LinkRow(producer, datasets.joinToString("\n") { "${it.name} · ${it.license}" }, datasets.first().website)
+            }
         }
     }
 }

@@ -45,7 +45,8 @@ and attribution lists. Here they should come from the same declarations the app 
     Natural Earth and Open-Meteo, written once in Sources;
   - Mapterhorn's elevation sources, all of them, bundled from its `attribution.json` (it gives no
     coverage areas, so "only the sources of this area" isn't possible);
-  - the map's own (i) credits Mapterhorn.
+  - the map's own (i) can't credit Mapterhorn yet: maplibre-compose 0.20 lists only the base
+    style's tile set credits, not those of sources the map adds (the hillshade). About does.
 - **Open-source libraries:** the AboutLibraries Gradle plugin (Android variant) lists the release
   build's libraries with their licences into a raw resource at build time, in offline mode: no
   network, reproducible. The app shows the list with its own screen (no UI dependency).

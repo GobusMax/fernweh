@@ -257,7 +257,7 @@
     <string name="trigger_user">wenn du es anforderst</string>
     <string name="trigger_app">automatisch</string>
     <string name="plugin_terrain">Gelände</string>
-    <string name="plugin_terrain_from">um die Tour, von %1$s</string>
+    <string name="plugin_terrain_from">Um die Tour, von %1$s</string>
     <string name="plugin_version">Version %1$s</string>
     <string name="plugin_off_failing">Ausgeschaltet, weil es mehrmals fehlgeschlagen ist.</string>
     <string name="plugin_off_api">Ausgeschaltet: Es funktioniert mit dieser Fernweh-Version nicht.</string>
@@ -277,7 +277,7 @@
     <string name="privacy_sent">Gesendet nur, wenn nötig</string>
     <string name="privacy_map_tiles">Kartenkacheln</string>
     <string name="privacy_area">An %1$s: der Ausschnitt, den du ansiehst oder herunterlädst</string>
-    <string name="privacy_terrain_plugins">An %1$s: der Ausschnitt, den du ansiehst oder herunterlädst, und das Gelände um Touren, die %2$s auswertet</string>
+    <string name="privacy_terrain_plugins">An %1$s: derselbe Ausschnitt und das Gelände um Touren, die %2$s auswertet</string>
     <string name="privacy_connector_to">%1$s, an %2$s, %3$s</string>
     <string name="privacy_allowed">Nur mit deiner Zustimmung: jetzt erlaubt</string>
     <string name="privacy_not_allowed">Nur mit deiner Zustimmung: jetzt nicht erlaubt</string>
@@ -292,9 +292,9 @@
     <string name="source_mapterhorn">Gelände und Schummerung, aus %1$d Höhenquellen</string>
     <string name="source_open_meteo">Wolkenprognose für Ridge Light, CC BY 4.0</string>
     <string name="terrain_sources">Höhenquellen</string>
-    <string name="terrain_sources_intro">Mapterhorn fügt diese Datensätze zum Gelände zusammen, das die Karte und Ridge Light nutzen.</string>
+    <string name="terrain_sources_intro">Fügt diese Datensätze zum Gelände zusammen, das die Karte und Ridge Light nutzen.</string>
     <string name="accessibility">Barrierefreiheit</string>
-    <string name="a11y_target">Fernweh soll WCAG 2.2 AA erfüllen. Zuletzt geprüft im Dezember 2026 unter Android 14 mit TalkBack, doppelter Textgröße, auf Deutsch und im dunklen Design, von den Entwicklern, nicht durch eine unabhängige Prüfung.</string>
+    <string name="a11y_target">Fernweh soll WCAG 2.2 AA erfüllen. Die Entwickler haben es im Dezember 2026 unter Android 14 geprüft: Namen und Rollen für Screenreader, doppelte Textgröße, Deutsch und dunkles Design. Eine unabhängige Prüfung gab es nicht.</string>
     <string name="a11y_works">Was funktioniert</string>
     <string name="a11y_works_text">TalkBack benennt jedes Bedienelement und liest das Höhenprofil als Distanz und Höhe vor. Für jedes Ziehen gibt es eine Schaltfläche oder ein Tippen. Text wächst bis auf die doppelte Größe, die Kartenbeschriftung auch. Farbe trägt nie allein eine Bedeutung: Linien unterscheiden sich auch im Muster. Mit „Animationen entfernen“ springt die Karte, statt sich zu bewegen.</string>
     <string name="a11y_gaps">Bekannte Lücken</string>
@@ -302,4 +302,5 @@
     <string name="a11y_report">Problem melden</string>
     <string name="a11y_report_text">Funktioniert etwas für dich nicht? Sag es uns auf GitHub.</string>
     <string name="open_source_libraries">Open-Source-Bibliotheken</string>
+    <string name="privacy_same_area">An %1$s: derselbe Ausschnitt</string>
 </resources>
