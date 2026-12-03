@@ -23,9 +23,8 @@ import kotlin.time.Clock
 class RidgeLightPlugin(private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }) : FernwehPlugin {
     override val descriptor: PluginDescriptor = DESCRIPTOR
 
-    private val analysis by lazy { RidgeLightAnalysis(now) }
-
-    override fun trailAnalysis(): RidgeLightAnalysis = analysis
+    /** A new analysis each time: the host keeps one, and asks again to start afresh. */
+    override fun trailAnalysis(): RidgeLightAnalysis = RidgeLightAnalysis(now)
 
     companion object {
         const val ID = "ridgelight"

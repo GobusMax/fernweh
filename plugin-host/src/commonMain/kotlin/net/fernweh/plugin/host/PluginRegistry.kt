@@ -27,6 +27,7 @@ import net.fernweh.plugin.api.PluginHost
 import net.fernweh.plugin.api.SnapshotPoint
 import net.fernweh.plugin.api.TerrainNeed
 import net.fernweh.plugin.api.TerrainResult
+import net.fernweh.plugin.api.TrailAnalysisV1
 import net.fernweh.plugin.api.TrailSnapshot
 
 sealed interface PluginStatus {
@@ -94,7 +95,10 @@ class PluginRegistry(
         private val _status = MutableStateFlow(initial)
         val status: StateFlow<PluginStatus> = _status.asStateFlow()
         private var failures = 0
-        private val analysis by lazy { plugin.trailAnalysis() }
+        /** The plugin's analysis, made when first needed and again after [turnOn] (as a restart would). */
+        private var analysis: TrailAnalysisV1? = null
+
+        private fun analysis(): TrailAnalysisV1? = analysis ?: plugin.trailAnalysis().also { analysis = it }
 
         /**
          * Runs the plugin's trail analysis. Its events pass through; a crash or timeout ends the
@@ -109,7 +113,7 @@ class PluginRegistry(
             val timed = TimedHost(host)
             var timedOut = false
             try {
-                val events = analysis?.analyse(trail, plan, timed) ?: error("${descriptor.id} has no trail analysis")
+                val events = analysis()?.analyse(trail, plan, timed) ?: error("${descriptor.id} has no trail analysis")
                 coroutineScope {
                     // In this coroutine (not flowOn), so events sent before a crash still arrive.
                     val run = launch { withContext(dispatcher) { events.collect { send(RunEvent.Event(it)) } } }
@@ -136,12 +140,14 @@ class PluginRegistry(
         }
 
         /**
-         * Turns a plugin that failed too often back on, when the user asks; its failures count
-         * afresh. One turned off for its API range stays off: it can't work with this host.
+         * Turns a plugin that failed too often back on, when the user asks: its failures count afresh
+         * and its analysis is made anew. One turned off for its API range stays off: it can't work
+         * with this host.
          */
         fun turnOn() {
             if ((_status.value as? PluginStatus.Off)?.reason !is OffReason.Failing) return
             failures = 0
+            analysis = null // whatever it kept from its failures goes, as with a restart
             _status.value = PluginStatus.Active
             log("Plugin ${descriptor.id} turned on again")
         }

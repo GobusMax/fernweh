@@ -73,4 +73,13 @@ class AppGraphTest {
         val db = Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase()
         return Settings(db).workOffline().also { db.close() }
     }
+
+    @Test
+    fun workOfflineTurnedOnBeforeTheSettingIsReadStaysOn() = runBlocking<Unit> {
+        val graph = graph()
+        graph.gateway.offline.value = true // the switch is usable at once; the stored value (off) arrives later
+        graph.loadMapView()
+        assertEquals(true, graph.gateway.offline.value, "the user's choice wins over the older stored value")
+        withTimeout(5_000) { while (!storedWorkOffline()) delay(50) }
+    }
 }

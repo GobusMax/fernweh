@@ -103,10 +103,11 @@ class TrailAnalysisViewModelTest {
     }
     private val trail = TrailSnapshot("t1", "Rigi", listOf(SnapshotPoint(0.0, 47.0, 8.5, 1000.0, 0)), 1.0)
     private val created = mutableListOf<TrailAnalysisViewModel>()
+    private var language = "en"
 
     private fun viewModel(): TrailAnalysisViewModel {
         val registry = PluginRegistry(listOf(plugin), dispatcher = Dispatchers.Unconfined)
-        return TrailAnalysisViewModel(registry.entries.single(), { host }, plans, consents, { "en" }).also { created += it }
+        return TrailAnalysisViewModel(registry.entries.single(), { host }, plans, consents, { language }).also { created += it }
     }
 
     @BeforeTest
@@ -197,6 +198,18 @@ class TrailAnalysisViewModelTest {
         analysis = { flow { emit(AnalysisEvent.Problem(Text("Too short", "Zu kurz"))) } }
         vm.turnOn()
         assertEquals(AnalysisRun.Problem("Too short"), vm.state.value!!.run, "the trail runs again at once")
+    }
+
+    @Test
+    fun anotherLanguageShowsTheTrailAgainInIt() = vmTest {
+        plans.set("sun", "t1", mapOf("start" to "9"))
+        val vm = viewModel()
+        vm.show(trail)
+        assertEquals("Sun and shade", vm.state.value!!.title)
+        language = "de" // chosen in Settings; the view model outlives the screens' restart
+        vm.show(trail)
+        assertEquals("Sonne und Schatten", vm.state.value!!.title)
+        assertEquals(2, runs.size, "the plugin's own texts (legend, summary) are made again in the new language")
     }
 
     @Test

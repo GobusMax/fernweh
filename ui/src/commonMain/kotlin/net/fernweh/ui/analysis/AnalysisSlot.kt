@@ -31,7 +31,8 @@ class AnalysisSlot(
 @Composable
 fun rememberAnalysisSlot(vm: TrailAnalysisViewModel, selected: TrailView?, now: () -> Long): AnalysisSlot? {
     val snapshot = remember(selected?.details, selected?.estimate?.pace) { selected?.let(::snapshotOf) }
-    LaunchedEffect(snapshot) { vm.show(snapshot) }
+    // The language too: chosen in Settings, it restarts the screens but not the view model.
+    LaunchedEffect(snapshot, Locale.current.language) { vm.show(snapshot) }
     val ui by vm.state.collectAsState()
     val current = ui ?: return null
     val language = Locale.current.language

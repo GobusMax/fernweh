@@ -75,6 +75,7 @@ class PluginRegistryTest {
         fail = true
         repeat(2) { entry.analyse(trail, emptyMap(), noHost).toList() }
         assertEquals(PluginStatus.Active, entry.status.value, "failures count afresh after turning it on")
+        assertEquals(2, plugin.created, "like a restart, turning it on starts from a fresh analysis (no state from the failures)")
     }
 
     @Test

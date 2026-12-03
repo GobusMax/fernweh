@@ -28,7 +28,10 @@ public annotation class ExperimentalTrailAnalysis
 public interface FernwehPlugin {
     public val descriptor: PluginDescriptor
 
-    /** The trail analysis, if the descriptor contributes one. */
+    /**
+     * A new trail analysis, if the descriptor contributes one. The host keeps it while the plugin
+     * is on, and asks for a new one when the user turns the plugin on again after failures.
+     */
     @ExperimentalTrailAnalysis
     public fun trailAnalysis(): TrailAnalysisV1? = null
 }

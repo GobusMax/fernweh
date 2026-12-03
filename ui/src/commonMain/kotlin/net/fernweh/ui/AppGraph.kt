@@ -146,7 +146,8 @@ class AppGraph(
     internal suspend fun loadMapView() {
         if (_mapViewReady.value) return
         var offline = settings.workOffline()
-        gateway.offline.value = offline
+        // Set only if still untouched: a switch flipped while this was read is the newer choice (and is stored below).
+        gateway.offline.compareAndSet(false, offline)
         scope.launch {
             gateway.offline.collect {
                 if (it != offline) {

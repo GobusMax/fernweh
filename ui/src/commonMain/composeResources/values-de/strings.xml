@@ -274,7 +274,7 @@
     <string name="opens_in_browser">Öffnet im Browser</string>
     <string name="privacy">Datenschutz</string>
     <string name="privacy_intro">Kein Konto, kein Tracking, keine Absturzberichte. Deine Touren, Aufzeichnungen und dein Standort bleiben auf dem Telefon.</string>
-    <string name="privacy_sent">Gesendet nur, wenn nötig</string>
+    <string name="privacy_sent">Nur gesendet, wenn nötig</string>
     <string name="privacy_map_tiles">Kartenkacheln</string>
     <string name="privacy_area">An %1$s: der Ausschnitt, den du ansiehst oder herunterlädst</string>
     <string name="privacy_terrain_plugins">An %1$s: derselbe Ausschnitt und das Gelände um Touren, die %2$s auswertet</string>

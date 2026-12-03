@@ -79,6 +79,9 @@ class TrailAnalysisViewModel(
     val descriptor: PluginDescriptor get() = entry.descriptor
 
     private var trail: TrailSnapshot? = null
+
+    /** The language [state]'s texts were made in. */
+    private var shownIn: String? = null
     private var job: Job? = null
     private val pluginId = entry.descriptor.id
 
@@ -96,11 +99,18 @@ class TrailAnalysisViewModel(
         get() = entry.descriptor.contributions.filterIsInstance<Contribution.TrailAnalysis>().firstOrNull()?.title?.inLanguage(language())
             ?: entry.descriptor.name.inLanguage(language())
 
-    /** Shows [snapshot] (null: no trail). The same trail at the same pace keeps its result. */
+    /**
+     * Shows [snapshot] (null: no trail). The same trail at the same pace, in the same language,
+     * keeps its result; in another language (chosen in Settings) it runs again, as the plugin's
+     * own texts are made in the language of the run.
+     */
     fun show(snapshot: TrailSnapshot?) {
-        if (snapshot?.let(::keyOf) == trail?.let(::keyOf) && (snapshot == null || _state.value != null)) return
+        val sameTrail = snapshot?.let(::keyOf) == trail?.let(::keyOf)
+        val shownAlready = _state.value != null && shownIn == language()
+        if (sameTrail && (snapshot == null || shownAlready)) return
         job?.cancel()
         trail = snapshot
+        shownIn = language()
         if (snapshot == null) {
             _state.value = null
             return
