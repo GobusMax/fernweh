@@ -26,7 +26,8 @@ and attribution lists. Here they should come from the same declarations the app 
   - its terrain downloads and version;
   - why it is off.
 
-  "Turn on again" (`PluginEntry.turnOn`) resets the failure count of a plugin turned off for failing,
+  "Turn on again" (`PluginEntry.turnOn`) resets the failure count of a plugin turned off for failing
+  and asks it for a fresh analysis, as a restart would,
   in Settings or in the trail's section. The section then runs again. A plugin outside the API range
   stays off.
 
