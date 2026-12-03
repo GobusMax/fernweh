@@ -50,7 +50,8 @@ import net.fernweh.ui.analysis.shippedPlugins
 @Suppress("LongParameterList") // the platform's parts, handed in one by one (hand-wired graph)
 class AppGraph(
     private val dataDir: String,
-    appVersion: String,
+    /** The app's version name, for About and the User-Agent. */
+    val appVersion: String,
     database: RoomDatabase.Builder<FernwehDatabase>,
     log: (String) -> Unit = {},
     network: NetworkMonitor = AlwaysOnline,

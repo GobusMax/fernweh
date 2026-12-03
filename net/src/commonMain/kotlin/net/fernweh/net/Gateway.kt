@@ -60,6 +60,9 @@ class Gateway(
     private val onFailure: (String) -> Unit = {},
 ) {
     private val rules = rules.associateBy { it.host.lowercase() }
+
+    /** Every host requests may go to; the privacy statement names exactly these. */
+    val hosts: Set<String> get() = rules.keys
     private val permits = this.rules.mapValues { Semaphore(it.value.maxParallel) }
     private val client = HttpClient(engine) {
         expectSuccess = false

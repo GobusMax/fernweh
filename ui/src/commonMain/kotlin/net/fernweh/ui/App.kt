@@ -55,6 +55,12 @@ import net.fernweh.ui.resources.nav_library
 import net.fernweh.ui.resources.nav_map
 import net.fernweh.ui.resources.nav_settings
 import net.fernweh.ui.resources.offline_maps
+import net.fernweh.ui.about.AboutLinks
+import net.fernweh.ui.about.AboutScreen
+import net.fernweh.ui.about.AccessibilityScreen
+import net.fernweh.ui.about.PrivacyScreen
+import net.fernweh.ui.about.SourcesScreen
+import net.fernweh.ui.about.TerrainSourcesScreen
 import net.fernweh.ui.settings.PluginScreen
 import net.fernweh.ui.settings.SettingsScreen
 import org.jetbrains.compose.resources.getString
@@ -137,8 +143,34 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             graph,
                             onOfflineMaps = { backStack.add(Route.OfflineMaps) },
                             onPlugin = { backStack.add(Route.Plugin(it)) },
+                            onAbout = { backStack.add(Route.About) },
                         )
                     }
+                    entry<Route.About> {
+                        AboutScreen(
+                            graph.appVersion,
+                            AboutLinks(
+                                onPrivacy = { backStack.add(Route.Privacy) },
+                                onSources = { backStack.add(Route.Sources) },
+                                onAccessibility = { backStack.add(Route.Accessibility) },
+                            ),
+                            onBack = { backStack.pop(Route.About) },
+                        )
+                    }
+                    entry<Route.Privacy> {
+                        val cards by graph.plugins.cards.collectAsState(emptyList())
+                        PrivacyScreen(
+                            cards,
+                            graph.appVersion,
+                            onPlugin = { backStack.add(Route.Plugin(it)) },
+                            onBack = { backStack.pop(Route.Privacy) },
+                        )
+                    }
+                    entry<Route.Sources> {
+                        SourcesScreen(onTerrainSources = { backStack.add(Route.TerrainSources) }, onBack = { backStack.pop(Route.Sources) })
+                    }
+                    entry<Route.TerrainSources> { TerrainSourcesScreen(onBack = { backStack.pop(Route.TerrainSources) }) }
+                    entry<Route.Accessibility> { AccessibilityScreen(onBack = { backStack.pop(Route.Accessibility) }) }
                     entry<Route.Plugin> { key ->
                         val card by remember(key.id) { graph.plugins.card(key.id) }.collectAsState(null)
                         PluginScreen(

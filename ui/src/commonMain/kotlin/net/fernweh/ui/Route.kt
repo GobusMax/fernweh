@@ -39,6 +39,21 @@ sealed interface Route : NavKey {
     /** A plugin's page in Settings: what it adds and sends, its consent switches. */
     @Serializable
     data class Plugin(val id: String) : Route
+
+    @Serializable
+    data object About : Route
+
+    @Serializable
+    data object Privacy : Route
+
+    @Serializable
+    data object Sources : Route
+
+    @Serializable
+    data object TerrainSources : Route
+
+    @Serializable
+    data object Accessibility : Route
 }
 
 val routeConfiguration = SavedStateConfiguration {
@@ -50,6 +65,11 @@ val routeConfiguration = SavedStateConfiguration {
             subclass(Route.OfflineMaps::class)
             subclass(Route.SelectArea::class)
             subclass(Route.Plugin::class)
+            subclass(Route.About::class)
+            subclass(Route.Privacy::class)
+            subclass(Route.Sources::class)
+            subclass(Route.TerrainSources::class)
+            subclass(Route.Accessibility::class)
         }
     }
 }

@@ -38,6 +38,8 @@ import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
 import net.fernweh.ui.map.label
 import net.fernweh.ui.resources.Res
+import net.fernweh.ui.resources.about
+import net.fernweh.ui.resources.about_summary
 import net.fernweh.ui.resources.hiking_pace
 import net.fernweh.ui.resources.language
 import net.fernweh.ui.resources.map_turning
@@ -62,7 +64,13 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, onPlugin: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    graph: AppGraph,
+    onOfflineMaps: () -> Unit,
+    onPlugin: (String) -> Unit,
+    onAbout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val workOffline by graph.gateway.offline.collectAsState()
     val summary by graph.maps.offline.summary.collectAsState()
     val pace by graph.settings.pace.collectAsState(PacePreset.SIGNPOSTS)
@@ -131,6 +139,11 @@ fun SettingsScreen(graph: AppGraph, onOfflineMaps: () -> Unit, onPlugin: (String
             }
             HorizontalDivider()
             PluginRows(plugins, onPlugin)
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.about)) },
+                supportingContent = { Text(stringResource(Res.string.about_summary)) },
+                modifier = Modifier.clickable(onClick = onAbout),
+            )
         }
     }
     if (choosingPace) {
