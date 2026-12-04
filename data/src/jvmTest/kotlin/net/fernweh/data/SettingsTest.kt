@@ -6,6 +6,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import net.fernweh.core.pace.Pace
 import net.fernweh.core.pace.PacePreset
 import org.junit.Rule
 import java.nio.file.Files
@@ -49,15 +50,15 @@ class SettingsTest {
 
     @Test
     fun paceDefaultsToSignpostsAndPersists() = runTest {
-        assertEquals(PacePreset.SIGNPOSTS, settings.pace.first())
-        settings.setPace(PacePreset.RELAXED)
-        assertEquals(PacePreset.RELAXED, settings.pace.first())
+        assertEquals(Pace.SIGNPOSTS, settings.pace.first())
+        settings.setPace(PacePreset.RELAXED.pace)
+        assertEquals(PacePreset.RELAXED.pace, settings.pace.first())
     }
 
     @Test
     fun unknownPaceFallsBackToSignposts() = runTest {
         db.settings().put(SettingEntity("pace", "WARP"))
-        assertEquals(PacePreset.SIGNPOSTS, settings.pace.first())
+        assertEquals(Pace.SIGNPOSTS, settings.pace.first())
     }
 
     @Test
@@ -109,6 +110,14 @@ class SettingsTest {
         val points = migrated.prepare("SELECT COUNT(*) FROM recording_point").use { st -> st.step(); st.getLong(0) }
         assertEquals(0L, recordings + points)
         migrated.close()
+    }
+
+    @Test
+    fun paceKeepsAnyFactorAndReadsOldPresets() = runTest {
+        settings.setPace(Pace(1.15))
+        assertEquals(Pace(1.15), Settings(db).pace.first())
+        db.settings().put(SettingEntity("pace", "LEISURELY"))
+        assertEquals(Pace(1.4), settings.pace.first(), "a preset saved by an older version")
     }
 
     @Test

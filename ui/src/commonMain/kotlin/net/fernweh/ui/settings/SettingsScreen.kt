@@ -2,6 +2,8 @@ package net.fernweh.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -24,19 +26,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import net.fernweh.core.pace.PacePreset
+import net.fernweh.core.pace.Pace
 import net.fernweh.data.MapTurning
 import net.fernweh.ui.AppGraph
 import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
 import net.fernweh.ui.map.label
+import net.fernweh.ui.map.paceLabel
+import net.fernweh.designsystem.InfoButton
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.about
 import net.fernweh.ui.resources.about_summary
@@ -46,8 +52,10 @@ import net.fernweh.ui.resources.map_turning
 import net.fernweh.ui.resources.offline_maps
 import net.fernweh.ui.resources.offline_maps_none
 import net.fernweh.ui.resources.offline_maps_summary
-import net.fernweh.ui.resources.pace_default_keeps
-import net.fernweh.ui.resources.pace_option
+import net.fernweh.ui.resources.pace_fastest
+import net.fernweh.ui.resources.pace_slowest
+import net.fernweh.ui.resources.info_about
+import net.fernweh.ui.resources.close
 import net.fernweh.ui.resources.plugin_may_send
 import net.fernweh.ui.resources.plugin_turned_off
 import net.fernweh.ui.resources.plugins_heading
@@ -73,8 +81,7 @@ fun SettingsScreen(
 ) {
     val workOffline by graph.gateway.offline.collectAsState()
     val summary by graph.maps.offline.summary.collectAsState()
-    val pace by graph.settings.pace.collectAsState(PacePreset.SIGNPOSTS)
-    var choosingPace by rememberSaveable { mutableStateOf(false) }
+    val pace by graph.settings.pace.collectAsState(Pace.SIGNPOSTS)
     val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
     var choosingTurning by rememberSaveable { mutableStateOf(false) }
     // Read once: choosing a language restarts the screens in it.
@@ -114,17 +121,7 @@ fun SettingsScreen(
                 modifier = Modifier.clickable(onClick = onOfflineMaps),
             )
             HorizontalDivider()
-            ListItem(
-                headlineContent = { Text(stringResource(Res.string.hiking_pace)) },
-                supportingContent = {
-                    Column {
-                        Text(stringResource(Res.string.pace_option, stringResource(pace.label()), Formats.decimal(pace.factor, 2)))
-                        // The default doesn't reach trails given a pace of their own on the map.
-                        Text(stringResource(Res.string.pace_default_keeps), style = MaterialTheme.typography.bodySmall)
-                    }
-                },
-                modifier = Modifier.clickable { choosingPace = true },
-            )
+            DefaultPace(pace) { scope.launch { graph.settings.setPace(it) } }
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.map_turning)) },
                 supportingContent = { Text(stringResource(turning.label())) },
@@ -145,17 +142,6 @@ fun SettingsScreen(
                 modifier = Modifier.clickable(onClick = onAbout),
             )
         }
-    }
-    if (choosingPace) {
-        PaceDialog(
-            title = stringResource(Res.string.hiking_pace),
-            current = pace,
-            onChoose = { chosen ->
-                choosingPace = false
-                chosen?.let { scope.launch { graph.settings.setPace(it) } }
-            },
-            onDismiss = { choosingPace = false },
-        )
     }
     if (choosingLanguage) {
         LanguageDialog(
@@ -178,6 +164,45 @@ fun SettingsScreen(
         )
     }
 }
+
+/**
+ * The default walking pace on a slider, as in Ridge Light's app; saved when the drag ends. The
+ * value is named where a preset sits; ⓘ holds the rule and the presets.
+ */
+@Composable
+private fun DefaultPace(pace: Pace, onSave: (Pace) -> Unit) {
+    var dragged by remember(pace) { mutableStateOf(pace) }
+    val title = stringResource(Res.string.hiking_pace)
+    val label = paceLabel(dragged)
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            InfoButton(
+                title = title,
+                text = paceInfo(),
+                contentDescription = stringResource(Res.string.info_about, title),
+                confirmLabel = stringResource(Res.string.close),
+            )
+        }
+        Column(Modifier.padding(end = 12.dp)) {
+            PaceSlider(dragged, title, label, onChange = { dragged = it }, onChangeFinished = { onSave(dragged) })
+            SliderEnds(stringResource(Res.string.pace_fastest), stringResource(Res.string.pace_slowest))
+        }
+    }
+}
+
+/** Words under a slider's two ends; the slider's own value is spoken, so these are only seen. */
+@Composable
+internal fun SliderEnds(start: String, end: String, enabled: Boolean = true) {
+    val colour = MaterialTheme.colorScheme.onSurfaceVariant.let { if (enabled) it else it.copy(alpha = DISABLED) }
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+        Text(start, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colour)
+        Text(end, style = MaterialTheme.typography.labelMedium, color = colour)
+    }
+}
+
+private const val DISABLED = 0.38f
 
 /** The "Plugins" heading and a row per plugin: what it adds, where it may send, or that it is off. */
 @Composable

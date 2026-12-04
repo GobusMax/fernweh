@@ -72,7 +72,7 @@ private val rigiView = net.fernweh.ui.map.TrailView(
         waypoints = emptyList(),
     ),
     sections = emptyList(),
-    estimate = net.fernweh.core.pace.TimeEstimate(7200.0, true, PacePreset.SIGNPOSTS),
+    estimate = net.fernweh.core.pace.TimeEstimate(7200.0, true, PacePreset.SIGNPOSTS.pace),
     offline = null,
 )
 
@@ -193,9 +193,9 @@ class MapViewModelTest {
     fun changingPaceRecomputesTheEstimate() = runTest {
         val id = import(track("Climb", 200), "a.gpx")
         val vm = viewModel(initialTrailId = id)
-        val signposts = vm.await { it.selected?.estimate?.pace == PacePreset.SIGNPOSTS }.selected!!.estimate.movingSeconds
-        settings.setPace(PacePreset.RELAXED)
-        val relaxed = vm.await { it.selected?.estimate?.pace == PacePreset.RELAXED }.selected!!.estimate.movingSeconds
+        val signposts = vm.await { it.selected?.estimate?.pace == PacePreset.SIGNPOSTS.pace }.selected!!.estimate.movingSeconds
+        settings.setPace(PacePreset.RELAXED.pace)
+        val relaxed = vm.await { it.selected?.estimate?.pace == PacePreset.RELAXED.pace }.selected!!.estimate.movingSeconds
         assertEquals(signposts * 1.2, relaxed, 1e-6)
     }
 
@@ -203,21 +203,21 @@ class MapViewModelTest {
     fun aTrailsOwnPaceWinsOverTheDefaultUntilReset() = runTest {
         val id = import(track("Climb", 200), "a.gpx")
         val vm = viewModel(initialTrailId = id)
-        vm.await { it.selected?.estimate?.pace == PacePreset.SIGNPOSTS }
-        vm.onAction(MapAction.SetPace(PacePreset.FAST))
-        assertEquals(PacePreset.FAST, vm.await { it.selected?.estimate?.pace == PacePreset.FAST }.selected!!.trailPace)
-        settings.setPace(PacePreset.LEISURELY)
-        val still = vm.await { it.pace == PacePreset.LEISURELY && it.selected != null }.selected!!
-        assertEquals(PacePreset.FAST, still.estimate.pace, "a new default doesn't change a trail's own pace")
+        vm.await { it.selected?.estimate?.pace == PacePreset.SIGNPOSTS.pace }
+        vm.onAction(MapAction.SetPace(PacePreset.FAST.pace))
+        assertEquals(PacePreset.FAST.pace, vm.await { it.selected?.estimate?.pace == PacePreset.FAST.pace }.selected!!.trailPace)
+        settings.setPace(PacePreset.LEISURELY.pace)
+        val still = vm.await { it.pace == PacePreset.LEISURELY.pace && it.selected != null }.selected!!
+        assertEquals(PacePreset.FAST.pace, still.estimate.pace, "a new default doesn't change a trail's own pace")
         vm.onAction(MapAction.SetPace(null))
-        assertNull(vm.await { it.selected?.estimate?.pace == PacePreset.LEISURELY }.selected!!.trailPace)
+        assertNull(vm.await { it.selected?.estimate?.pace == PacePreset.LEISURELY.pace }.selected!!.trailPace)
     }
 
     @Test
     fun estimateAtAnyPaceForTheChoice() = runTest {
         val id = import(track("Climb", 200), "a.gpx")
         val view = viewModel(initialTrailId = id).await { it.selected != null }.selected!!
-        assertEquals(view.estimate.movingSeconds * 1.2, view.estimateAt(PacePreset.RELAXED).movingSeconds, 1e-6)
+        assertEquals(view.estimate.movingSeconds * 1.2, view.estimateAt(PacePreset.RELAXED.pace).movingSeconds, 1e-6)
     }
 
     @Test

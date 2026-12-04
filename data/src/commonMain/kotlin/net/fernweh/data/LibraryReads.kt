@@ -5,7 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import net.fernweh.core.pace.PacePreset
+import net.fernweh.core.pace.Pace
 import net.fernweh.core.geo.LatLon
 import net.fernweh.core.geo.Simplify
 import net.fernweh.core.gpx.GpxPoint
@@ -64,5 +64,5 @@ internal fun WaypointEntity.toGpx() = GpxWaypoint(
 
 internal fun TrailEntity.summary() = TrailSummary(
     uuid, name, Origin.valueOf(origin), createdAt, startedAt, distanceM, ascentM, descentM, durationMs,
-    pace = PacePreset.entries.firstOrNull { it.name == pace },
+    pace = Pace.of(pace),
 )

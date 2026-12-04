@@ -181,6 +181,13 @@
     <string name="profile_range">Elevation from %1$s to %2$s</string>
     <string name="trail_pace_title">Walking pace for this trail</string>
     <string name="pace_default_option">Default (%1$s)</string>
+    <string name="pace_factor">×%1$s</string>
+    <string name="pace_preset_info">%1$s (%2$s): %3$s.</string>
+    <string name="pace_slider_info">The slider sets any pace in between.</string>
+    <string name="pace_fastest">Fast</string>
+    <string name="pace_slowest">Leisurely</string>
+    <string name="info_about">About %1$s</string>
+    <string name="done">Done</string>
     <string name="map_turning">Turn map with two fingers</string>
     <string name="turning_off">Off</string>
     <string name="turning_off_text">North always stays up.</string>
@@ -192,7 +199,6 @@
     <string name="delete_text_offline">The trail, its original file and its offline map (%1$s) are removed from this phone.</string>
     <string name="export_first">Export all first</string>
     <string name="exported_copy">A copy of all trails is saved.</string>
-    <string name="pace_default_keeps">Trails with their own pace keep it.</string>
     <string name="coord_north">%1$s°&#160;N</string>
     <string name="coord_south">%1$s°&#160;S</string>
     <string name="coord_east">%1$s°&#160;E</string>

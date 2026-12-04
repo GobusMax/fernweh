@@ -181,6 +181,13 @@
     <string name="profile_range">Höhe von %1$s bis %2$s</string>
     <string name="trail_pace_title">Gehtempo für diese Tour</string>
     <string name="pace_default_option">Standard (%1$s)</string>
+    <string name="pace_factor">×%1$s</string>
+    <string name="pace_preset_info">%1$s (%2$s): %3$s.</string>
+    <string name="pace_slider_info">Mit dem Schieberegler stellst du jedes Tempo dazwischen ein.</string>
+    <string name="pace_fastest">Schnell</string>
+    <string name="pace_slowest">Gemütlich</string>
+    <string name="info_about">Info zu %1$s</string>
+    <string name="done">Fertig</string>
     <string name="map_turning">Karte mit zwei Fingern drehen</string>
     <string name="turning_off">Aus</string>
     <string name="turning_off_text">Norden bleibt immer oben.</string>
@@ -192,7 +199,6 @@
     <string name="delete_text_offline">Die Tour, ihre Originaldatei und ihre Offline-Karte (%1$s) werden von diesem Telefon entfernt.</string>
     <string name="export_first">Erst alles exportieren</string>
     <string name="exported_copy">Eine Kopie aller Touren ist gespeichert.</string>
-    <string name="pace_default_keeps">Touren mit eigenem Tempo behalten es.</string>
     <string name="coord_north">%1$s°&#160;N</string>
     <string name="coord_south">%1$s°&#160;S</string>
     <string name="coord_east">%1$s°&#160;O</string>

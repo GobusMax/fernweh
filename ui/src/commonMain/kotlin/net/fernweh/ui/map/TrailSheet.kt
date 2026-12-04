@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import net.fernweh.core.pace.Pace
 import net.fernweh.core.pace.PacePreset
 import net.fernweh.core.track.Profile
 import net.fernweh.core.track.Section
@@ -65,7 +66,8 @@ import net.fernweh.ui.Formats
 import net.fernweh.ui.RenameDialog
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.*
-import net.fernweh.ui.settings.PaceDialog
+import net.fernweh.ui.settings.TrailPaceDialog
+import net.fernweh.ui.settings.factorText
 import net.fernweh.ui.sizeText
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -85,6 +87,17 @@ fun rememberTrailWords(): TrailWords = TrailWords(
     descentLabel = stringResource(Res.string.label_descent),
     number = Formats::decimal,
 )
+
+/** "Relaxed (×1.20)", or "×1.15" between presets. */
+@Composable
+fun paceLabel(pace: Pace): String {
+    val preset = pace.preset ?: return factorText(pace)
+    return stringResource(Res.string.pace_option, stringResource(preset.label()), Formats.decimal(preset.factor, 2))
+}
+
+/** "Relaxed", or "×1.15" between presets. */
+@Composable
+fun paceName(pace: Pace): String = pace.preset?.let { stringResource(it.label()) } ?: factorText(pace)
 
 fun PacePreset.label(): StringResource = when (this) {
     PacePreset.FAST -> Res.string.pace_fast
@@ -108,7 +121,7 @@ fun TrailSheetContent(
     view: TrailView,
     height: SheetHeight,
     cursorM: Double?,
-    defaultPace: PacePreset,
+    defaultPace: Pace,
     onAction: (MapAction) -> Unit,
     onShowWhole: () -> Unit,
     onClose: () -> Unit,
@@ -158,13 +171,13 @@ private fun Header(view: TrailView, words: TrailWords, onShowWhole: () -> Unit, 
 /** Distance and climbs as plain numbers, then the walking time as a button that chooses this trail's pace. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Numbers(view: TrailView, words: TrailWords, defaultPace: PacePreset, onPace: (PacePreset?) -> Unit) {
+private fun Numbers(view: TrailView, words: TrailWords, defaultPace: Pace, onPace: (Pace?) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val time = stringResource(Res.string.estimate_about, words.duration(view.estimate.movingSeconds))
     val spokenTime = stringResource(
         Res.string.walking_time_spoken,
         words.duration(view.estimate.movingSeconds),
-        stringResource(view.estimate.pace.label()),
+        paceName(view.estimate.pace),
     )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -179,7 +192,7 @@ private fun Numbers(view: TrailView, words: TrailWords, defaultPace: PacePreset,
             )
         }
         // A trail with its own pace names it, so the time isn't mistaken for the default one.
-        val ownPace = view.trailPace?.let { stringResource(it.label()) }
+        val ownPace = view.trailPace?.let { paceName(it) }
         AssistChip(
             onClick = { choosing = true },
             label = {
@@ -200,16 +213,15 @@ private fun Numbers(view: TrailView, words: TrailWords, defaultPace: PacePreset,
         )
     }
     if (choosing) {
-        PaceDialog(
-            title = stringResource(Res.string.trail_pace_title),
+        TrailPaceDialog(
             current = view.trailPace,
+            default = defaultPace,
+            timeAt = { pace -> words.duration(view.estimateAt(pace).movingSeconds) },
             onChoose = {
                 choosing = false
                 onPace(it)
             },
             onDismiss = { choosing = false },
-            default = defaultPace,
-            timeAt = { pace -> words.duration(view.estimateAt(pace).movingSeconds) },
         )
     }
 }

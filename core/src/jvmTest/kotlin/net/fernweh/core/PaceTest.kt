@@ -4,6 +4,7 @@ import net.fernweh.core.geo.LatLon
 import net.fernweh.core.geo.Simplify
 import net.fernweh.core.gpx.GpxPoint
 import net.fernweh.core.pace.Din33466
+import net.fernweh.core.pace.Pace
 import net.fernweh.core.pace.PacePreset
 import net.fernweh.core.track.Profile
 import net.fernweh.core.track.Sections
@@ -23,7 +24,7 @@ private fun track(lengthM: Double, riseM: Double?, stepM: Double = 10.0): Profil
     return Profile.of(listOf(points))
 }
 
-private fun seconds(profile: Profile, pace: PacePreset = PacePreset.SIGNPOSTS) =
+private fun seconds(profile: Profile, pace: Pace = Pace.SIGNPOSTS) =
     Din33466.estimate(profile, Sections.of(profile), pace)
 
 class PaceTest {
@@ -46,8 +47,38 @@ class PaceTest {
     @Test
     fun paceScalesEverything() {
         val profile = track(1000.0, 300.0)
-        assertEquals(seconds(profile).movingSeconds * 0.75, seconds(profile, PacePreset.FAST).movingSeconds, 1e-6)
+        assertEquals(seconds(profile).movingSeconds * 0.75, seconds(profile, PacePreset.FAST.pace).movingSeconds, 1e-6)
         assertEquals(listOf(0.75, 0.9, 1.0, 1.2, 1.4), PacePreset.entries.map { it.factor })
+    }
+
+    @Test
+    fun storedPresetsReadAsBefore() {
+        assertEquals(Pace(1.2), Pace.of("RELAXED"))
+        assertEquals(PacePreset.RELAXED, Pace.of("RELAXED")?.preset)
+    }
+
+    @Test
+    fun anyFactorRoundTrips() {
+        assertEquals("1.15", Pace(1.15).stored)
+        assertEquals("RELAXED", Pace(1.2).stored)
+        assertEquals(Pace(1.15), Pace.of(Pace(1.15).stored))
+        assertEquals(Pace(0.6), Pace.of(Pace(0.6).stored))
+        assertEquals(null, Pace(1.15).preset)
+    }
+
+    @Test
+    fun snappedStaysInRangeOnTheSteps() {
+        assertEquals(Pace(0.6), Pace.snapped(0.42))
+        assertEquals(Pace(1.15), Pace.snapped(1.13))
+        assertEquals(Pace(1.6), Pace.snapped(9.0))
+    }
+
+    @Test
+    fun unreadablePacesAreNull() {
+        assertEquals(null, Pace.of("fast-ish"))
+        assertEquals(null, Pace.of("0"))
+        assertEquals(null, Pace.of("NaN"))
+        assertEquals(null, Pace.of(null))
     }
 
     @Test

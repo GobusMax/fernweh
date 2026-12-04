@@ -43,7 +43,7 @@ private fun view(ascent: Double?, descent: Double?) = TrailView(
         waypoints = emptyList(),
     ),
     sections = emptyList(),
-    estimate = TimeEstimate(16_800.0, ascent != null, PacePreset.SIGNPOSTS),
+    estimate = TimeEstimate(16_800.0, ascent != null, PacePreset.SIGNPOSTS.pace),
     offline = null,
 )
 

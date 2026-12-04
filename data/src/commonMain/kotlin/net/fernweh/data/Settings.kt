@@ -8,7 +8,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import net.fernweh.core.pace.PacePreset
+import net.fernweh.core.pace.Pace
 
 /** One setting: a key and its value as text. Device-local, never synced or exported. */
 @Entity(tableName = "setting")
@@ -40,9 +40,9 @@ class Settings(db: FernwehDatabase) {
     private val dao = db.settings()
 
     /** The hiking pace for time estimates; Signposts unless the user chose another. */
-    val pace: Flow<PacePreset> = dao.observe(PACE).map { v -> PacePreset.entries.firstOrNull { it.name == v } ?: PacePreset.SIGNPOSTS }
+    val pace: Flow<Pace> = dao.observe(PACE).map { Pace.of(it) ?: Pace.SIGNPOSTS }
 
-    suspend fun setPace(pace: PacePreset) = dao.put(SettingEntity(PACE, pace.name))
+    suspend fun setPace(pace: Pace) = dao.put(SettingEntity(PACE, pace.stored))
 
     /** Whether two fingers turn the map; Easy (MapLibre's own behaviour) unless the user chose another. */
     val mapTurning: Flow<MapTurning> =

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.fernweh.core.pace.Din33466
-import net.fernweh.core.pace.PacePreset
+import net.fernweh.core.pace.Pace
 import net.fernweh.core.pace.TimeEstimate
 import net.fernweh.core.track.Section
 import net.fernweh.core.track.Sections
@@ -54,10 +54,10 @@ data class TrailView(
     val offlineBytes: Long? = null,
 ) {
     /** The pace chosen for this trail; null when it walks at the default. */
-    val trailPace: PacePreset? get() = details.summary.pace
+    val trailPace: Pace? get() = details.summary.pace
 
     /** The walking time at another pace, for choosing one. */
-    fun estimateAt(pace: PacePreset): TimeEstimate = Din33466.estimate(details.profile, sections, pace)
+    fun estimateAt(pace: Pace): TimeEstimate = Din33466.estimate(details.profile, sections, pace)
 }
 
 /**
@@ -73,7 +73,7 @@ data class MapUiState(
     val cursorM: Double? = null,
     val whatsHere: List<TrailSummary>? = null,
     val problem: ConnectionProblem? = null,
-    val pace: PacePreset = PacePreset.SIGNPOSTS,
+    val pace: Pace = Pace.SIGNPOSTS,
     val offlineOffer: OfflineOffer? = null,
 ) {
     /** The sheet shows this trail (not the "Which trail?" list), so it takes the trail's own heights. */
@@ -96,7 +96,7 @@ sealed interface MapAction {
     data class Rename(val name: String) : MapAction
 
     /** Walks the selected trail at [pace]; null: at the default pace. */
-    data class SetPace(val pace: PacePreset?) : MapAction
+    data class SetPace(val pace: Pace?) : MapAction
     data object Delete : MapAction
     data object MakeOffline : MapAction
     data object ConfirmOffline : MapAction
@@ -143,7 +143,7 @@ class MapViewModel(
         }
     }
 
-    private val selectedView: Flow<Pair<Selection, PacePreset>> =
+    private val selectedView: Flow<Pair<Selection, Pace>> =
         combine(selection, settings.pace) { s, pace -> s to pace }
 
     val state: StateFlow<MapUiState> = combine(
