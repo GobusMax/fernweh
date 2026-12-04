@@ -36,6 +36,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import net.fernweh.designsystem.FernwehTheme
+import net.fernweh.designsystem.LocalDataPalette
+import net.fernweh.designsystem.DataPalette
+import androidx.compose.runtime.CompositionLocalProvider
 import net.fernweh.maps.AreaStatus
 import net.fernweh.maps.OfflineArea
 import net.fernweh.ui.library.LibraryScreen
@@ -70,7 +73,9 @@ import org.jetbrains.compose.resources.stringResource
 /** The whole app, shared by every platform's entry point. */
 @Composable
 fun App(graph: AppGraph, files: PlatformFiles) {
+    val highContrast by graph.settings.highContrastLines.collectAsState(initial = false)
     FernwehTheme {
+      CompositionLocalProvider(LocalDataPalette provides DataPalette.of(highContrast)) {
         val backStack = rememberNavBackStack(routeConfiguration, Route.Map())
         val tabs = rememberSaveable(saver = TabMemory.Saver) { TabMemory() }
         // Files shared to the app open the library, where the import result is shown.
@@ -204,6 +209,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                 },
             )
         }
+      }
     }
 }
 

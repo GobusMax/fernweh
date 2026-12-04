@@ -50,6 +50,11 @@ class Settings(db: FernwehDatabase) {
 
     suspend fun setMapTurning(turning: MapTurning) = dao.put(SettingEntity(MAP_TURNING, turning.name))
 
+    /** Whether data lines use high-contrast colours and patterns (WCAG 1.4.1, 1.4.11); off until turned on. */
+    val highContrastLines: Flow<Boolean> = dao.observe(HIGH_CONTRAST_LINES).map { it == ON }
+
+    suspend fun setHighContrastLines(on: Boolean) = dao.put(SettingEntity(HIGH_CONTRAST_LINES, if (on) ON else OFF))
+
     suspend fun mapView(): SavedView? = dao.get(MAP_VIEW)?.split(',')?.mapNotNull { it.toDoubleOrNull() }
         ?.takeIf { it.size == VIEW_PARTS }?.let { (lat, lon, zoom) -> SavedView(lat, lon, zoom) }
 
@@ -84,6 +89,7 @@ class Settings(db: FernwehDatabase) {
         const val PACE = "pace"
         const val MAP_VIEW = "map.view"
         const val MAP_TURNING = "map.turning"
+        const val HIGH_CONTRAST_LINES = "lines.high-contrast"
         const val VIEW_PARTS = 3
     }
 }

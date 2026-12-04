@@ -2,6 +2,7 @@ package net.fernweh.designsystem
 
 import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -36,20 +37,38 @@ class ContrastTest {
     }
 
     @Test
-    fun lightClassesStandOutOnTheBaseMapAndTheBandTrack() {
-        val classes = mapOf(
-            "sun" to DataColours.sun,
-            "shade" to DataColours.shade,
-            "night" to DataColours.night,
-            "unknown" to DataColours.unknown,
-        )
-        for ((name, colour) in classes) {
+    fun highContrastClassesStandOutOnTheBaseMapAndTheBandTrack() {
+        for (c in DataClass.entries) {
+            val colour = DataPalette.HighContrast.colour(c)
             for ((area, base) in baseMap) {
                 val ratio = contrast(colour, base)
-                assertTrue(ratio >= 3.0, "$name on $area: $ratio:1")
+                assertTrue(ratio >= 3.0, "$c on $area: $ratio:1")
             }
-            assertTrue(contrast(colour, DataColours.track) >= 3.0, "$name on the band's track")
-            assertTrue(contrast(colour, DataColours.gap) >= 3.0, "$name beside its dash gaps")
+            assertTrue(contrast(colour, DataColours.track) >= 3.0, "$c on the band's track")
+            assertTrue(contrast(colour, DataColours.gap) >= 3.0, "$c beside its dash gaps")
+        }
+    }
+
+    @Test
+    fun patternsShowOnlyWithHighContrastLines() {
+        for (p in DataPattern.entries) {
+            assertEquals(DataPattern.SOLID, DataPalette.Default.pattern(p), "default lines are solid")
+            assertEquals(p, DataPalette.HighContrast.pattern(p), "high contrast draws the declared pattern")
+        }
+    }
+
+    @Test
+    fun defaultPaletteIsTheCompanionApps() {
+        val expected = mapOf(
+            DataClass.SUN to Color(0xFFF0A830),
+            DataClass.PARTLY_SUN to Color(0xFFD9BC7E),
+            DataClass.CLOUDED to Color(0xFF9AA3AD),
+            DataClass.SHADE to Color(0xFF3F6FB5),
+            DataClass.NIGHT to Color(0xFF6A4C93),
+            DataClass.UNKNOWN to Color(0xFF8A8A8A),
+        )
+        for ((c, colour) in expected) {
+            assertEquals(colour, DataPalette.Default.colour(c), "$c")
         }
     }
 

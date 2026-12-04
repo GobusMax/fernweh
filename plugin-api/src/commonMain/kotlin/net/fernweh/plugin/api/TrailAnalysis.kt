@@ -44,12 +44,18 @@ public data class AnalysisResult(
 /** A stretch of the trail, from [fromM] to [toM] along it, in class [classId]. */
 public data class ClassedStretch(val fromM: Double, val toM: Double, val classId: String)
 
-/** How the host shows a class: a label, a colour from the host's tokens and a line pattern (never colour alone). */
+/**
+ * How the host shows a class: a label, a colour from the host's tokens and a line pattern. The host
+ * draws the pattern when the user turned on high-contrast lines, so give each class its own.
+ */
 public data class LegendEntry(val classId: String, val label: String, val colour: DataColour, val pattern: LinePattern)
 
-/** The host's data colours, readable on the map and in the profile (the host checks their contrast). */
-public enum class DataColour { SUN, SHADE, NIGHT, UNKNOWN }
+/**
+ * The host's data colours. The host picks the shades: its default look, or high-contrast ones that
+ * it checks against the map. PARTLY_SUN is sun between clouds; CLOUDED is sun behind clouds.
+ */
+public enum class DataColour { SUN, SHADE, NIGHT, UNKNOWN, PARTLY_SUN, CLOUDED }
 
-public enum class LinePattern { SOLID, DASHED, DOTTED, DASH_DOT }
+public enum class LinePattern { SOLID, DASHED, DOTTED, DASH_DOT, LONG_DASH, DASH_DOT_DOT }
 
 public data class SummaryRow(val label: String, val value: String)

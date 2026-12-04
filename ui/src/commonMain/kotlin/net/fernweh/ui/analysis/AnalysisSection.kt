@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
+import net.fernweh.designsystem.LocalDataPalette
 import net.fernweh.designsystem.PatternSwatch
 import net.fernweh.plugin.api.AnalysisResult
 import net.fernweh.plugin.api.ConnectorKind
@@ -128,7 +129,8 @@ private fun Result(result: AnalysisResult) {
     ) {
         result.legend.forEach { entry ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PatternSwatch(entry.colour.colour(), entry.pattern.pattern(), Modifier.padding(end = 12.dp))
+                val palette = LocalDataPalette.current
+                PatternSwatch(entry.colourIn(palette), entry.patternIn(palette), Modifier.padding(end = 12.dp))
                 LabelAndValue(entry.label, values[entry.label], Modifier.weight(1f))
             }
         }

@@ -1,7 +1,8 @@
 package net.fernweh.ui.analysis
 
 import net.fernweh.core.track.ProfilePoint
-import net.fernweh.designsystem.DataColours
+import net.fernweh.designsystem.DataClass
+import net.fernweh.designsystem.DataPalette
 import net.fernweh.designsystem.DataPattern
 import net.fernweh.core.geo.LatLon
 import net.fernweh.plugin.api.AnalysisResult
@@ -35,9 +36,9 @@ class AnalysisDrawingTest {
 
     @Test
     fun bandFollowsTheStretches() {
-        val band = bandOf(result)
+        val band = bandOf(result, DataPalette.HighContrast)
         assertEquals(3, band.size)
-        assertEquals(DataColours.sun, band[0].colour)
+        assertEquals(DataPalette.HighContrast.colour(DataClass.SUN), band[0].colour)
         assertEquals(DataPattern.DASHED, band[1].pattern)
         assertEquals(50.0 to 250.0, band[1].fromM to band[1].toM)
     }
@@ -51,15 +52,30 @@ class AnalysisDrawingTest {
     }
 
     @Test
+    fun defaultLinesAreSolidInTheCompanionAppsColours() {
+        val lines = classedLines(points, result, DataPalette.Default)
+        assertEquals(setOf(null), lines.map { it.dash }.toSet())
+        val colours = setOf(DataPalette.Default.colour(DataClass.SUN), DataPalette.Default.colour(DataClass.SHADE))
+        assertEquals(colours, lines.map { it.colour }.toSet())
+        assertEquals(setOf(DataPattern.SOLID), bandOf(result, DataPalette.Default).map { it.pattern }.toSet())
+    }
+
+    @Test
+    fun cloudTokensHaveTheirOwnClasses() {
+        assertEquals(DataClass.PARTLY_SUN, DataColour.PARTLY_SUN.dataClass())
+        assertEquals(DataClass.CLOUDED, DataColour.CLOUDED.dataClass())
+    }
+
+    @Test
     fun linesFollowTheStretches() {
-        val lines = classedLines(points, result)
+        val lines = classedLines(points, result, DataPalette.HighContrast)
         assertEquals(2, lines.size, "one entry per class")
-        val sun = lines.first { it.colour == DataColours.sun }
+        val sun = lines.first { it.colour == DataPalette.HighContrast.colour(DataClass.SUN) }
         assertEquals(null, sun.dash)
         // 0–50 m: from the start to halfway to the second point; 250–300 m: in the second part.
         assertEquals(listOf(LatLon(47.0, 8.0), LatLon(47.0, 8.05)), sun.lines[0].map { it.round() })
         assertEquals(listOf(LatLon(47.5, 8.25), LatLon(47.5, 8.3)), sun.lines[1].map { it.round() })
-        val shade = lines.first { it.colour == DataColours.shade }
+        val shade = lines.first { it.colour == DataPalette.HighContrast.colour(DataClass.SHADE) }
         // 50–250 m crosses the gap between the parts: two lines, nothing drawn across the gap.
         assertEquals(
             listOf(listOf(LatLon(47.0, 8.05), LatLon(47.0, 8.1), LatLon(47.0, 8.2)), listOf(LatLon(47.5, 8.2), LatLon(47.5, 8.25))),

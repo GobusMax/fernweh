@@ -4,6 +4,7 @@ import net.fernweh.plugin.api.AnalysisResult
 import net.fernweh.ui.analysis.AnalysisRun
 import net.fernweh.ui.analysis.AnalysisSection
 import net.fernweh.ui.analysis.AnalysisSlot
+import net.fernweh.designsystem.LocalDataPalette
 import net.fernweh.ui.analysis.bandOf
 import net.fernweh.ui.analysis.classAt
 
@@ -245,7 +246,7 @@ private fun ProfileOrNote(view: TrailView, cursorM: Double?, words: TrailWords, 
         lowest = lowest,
         rangeDescription = stringResource(Res.string.profile_range, lowest, highest),
         cursorLabel = cursorM?.let { d -> describeProfilePoint(words, d, profile.at(d).ele, slope = null) },
-        band = remember(analysis) { analysis?.let(::bandOf).orEmpty() },
+        band = LocalDataPalette.current.let { palette -> remember(analysis, palette) { analysis?.let { bandOf(it, palette) }.orEmpty() } },
     )
 }
 

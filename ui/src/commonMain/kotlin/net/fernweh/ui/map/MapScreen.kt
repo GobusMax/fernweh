@@ -4,6 +4,7 @@ import net.fernweh.ui.analysis.AnalysisDialogs
 import net.fernweh.ui.analysis.AnalysisRun
 import net.fernweh.ui.analysis.AnalysisSlot
 import net.fernweh.ui.analysis.TrailAnalysisViewModel
+import net.fernweh.designsystem.LocalDataPalette
 import net.fernweh.ui.analysis.classedLines
 import net.fernweh.ui.analysis.rememberAnalysisSlot
 
@@ -505,8 +506,9 @@ private fun SyncOverlay(
     val selected = remember(details) { details?.let { MapTrail(it.summary.id, it.lines) } }
     val cursor = state.cursorM?.let { m -> details?.profile?.takeIf { it.points.isNotEmpty() }?.at(m)?.let { LatLon(it.lat, it.lon) } }
     val result = (analysis?.ui?.run as? AnalysisRun.Done)?.result?.takeIf { analysis.ui.trailId == details?.summary?.id }
-    val classed = remember(result, details) {
-        if (result == null || details == null) emptyList() else classedLines(details.profile.points, result)
+    val palette = LocalDataPalette.current
+    val classed = remember(result, details, palette) {
+        if (result == null || details == null) emptyList() else classedLines(details.profile.points, result, palette)
     }
     SideEffect {
         overlay.library = library

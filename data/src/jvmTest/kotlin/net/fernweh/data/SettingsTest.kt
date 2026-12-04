@@ -112,6 +112,15 @@ class SettingsTest {
     }
 
     @Test
+    fun highContrastLinesAreRemembered() = runTest {
+        assertEquals(false, settings.highContrastLines.first(), "off until the user turns them on")
+        settings.setHighContrastLines(true)
+        assertEquals(true, Settings(db).highContrastLines.first())
+        settings.setHighContrastLines(false)
+        assertEquals(false, settings.highContrastLines.first())
+    }
+
+    @Test
     fun workOfflineIsRemembered() = runTest {
         assertEquals(false, settings.workOffline(), "online until the user turns it on")
         settings.setWorkOffline(true)

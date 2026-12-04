@@ -3,6 +3,7 @@ package net.fernweh.designsystem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -11,17 +12,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 
-/**
- * Colours of classed stretches along a trail (Ridge Light's light classes), the same on the map,
- * in the profile's band and in the legend. They reach 3:1 against the base map's areas, the band's
- * [track] and the white [gap] between dashes (ContrastTest); each class also has its own pattern.
- */
+/** Colours shared by both [DataPalette]s. */
 object DataColours {
-    val sun = Color(0xFFA84300)
-    val shade = Color(0xFF3C4F76)
-    val night = Color(0xFF212121)
-    val unknown = Color(0xFF616161)
-
     /** The band's background: the base map's own, so the band looks like the line on the map. */
     val track = Color(0xFFF8F4F0)
 
@@ -29,8 +21,51 @@ object DataColours {
     val gap = Color.White
 }
 
-/** How a class's line is drawn, so classes never differ by colour alone. */
-enum class DataPattern { SOLID, DASHED, DOTTED, DASH_DOT }
+/** The light classes a plugin's colour tokens stand for, the same on the map, in profiles and legends. */
+enum class DataClass { SUN, PARTLY_SUN, CLOUDED, SHADE, NIGHT, UNKNOWN }
+
+/**
+ * How classed stretches are drawn. [Default] is Ridge Light's own look: its colours, solid lines.
+ * [HighContrast] ("High-contrast lines" in Settings) uses colours that reach 3:1 against the base
+ * map, the band's track and the dash gaps (ContrastTest), and draws each class in the pattern its
+ * plugin declared, so classes never differ by colour alone.
+ */
+class DataPalette private constructor(val highContrast: Boolean) {
+    fun colour(c: DataClass): Color = (if (highContrast) HIGH_CONTRAST else COMPANION).getValue(c)
+
+    /** The pattern to draw for a class declared as [declared]: solid unless [highContrast]. */
+    fun pattern(declared: DataPattern): DataPattern = if (highContrast) declared else DataPattern.SOLID
+
+    companion object {
+        val Default = DataPalette(highContrast = false)
+        val HighContrast = DataPalette(highContrast = true)
+
+        fun of(highContrast: Boolean) = if (highContrast) HighContrast else Default
+
+        private val COMPANION = mapOf(
+            DataClass.SUN to Color(0xFFF0A830),
+            DataClass.PARTLY_SUN to Color(0xFFD9BC7E),
+            DataClass.CLOUDED to Color(0xFF9AA3AD),
+            DataClass.SHADE to Color(0xFF3F6FB5),
+            DataClass.NIGHT to Color(0xFF6A4C93),
+            DataClass.UNKNOWN to Color(0xFF8A8A8A),
+        )
+        private val HIGH_CONTRAST = mapOf(
+            DataClass.SUN to Color(0xFFA84300),
+            DataClass.PARTLY_SUN to Color(0xFF7A5518),
+            DataClass.CLOUDED to Color(0xFF55606C),
+            DataClass.SHADE to Color(0xFF3C4F76),
+            DataClass.NIGHT to Color(0xFF212121),
+            DataClass.UNKNOWN to Color(0xFF616161),
+        )
+    }
+}
+
+/** The palette in use: the default, or high contrast when the user turned it on. */
+val LocalDataPalette = staticCompositionLocalOf { DataPalette.Default }
+
+/** How a class's line is drawn when high-contrast lines are on, so classes never differ by colour alone. */
+enum class DataPattern { SOLID, DASHED, DOTTED, DASH_DOT, LONG_DASH, DASH_DOT_DOT }
 
 /** A stretch of the trail, [fromM] to [toM], in [colour] and [pattern]. */
 data class BandPiece(val fromM: Double, val toM: Double, val colour: Color, val pattern: DataPattern)
@@ -42,6 +77,8 @@ private fun DataPattern.seen(): FloatArray? = when (this) {
     DataPattern.DASHED -> floatArrayOf(2f, 1.5f)
     DataPattern.DOTTED -> floatArrayOf(1f, 1.5f)
     DataPattern.DASH_DOT -> floatArrayOf(2f, 1.2f, 1f, 1.2f)
+    DataPattern.LONG_DASH -> floatArrayOf(3f, 1.5f)
+    DataPattern.DASH_DOT_DOT -> floatArrayOf(2f, 1.2f, 1f, 1.2f, 1f, 1.2f)
 }
 
 /**
@@ -71,7 +108,7 @@ internal fun DrawScope.drawBand(pieces: List<BandPiece>, lengthM: Double) {
 
 private fun DrawScope.drawPatternLine(colour: Color, pattern: DataPattern, from: Offset, to: Offset, stroke: Float) {
     // Dots are round caps on (almost) empty dashes; solid and dashed lines keep their ends square.
-    val round = pattern == DataPattern.DOTTED || pattern == DataPattern.DASH_DOT
+    val round = pattern == DataPattern.DOTTED || pattern == DataPattern.DASH_DOT || pattern == DataPattern.DASH_DOT_DOT
     val effect = pattern.intervals(round)?.let { PathEffect.dashPathEffect(FloatArray(it.size) { i -> it[i] * stroke }) }
     drawLine(colour, from, to, strokeWidth = stroke, cap = if (round) StrokeCap.Round else StrokeCap.Butt, pathEffect = effect)
 }

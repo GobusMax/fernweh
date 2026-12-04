@@ -187,7 +187,9 @@ public final class net/fernweh/plugin/api/DataCategory : java/lang/Enum {
 }
 
 public final class net/fernweh/plugin/api/DataColour : java/lang/Enum {
+	public static final field CLOUDED Lnet/fernweh/plugin/api/DataColour;
 	public static final field NIGHT Lnet/fernweh/plugin/api/DataColour;
+	public static final field PARTLY_SUN Lnet/fernweh/plugin/api/DataColour;
 	public static final field SHADE Lnet/fernweh/plugin/api/DataColour;
 	public static final field SUN Lnet/fernweh/plugin/api/DataColour;
 	public static final field UNKNOWN Lnet/fernweh/plugin/api/DataColour;
@@ -240,7 +242,9 @@ public final class net/fernweh/plugin/api/LegendEntry {
 public final class net/fernweh/plugin/api/LinePattern : java/lang/Enum {
 	public static final field DASHED Lnet/fernweh/plugin/api/LinePattern;
 	public static final field DASH_DOT Lnet/fernweh/plugin/api/LinePattern;
+	public static final field DASH_DOT_DOT Lnet/fernweh/plugin/api/LinePattern;
 	public static final field DOTTED Lnet/fernweh/plugin/api/LinePattern;
+	public static final field LONG_DASH Lnet/fernweh/plugin/api/LinePattern;
 	public static final field SOLID Lnet/fernweh/plugin/api/LinePattern;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lnet/fernweh/plugin/api/LinePattern;
