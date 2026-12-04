@@ -14,6 +14,9 @@ import net.fernweh.plugin.api.TerrainNeed
 import net.fernweh.plugin.api.Text
 import net.fernweh.plugin.api.Trigger
 import net.ridgelight.core.dem.TilePlanner
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.time.Clock
 
 /**
@@ -23,8 +26,13 @@ import kotlin.time.Clock
 class RidgeLightPlugin(private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }) : FernwehPlugin {
     override val descriptor: PluginDescriptor = DESCRIPTOR
 
-    /** A new analysis each time: the host keeps one, and asks again to start afresh. */
-    override fun trailAnalysis(): RidgeLightAnalysis = RidgeLightAnalysis(now)
+    private val _state = MutableStateFlow<RidgeLightState?>(null)
+
+    /** What Ridge Light's own section and profile draw: the last analysed trail's, from every analysis this plugin made. */
+    internal val state: StateFlow<RidgeLightState?> = _state.asStateFlow()
+
+    /** A new analysis each time: the host keeps one, and asks again to start afresh (nothing of the old one shows). */
+    override fun trailAnalysis(): RidgeLightAnalysis = RidgeLightAnalysis(now, _state).also { _state.value = null }
 
     companion object {
         const val ID = "ridgelight"

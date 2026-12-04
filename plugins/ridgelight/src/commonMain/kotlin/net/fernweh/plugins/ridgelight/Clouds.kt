@@ -2,44 +2,44 @@ package net.fernweh.plugins.ridgelight
 
 import net.fernweh.plugin.api.ConnectorResult
 import net.fernweh.plugin.api.PluginHost
-import net.ridgelight.core.analysis.SunResult
 import net.ridgelight.core.geo.LatLon
+import net.ridgelight.core.route.SampledRoute
 import net.ridgelight.core.weather.OpenMeteo
-import net.ridgelight.core.weather.SkyReport
+import net.ridgelight.core.weather.RouteForecast
 import net.ridgelight.core.weather.WeatherException
 import kotlin.math.roundToLong
 
 /** What came of asking for clouds. */
 internal sealed interface CloudOutcome {
-    /** [report] is null when the forecast doesn't cover the hike's hours. */
-    class Forecast(val report: SkyReport?, val fetchedAt: Long) : CloudOutcome
+    /** The whole forecast period along the route; it may still miss the hike's hours. */
+    class Forecast(val forecast: RouteForecast, val fetchedAt: Long) : CloudOutcome
 
     data object NoConsent : CloudOutcome
 
     data object Offline : CloudOutcome
 
     data object Failed : CloudOutcome
-
-    data object TooFar : CloudOutcome
 }
 
 /**
  * The cloud forecast along a trail from Open-Meteo, through the host's connector: at most six
- * places, rounded to 0.01° (about 1 km), for the days of the hike; kept per trail for three hours.
+ * places, rounded to 0.01° (about 1 km), for the whole forecast period (today, UTC, and the 15 days
+ * after it), so one request serves any start and the comparison of days; kept per trail for three
+ * hours. A forecast fetched before [forecastAfter] is fetched again (Refresh); if that fails, the
+ * one there is stays in use.
  */
 internal class Clouds(private val now: () -> Long) {
-    suspend fun forecast(host: PluginHost, trailId: String, result: SunResult): CloudOutcome {
-        val departure = result.departureUtc
-        val arrival = departure + (result.duration * MILLIS).toLong()
+    suspend fun forecast(host: PluginHost, trailId: String, route: SampledRoute, forecastAfter: Long): CloudOutcome {
         val t = now()
-        if (departure > t + (OpenMeteo.FORECAST_DAYS - 1) * DAY_MS || arrival < t - OpenMeteo.PAST_DAYS * DAY_MS) return CloudOutcome.TooFar
-        val places = OpenMeteo.places(result.route, maxPoints = MAX_PLACES).map {
+        val places = OpenMeteo.places(route, maxPoints = MAX_PLACES).map {
             OpenMeteo.Place(it.distance, LatLon(round(it.position.lat), round(it.position.lon)))
         }
-        val (path, query) = split(OpenMeteo.url(places, isoDateUtc(departure), isoDateUtc(arrival)))
+        val (path, query) = split(OpenMeteo.url(places, isoDateUtc(t), isoDateUtc(t + (OpenMeteo.FORECAST_DAYS - 1) * DAY_MS)))
         val key = query.entries.joinToString("&") { "${it.key}=${it.value}" }
-        val fetched = cached(host, trailId, key, t) ?: fetch(host, trailId, path, query, key, t)
-        return if (fetched is Fetched.Json) read(host, result, places, fetched) else (fetched as Fetched.Not).outcome
+        val stored = cached(host, trailId, key, t)
+        val fetched = stored?.takeIf { it.at >= forecastAfter }
+            ?: fetch(host, trailId, path, query, key, t).let { if (it is Fetched.Not && stored != null) stored else it }
+        return if (fetched is Fetched.Json) read(host, places, fetched) else (fetched as Fetched.Not).outcome
     }
 
     private sealed interface Fetched {
@@ -56,15 +56,15 @@ internal class Clouds(private val now: () -> Long) {
             is ConnectorResult.Failed -> Fetched.Not(CloudOutcome.Failed).also { host.log("forecast failed: ${answer.reason}") }
         }
 
-    private fun read(host: PluginHost, result: SunResult, places: List<OpenMeteo.Place>, json: Fetched.Json): CloudOutcome = try {
-        CloudOutcome.Forecast(SkyReport.of(result, OpenMeteo.parse(json.text, places)), json.at)
+    private fun read(host: PluginHost, places: List<OpenMeteo.Place>, json: Fetched.Json): CloudOutcome = try {
+        CloudOutcome.Forecast(OpenMeteo.parse(json.text, places), json.at)
     } catch (e: WeatherException) {
         host.log("forecast unreadable: ${e.message}")
         CloudOutcome.Failed
     }
 
     /** The trail's last forecast, if it was for the same request and is less than three hours old. */
-    private suspend fun cached(host: PluginHost, trailId: String, key: String, t: Long): Fetched? {
+    private suspend fun cached(host: PluginHost, trailId: String, key: String, t: Long): Fetched.Json? {
         val parts = host.storage.get(CACHE, trailId)?.split('\n', limit = 3) ?: return null
         val at = parts.getOrNull(0)?.toLongOrNull()
         val fresh = at != null && at <= t && t - at < MAX_AGE_MS
@@ -76,7 +76,6 @@ internal class Clouds(private val now: () -> Long) {
         const val MAX_PLACES = 6
         const val MAX_AGE_MS = 3 * 3_600_000L
         const val DAY_MS = 86_400_000L
-        const val MILLIS = 1000
         const val HUNDREDTHS = 100.0
 
         fun round(degrees: Double) = (degrees * HUNDREDTHS).roundToLong() / HUNDREDTHS

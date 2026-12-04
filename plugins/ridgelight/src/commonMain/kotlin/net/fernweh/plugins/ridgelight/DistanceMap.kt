@@ -24,6 +24,26 @@ internal class DistanceMap private constructor(private val engine: DoubleArray, 
         return trail[lo] + f * (trail[hi] - trail[lo])
     }
 
+    /** The engine's distance at [trailDistance]; at a gap between parts, where the part before it ends. */
+    fun engineDistance(trailDistance: Double): Double {
+        if (trail.isEmpty()) return 0.0
+        if (trailDistance <= trail.first()) return engine.first()
+        if (trailDistance >= trail.last()) return engine.last()
+        var lo = 0
+        var hi = trail.size - 1
+        while (hi - lo > 1) {
+            val m = (lo + hi) ushr 1
+            if (trail[m] < trailDistance) lo = m else hi = m
+        }
+        val span = trail[hi] - trail[lo]
+        val f = if (span > 0) (trailDistance - trail[lo]) / span else 0.0
+        return engine[lo] + f * (engine[hi] - engine[lo])
+    }
+
+    /** Where the trail starts and ends, in its own distances. */
+    val trailStart: Double get() = trail.firstOrNull() ?: 0.0
+    val trailEnd: Double get() = trail.lastOrNull() ?: 0.0
+
     companion object {
         private const val DUPLICATE_M = 0.5
 

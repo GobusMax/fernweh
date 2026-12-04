@@ -20,7 +20,8 @@ import kotlin.test.assertTrue
 
 class CloudsTest {
     private var now = ZonedDateTime.parse("2026-06-20T18:00:00+02:00").toInstant().toEpochMilli()
-    private val analysis = RidgeLightPlugin { now }.trailAnalysis()
+    private val plugin = RidgeLightPlugin { now }
+    private val analysis = plugin.trailAnalysis()
     private val start = ZonedDateTime.parse("2026-06-21T11:00:00+02:00").toInstant().toEpochMilli()
     private val withClouds = mapOf(RidgeLightPlan.START to start.toString(), RidgeLightPlan.CLOUDS to "true")
     private val locale = Locale.getDefault()
@@ -49,7 +50,7 @@ class CloudsTest {
     private fun AnalysisResult.input(label: String) = inputs.single { it.label == label }.value
 
     @Test
-    fun pointsAreRoundedAndAtMostSix() = runTest {
+    fun oneRequestCoversTheWholeForecast() = runTest {
         val host = FakeHost().apply { answer = { _, q -> overcast(q) } }
         run(straightTrail(points = 300), withClouds, host) // 15 km
         val (path, query) = host.requests.single()
@@ -58,15 +59,16 @@ class CloudsTest {
         val lons = query.getValue("longitude").split(',').map { it.toDouble() }
         assertEquals(6, lats.size)
         for (v in lats + lons) assertEquals(Math.round(v * 100) / 100.0, v, 1e-9, "$v is rounded to 0.01°")
-        assertEquals("2026-06-21", query["start_date"])
+        assertEquals("2026-06-20", query["start_date"], "today (UTC)")
+        assertEquals("2026-07-05", query["end_date"], "and the 15 days after it")
     }
 
     @Test
     fun cloudsAddTheSkyToTheSummary() = runTest {
         val host = FakeHost().apply { answer = { _, q -> overcast(q) } }
         val r = run(straightTrail(), withClouds, host)
-        assertEquals(listOf("sun"), r.stretches.map { it.classId }.distinct(), "the map keeps the terrain's light")
-        val behind = r.summary.single { it.label == "Sun behind clouds" }
+        assertEquals(listOf("clouded"), r.stretches.map { it.classId }.distinct())
+        val behind = r.summary.single { it.label == "Behind clouds" }
         assertTrue(behind.value.endsWith("(100%)"), behind.value)
         assertTrue(r.input("Clouds").startsWith("Open-Meteo.com forecast from 18:00"), r.input("Clouds"))
         assertTrue(r.accessibleSummary.contains("sun behind clouds for"), r.accessibleSummary)
@@ -109,12 +111,39 @@ class CloudsTest {
     }
 
     @Test
-    fun noRequestBeyondTheForecast() = runTest {
+    fun beyondTheForecastTheTerrainAloneCounts() = runTest {
         val host = FakeHost().apply { answer = { _, q -> overcast(q) } }
         val later = mapOf(RidgeLightPlan.START to (start + 30L * 86_400_000).toString(), RidgeLightPlan.CLOUDS to "true")
         val r = run(straightTrail(), later, host)
-        assertEquals(emptyList(), host.requests)
-        assertEquals("no forecast that far ahead", r.input("Clouds"))
+        assertEquals(1, host.requests.size, "the forecast still compares the days it has")
+        assertEquals(listOf("sun"), r.stretches.map { it.classId }.distinct())
+        assertEquals("no forecast for this date yet", r.input("Clouds"))
+        assertEquals(CloudStatus.NotForDate, plugin.state.value!!.clouds)
+    }
+
+    @Test
+    fun forecastAfterSkipsTheCache() = runTest {
+        val host = FakeHost().apply { answer = { _, q -> overcast(q) } }
+        run(straightTrail(), withClouds, host)
+        now += 60_000
+        val refresh = withClouds + (RidgeLightPlan.FORECAST_AFTER to now.toString())
+        run(straightTrail(), refresh, host)
+        assertEquals(2, host.requests.size, "Refresh asks again")
+        run(straightTrail(), refresh, host)
+        assertEquals(2, host.requests.size, "the new forecast is kept")
+        assertEquals(CloudStatus.Ready(now), plugin.state.value!!.clouds)
+    }
+
+    @Test
+    fun aFailedRefreshKeepsTheForecast() = runTest {
+        val host = FakeHost().apply { answer = { _, q -> overcast(q) } }
+        run(straightTrail(), withClouds, host)
+        val fetched = now
+        now += 60_000
+        host.answer = { _, _ -> ConnectorResult.Offline }
+        val r = run(straightTrail(), withClouds + (RidgeLightPlan.FORECAST_AFTER to now.toString()), host)
+        assertEquals(listOf("clouded"), r.stretches.map { it.classId }.distinct())
+        assertEquals(CloudStatus.Ready(fetched), plugin.state.value!!.clouds)
     }
 
     @Test
@@ -122,7 +151,7 @@ class CloudsTest {
         val host = FakeHost().apply { answer = { _, q -> overcast(q, cover = 0) } }
         val r = run(straightTrail(), withClouds, host)
         assertEquals(listOf("Sun"), r.summary.map { it.label }, "the sun row already says it")
-        assertTrue(r.input("Clouds").endsWith(": no clouds in front of the sun (CC BY 4.0)"), r.input("Clouds"))
-        assertTrue(r.accessibleSummary.endsWith("With the cloud forecast: no clouds in front of the sun."), r.accessibleSummary)
+        assertEquals("Open-Meteo.com forecast from 18:00 (CC BY 4.0)", r.input("Clouds"))
+        assertTrue(!r.accessibleSummary.contains("cloud"), r.accessibleSummary)
     }
 }

@@ -1,7 +1,6 @@
 package net.fernweh.plugins.ridgelight
 
 import net.fernweh.plugin.api.Text
-import net.ridgelight.core.analysis.Light
 import net.ridgelight.core.weather.SkyLight
 import kotlin.math.roundToInt
 
@@ -29,19 +28,24 @@ internal object Words {
         "Das Gelände um diese Tour konnte nicht geladen werden. Versuch es später noch einmal.",
     )
 
-    fun label(light: Light): Text = when (light) {
-        Light.SUN -> Text("Sun", "Sonne")
-        Light.TERRAIN_SHADE -> Text("Terrain shade", "Geländeschatten")
-        Light.BELOW_HORIZON -> Text("Sun below horizon", "Sonne unter dem Horizont")
-        Light.UNKNOWN -> Text("Unknown", "Unbekannt")
+    /** The light along the hike, terrain and clouds combined (as Ridge Light's own app names it). */
+    fun label(light: SkyLight): Text = when (light) {
+        SkyLight.SUN -> Text("Sun", "Sonne")
+        SkyLight.SUN_AND_CLOUDS -> Text("Sun and clouds", "Sonne und Wolken")
+        SkyLight.CLOUDED -> Text("Behind clouds", "Hinter Wolken")
+        SkyLight.SHADE -> Text("Terrain shade", "Geländeschatten")
+        SkyLight.DARK -> Text("Sun below horizon", "Sonne unter dem Horizont")
+        SkyLight.UNKNOWN -> Text("Unknown", "Unbekannt")
     }
 
     /** For the spoken summary, in a sentence: "sun", "terrain shade", "the sun below the horizon". */
-    private fun spoken(light: Light): Text = when (light) {
-        Light.SUN -> Text("sun", "Sonne")
-        Light.TERRAIN_SHADE -> Text("terrain shade", "Geländeschatten")
-        Light.BELOW_HORIZON -> Text("the sun below the horizon", "Sonne unter dem Horizont")
-        Light.UNKNOWN -> Text("unknown light", "unbekanntes Licht")
+    private fun spoken(light: SkyLight): Text = when (light) {
+        SkyLight.SUN -> Text("sun", "Sonne")
+        SkyLight.SUN_AND_CLOUDS -> Text("sun between clouds", "Sonne zwischen Wolken")
+        SkyLight.CLOUDED -> Text("sun behind clouds", "Sonne hinter Wolken")
+        SkyLight.SHADE -> Text("terrain shade", "Geländeschatten")
+        SkyLight.DARK -> Text("the sun below the horizon", "Sonne unter dem Horizont")
+        SkyLight.UNKNOWN -> Text("unknown light", "unbekanntes Licht")
     }
 
     private const val MINUTE = 60
@@ -76,7 +80,7 @@ internal object Words {
     }
 
     /** "Estimate for a start at 09:00: sun for 2 hours 10 minutes, terrain shade for 1 hour." */
-    fun accessible(start: String, parts: List<Pair<Light, Double>>, language: String): String {
+    fun accessible(start: String, parts: List<Pair<SkyLight, Double>>, language: String): String {
         val de = language.startsWith("de")
         val list = parts.joinToString(", ") { (light, s) ->
             val what = spoken(light).inLanguage(language)
@@ -94,42 +98,18 @@ internal object Words {
     val cloudsOff = Text("not included", "nicht berücksichtigt")
     val loadingClouds = Text("Loading the cloud forecast", "Wolkenprognose laden")
 
-    /** Clouds in front of the sun, for the summary (the clear rest is the sun row's); shade and darkness stay as the terrain has them. */
-    val skyLights = listOf(SkyLight.SUN_AND_CLOUDS, SkyLight.CLOUDED)
-
-    fun skyLabel(light: SkyLight): Text = when (light) {
-        SkyLight.CLOUDED -> Text("Sun behind clouds", "Sonne hinter Wolken")
-        else -> Text("Sun and clouds", "Sonne und Wolken")
-    }
-
-    private val noClouds = Text("no clouds in front of the sun", "keine Wolken vor der Sonne")
-
-    /** " With the cloud forecast: sun behind clouds for 20 minutes." (empty without a forecast). */
-    fun accessibleSky(forecast: Boolean, rows: List<Pair<SkyLight, Double>>, language: String): String {
-        if (!forecast) return ""
-        val de = language.startsWith("de")
-        val intro = if (de) " Mit der Wolkenprognose: " else " With the cloud forecast: "
-        if (rows.isEmpty()) return intro + noClouds.inLanguage(language) + "."
-        val list = rows.joinToString(", ") { (light, s) ->
-            val what = skyLabel(light).inLanguage(language).replaceFirstChar { if (de) it else it.lowercaseChar() }
-            if (de) "$what ${spokenDuration(s, language)}" else "$what for ${spokenDuration(s, language)}"
+    fun cloudsInput(status: CloudStatus, language: String): String = when (status) {
+        CloudStatus.Off -> cloudsOff
+        CloudStatus.Loading -> Text("loading…", "lädt…")
+        is CloudStatus.Ready -> Text(
+            "Open-Meteo.com forecast from ${clockText(status.fetchedAt)} (CC BY 4.0)",
+            "Open-Meteo.com-Prognose von ${clockText(status.fetchedAt)} (CC BY 4.0)",
+        )
+        CloudStatus.NotForDate -> Text("no forecast for this date yet", "für dieses Datum noch keine Prognose")
+        is CloudStatus.Unavailable -> when (status.reason) {
+            CloudOutcome.NoConsent -> Text("not included: Open-Meteo isn’t allowed", "nicht berücksichtigt: Open-Meteo ist nicht erlaubt")
+            CloudOutcome.Offline -> Text("not loaded: no connection, or working offline", "nicht geladen: keine Verbindung oder offline")
+            else -> Text("couldn’t be loaded", "konnte nicht geladen werden")
         }
-        return if (de) " Mit der Wolkenprognose: $list." else " With the cloud forecast: $list."
-    }
-
-    fun cloudsInput(outcome: CloudOutcome?, language: String): String = when (outcome) {
-        null -> cloudsOff
-        is CloudOutcome.Forecast -> outcome.report?.let { report ->
-            val clear = skyLights.none { report.seconds(it) > 0 }
-            val note = if (clear) Text(": ${noClouds.en}", ": ${noClouds.de}") else Text("", "")
-            Text(
-                "Open-Meteo.com forecast from ${clockText(outcome.fetchedAt)}${note.en} (CC BY 4.0)",
-                "Open-Meteo.com-Prognose von ${clockText(outcome.fetchedAt)}${note.de} (CC BY 4.0)",
-            )
-        } ?: Text("no forecast for those hours", "keine Prognose für diese Stunden")
-        CloudOutcome.NoConsent -> Text("not included: Open-Meteo isn’t allowed", "nicht berücksichtigt: Open-Meteo ist nicht erlaubt")
-        CloudOutcome.Offline -> Text("not loaded: no connection, or working offline", "nicht geladen: keine Verbindung oder offline")
-        CloudOutcome.Failed -> Text("couldn’t be loaded", "konnte nicht geladen werden")
-        CloudOutcome.TooFar -> Text("no forecast that far ahead", "keine Prognose so weit im Voraus")
     }.inLanguage(language)
 }
