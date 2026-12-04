@@ -185,7 +185,7 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             card,
                             onBack = { backStack.pop(key) },
                             onConsent = { connector, granted -> scope.launch { graph.plugins.setConsent(key.id, connector, granted) } },
-                            onTurnOn = { graph.plugins.turnOn(key.id) },
+                            onSetOn = { on -> scope.launch { graph.plugins.setOn(key.id, on) } },
                         )
                     }
                     entry<Route.OfflineMaps> {

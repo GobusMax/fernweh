@@ -139,7 +139,7 @@ class AppGraph(
     }
 
     /**
-     * Reads the saved map view and "Work offline", then keeps saving changes (one writer each, so
+     * Reads the saved map view, "Work offline" and the plugins turned off, then keeps saving changes (one writer each, so
      * no older value wins). Maps wait for this, so nothing is requested before Work offline is known.
      */
     @OptIn(FlowPreview::class)
@@ -156,6 +156,8 @@ class AppGraph(
                 }
             }
         }
+        // Plugins the user turned off stay off from the start: no run, no request, before the map shows.
+        plugins.loadTurnedOff()
         settings.mapView()?.let { mapView.value = MapView(it.lat, it.lon, it.zoom) }
         var stored = mapView.value
         _mapViewReady.value = true

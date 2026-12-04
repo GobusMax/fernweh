@@ -62,6 +62,7 @@ data class SavedView(val lat: Double, val lon: Double, val zoom: Double)
  * The app's settings, kept in the library database (schema 2). Unknown or unreadable values fall
  * back to the defaults, so a value written by a newer version never breaks an older one.
  */
+@Suppress("TooManyFunctions") // a getter and a setter per setting
 class Settings(db: FernwehDatabase) {
     private val dao = db.settings()
 
@@ -102,6 +103,13 @@ class Settings(db: FernwehDatabase) {
     /** [consent], as it changes (for the plugin page's switch). */
     fun consentFlow(pluginId: String, connectorId: String): Flow<Boolean> =
         dao.observe(consentKey(pluginId, connectorId)).map { it == GRANTED }
+
+    /** Whether plugin [pluginId] is on; on until the user turns it off. */
+    suspend fun pluginOn(pluginId: String): Boolean = dao.get(pluginKey(pluginId)) != OFF
+
+    suspend fun setPluginOn(pluginId: String, on: Boolean) = dao.put(SettingEntity(pluginKey(pluginId), if (on) ON else OFF))
+
+    private fun pluginKey(pluginId: String) = "plugin.${escapeId(pluginId)}.on"
 
     /** `consent.<plugin>.<connector>`, with '.' and '%' in the ids escaped so two pairs never share a key. */
     private fun consentKey(pluginId: String, connectorId: String) = "consent.${escapeId(pluginId)}.${escapeId(connectorId)}"

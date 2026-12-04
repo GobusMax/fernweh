@@ -269,6 +269,7 @@
     <string name="plugin_off_failing">Ausgeschaltet, weil es mehrmals fehlgeschlagen ist.</string>
     <string name="plugin_off_api">Ausgeschaltet: Es funktioniert mit dieser Fernweh-Version nicht.</string>
     <string name="plugin_turn_on">Wieder einschalten</string>
+    <string name="plugin_use">%1$s verwenden</string>
     <string name="language">Sprache</string>
     <string name="language_phone">Sprache des Telefons</string>
     <string name="about">Info</string>

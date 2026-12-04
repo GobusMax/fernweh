@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -41,7 +40,7 @@ import net.fernweh.ui.resources.plugin_sends_to
 import net.fernweh.ui.resources.plugin_sends_to_yours
 import net.fernweh.ui.resources.plugin_terrain
 import net.fernweh.ui.resources.plugin_terrain_from
-import net.fernweh.ui.resources.plugin_turn_on
+import net.fernweh.ui.resources.plugin_use
 import net.fernweh.ui.resources.plugin_version
 import net.fernweh.ui.resources.trigger_app
 import net.fernweh.ui.resources.trigger_user
@@ -58,7 +57,7 @@ fun PluginScreen(
     card: PluginCard?,
     onBack: () -> Unit,
     onConsent: (connectorId: String, granted: Boolean) -> Unit,
-    onTurnOn: () -> Unit,
+    onSetOn: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val language = Locale.current.language
@@ -73,6 +72,13 @@ fun PluginScreen(
     ) { padding ->
         if (card == null) return@Scaffold
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).verticalScroll(rememberScrollState())) {
+            val on = card.off == null
+            val canRun = card.off !is OffReason.IncompatibleApi
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.plugin_use, card.name.inLanguage(language))) },
+                trailingContent = { Switch(checked = on, onCheckedChange = null, enabled = canRun) },
+                modifier = Modifier.toggleable(on, enabled = canRun, role = Role.Switch, onValueChange = onSetOn),
+            )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(card.description.inLanguage(language), style = MaterialTheme.typography.bodyLarge)
                 for (title in card.contributions) {
@@ -83,7 +89,7 @@ fun PluginScreen(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-                card.off?.let { Off(it, onTurnOn) }
+                card.off?.takeIf { it != OffReason.TurnedOff }?.let { Off(it) }
             }
             HorizontalDivider()
             for (connection in card.connections) ConnectionRow(connection, language) { onConsent(connection.connectorId, it) }
@@ -105,7 +111,7 @@ fun PluginScreen(
 }
 
 @Composable
-private fun Off(reason: OffReason, onTurnOn: () -> Unit) {
+private fun Off(reason: OffReason) {
     val failing = reason is OffReason.Failing
     Text(
         stringResource(if (failing) Res.string.plugin_off_failing else Res.string.plugin_off_api),
@@ -113,7 +119,6 @@ private fun Off(reason: OffReason, onTurnOn: () -> Unit) {
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
     )
-    if (failing) TextButton(onClick = onTurnOn) { Text(stringResource(Res.string.plugin_turn_on)) }
 }
 
 /** A connector: its purpose, then what it sends, to whom and when; a switch when it needs consent. */

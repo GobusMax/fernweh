@@ -62,6 +62,8 @@ import net.fernweh.ui.resources.info_about
 import net.fernweh.ui.resources.close
 import net.fernweh.ui.resources.plugin_may_send
 import net.fernweh.ui.resources.plugin_turned_off
+import net.fernweh.ui.resources.plugin_use
+import net.fernweh.plugin.host.OffReason
 import net.fernweh.ui.resources.plugins_heading
 import net.fernweh.ui.resources.settings_title
 import net.fernweh.ui.resources.work_offline
@@ -142,7 +144,7 @@ fun SettingsScreen(
                 )
             }
             HorizontalDivider()
-            PluginRows(plugins, onPlugin)
+            PluginRows(plugins, onPlugin) { id, on -> scope.launch { graph.plugins.setOn(id, on) } }
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.about)) },
                 supportingContent = { Text(stringResource(Res.string.about_summary)) },
@@ -248,7 +250,7 @@ private const val DISABLED = 0.38f
 
 /** The "Plugins" heading and a row per plugin: what it adds, where it may send, or that it is off. */
 @Composable
-private fun PluginRows(plugins: List<PluginCard>, onPlugin: (String) -> Unit) {
+private fun PluginRows(plugins: List<PluginCard>, onPlugin: (String) -> Unit, onSetOn: (String, Boolean) -> Unit) {
     if (plugins.isEmpty()) return
     val language = Locale.current.language
     Text(
@@ -263,11 +265,21 @@ private fun PluginRows(plugins: List<PluginCard>, onPlugin: (String) -> Unit) {
         ListItem(
             headlineContent = { Text(plugin.name.inLanguage(language)) },
             supportingContent = {
-                if (plugin.off != null) {
+                if (plugin.off != null && plugin.off != OffReason.TurnedOff) {
                     Text(stringResource(Res.string.plugin_turned_off), color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(parts.joinToString(" · "))
                 }
+            },
+            trailingContent = {
+                val name = plugin.name.inLanguage(language)
+                val use = stringResource(Res.string.plugin_use, name)
+                Switch(
+                    checked = plugin.off == null,
+                    onCheckedChange = { onSetOn(plugin.id, it) },
+                    enabled = plugin.off !is OffReason.IncompatibleApi,
+                    modifier = Modifier.semantics { contentDescription = use },
+                )
             },
             modifier = Modifier.clickable { onPlugin(plugin.id) },
         )

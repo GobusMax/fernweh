@@ -20,10 +20,12 @@ import net.fernweh.plugin.api.PluginHost
 import net.fernweh.plugin.host.ConsentStore
 import net.fernweh.plugin.host.Connectors
 import net.fernweh.plugin.host.PluginDataStore
+import net.fernweh.plugin.host.OffReason
 import net.fernweh.plugin.host.PluginEntry
 import net.fernweh.plugin.host.PluginHostFor
 import net.fernweh.plugin.host.PluginPlans
 import net.fernweh.plugin.host.PluginRegistry
+import net.fernweh.plugin.host.PluginStatus
 import net.fernweh.plugin.host.TerrainKey
 import net.fernweh.plugin.host.TerrainPlanner
 import net.fernweh.plugin.host.TerrainService
@@ -99,18 +101,34 @@ class PluginServices(
     /** The user's answer on a plugin's page: [granted] or withdrawn consent for its connector. */
     suspend fun setConsent(pluginId: String, connectorId: String, granted: Boolean) = settings.setConsent(pluginId, connectorId, granted)
 
-    /** Turns plugin [id] back on after it failed too often. */
-    fun turnOn(id: String) = registry.entry(id)?.turnOn()
+    /** Turns plugin [id] on or off, and remembers it. Turning on also brings back one that failed too often. */
+    suspend fun setOn(id: String, on: Boolean) {
+        val entry = registry.entry(id) ?: return
+        if (on) entry.turnOn() else entry.turnOff()
+        settings.setPluginOn(id, on)
+    }
 
-    private val terrainNeeds = registry.descriptors.flatMap { it.terrainNeeds }.distinct()
+    /** Turns off the plugins the user turned off before; done before anything is shown. */
+    suspend fun loadTurnedOff() {
+        for (entry in registry.entries) if (!settings.pluginOn(entry.descriptor.id)) entry.turnOff()
+    }
 
     /**
      * The terrain tiles plugins ask for around a trail's profile [points] (what their runs get as
      * the trail), planned as the host plans their runs: kept with a trail made available offline.
+     * Plugins the user turned off, or that can't run with this host, ask for none.
      */
-    fun terrainTiles(points: List<ProfilePoint>): Set<TileKey> =
-        TerrainPlanner.tiles(terrainNeeds, points.map { it.toSnapshotPoint() })
+    fun terrainTiles(points: List<ProfilePoint>): Set<TileKey> {
+        val needs = registry.entries.filter { it.usable() }.flatMap { it.descriptor.terrainNeeds }.distinct()
+        return TerrainPlanner.tiles(needs, points.map { it.toSnapshotPoint() })
             .mapTo(LinkedHashSet()) { TileKey(TileSets.mapterhorn.id, it.z, it.x, it.y) }
+    }
+
+    /** On, or off only for failing this session (it is back next time). */
+    private fun PluginEntry.usable(): Boolean = when ((status.value as? PluginStatus.Off)?.reason) {
+        null, is OffReason.Failing -> true
+        OffReason.TurnedOff, is OffReason.IncompatibleApi -> false
+    }
 }
 
 /** Terrain tiles for plugins: Mapterhorn's, from offline areas first, else through the gateway. */

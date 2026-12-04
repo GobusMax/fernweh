@@ -138,6 +138,16 @@ class SettingsTest {
     }
 
     @Test
+    fun pluginsTurnedOffAreRemembered() = runTest {
+        assertEquals(true, settings.pluginOn("ridgelight"), "plugins are on until turned off")
+        settings.setPluginOn("ridgelight", false)
+        assertEquals(false, Settings(db).pluginOn("ridgelight"))
+        assertEquals(true, settings.pluginOn("ridge.light"), "ids don't share keys")
+        settings.setPluginOn("ridgelight", true)
+        assertEquals(true, settings.pluginOn("ridgelight"))
+    }
+
+    @Test
     fun highContrastLinesAreRemembered() = runTest {
         assertEquals(false, settings.highContrastLines.first(), "off until the user turns them on")
         settings.setHighContrastLines(true)

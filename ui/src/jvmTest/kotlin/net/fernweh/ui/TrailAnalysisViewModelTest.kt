@@ -105,9 +105,12 @@ class TrailAnalysisViewModelTest {
     private val created = mutableListOf<TrailAnalysisViewModel>()
     private var language = "en"
 
+    private lateinit var entry: PluginRegistry.PluginEntry
+
     private fun viewModel(): TrailAnalysisViewModel {
         val registry = PluginRegistry(listOf(plugin), dispatcher = Dispatchers.Unconfined)
-        return TrailAnalysisViewModel(registry.entries.single(), { host }, plans, consents, { language }).also { created += it }
+        entry = registry.entries.single()
+        return TrailAnalysisViewModel(entry, { host }, plans, consents, { language }).also { created += it }
     }
 
     @BeforeTest
@@ -198,6 +201,29 @@ class TrailAnalysisViewModelTest {
         analysis = { flow { emit(AnalysisEvent.Problem(Text("Too short", "Zu kurz"))) } }
         vm.turnOn()
         assertEquals(AnalysisRun.Problem("Too short"), vm.state.value!!.run, "the trail runs again at once")
+    }
+
+    @Test
+    fun aTurnedOffPluginShowsNoSectionAndComesBackFresh() = vmTest {
+        plans.set("sun", "t1", mapOf("start" to "9"))
+        val vm = viewModel()
+        vm.show(trail)
+        assertIs<AnalysisRun.Done>(vm.state.value!!.run)
+        entry.turnOff()
+        assertNull(vm.state.value, "no section while it is off")
+        entry.turnOn()
+        assertIs<AnalysisRun.Done>(vm.state.value!!.run, "it comes back with the trail")
+        assertEquals(2, runs.size, "turned on again, the trail runs again")
+    }
+
+    @Test
+    fun aPluginTurnedOffRunsNothing() = vmTest {
+        plans.set("sun", "t1", mapOf("start" to "9"))
+        val vm = viewModel()
+        entry.turnOff()
+        vm.show(trail)
+        assertNull(vm.state.value)
+        assertEquals(emptyList(), runs)
     }
 
     @Test

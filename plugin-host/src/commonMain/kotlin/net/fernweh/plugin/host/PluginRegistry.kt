@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,6 +43,9 @@ sealed interface OffReason {
 
     /** It failed too often this session; [lastError] is the last failure's message. */
     data class Failing(val lastError: String) : OffReason
+
+    /** The user turned it off. */
+    data object TurnedOff : OffReason
 }
 
 /** What a run of a plugin brings: the plugin's own events, or the host's word that it failed. */
@@ -112,6 +116,7 @@ class PluginRegistry(
             }
             val timed = TimedHost(host)
             var timedOut = false
+            var turnedOff = false
             try {
                 val events = analysis()?.analyse(trail, plan, timed) ?: error("${descriptor.id} has no trail analysis")
                 coroutineScope {
@@ -122,8 +127,14 @@ class PluginRegistry(
                         timedOut = true
                         run.cancel()
                     }
+                    val off = launch {
+                        _status.first { it != PluginStatus.Active }
+                        turnedOff = true
+                        run.cancel()
+                    }
                     run.join()
                     watch.cancel()
+                    off.cancel()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -133,23 +144,33 @@ class PluginRegistry(
                 send(RunEvent.Failed(Failure.CRASHED))
                 return@channelFlow
             }
-            if (timedOut) {
+            if (turnedOff) {
+                send(RunEvent.Failed(Failure.TURNED_OFF))
+            } else if (timedOut) {
                 fail("took more than $timeoutMs ms of its own time", null)
                 send(RunEvent.Failed(Failure.TIMED_OUT))
             }
         }
 
         /**
-         * Turns a plugin that failed too often back on, when the user asks: its failures count afresh
-         * and its analysis is made anew. One turned off for its API range stays off: it can't work
-         * with this host.
+         * Turns a plugin that the user turned off, or that failed too often, back on: its failures
+         * count afresh and its analysis is made anew. One turned off for its API range stays off: it
+         * can't work with this host.
          */
         fun turnOn() {
-            if ((_status.value as? PluginStatus.Off)?.reason !is OffReason.Failing) return
+            val reason = (_status.value as? PluginStatus.Off)?.reason
+            if (reason !is OffReason.Failing && reason !is OffReason.TurnedOff) return
             failures = 0
             analysis = null // whatever it kept from its failures goes, as with a restart
             _status.value = PluginStatus.Active
             log("Plugin ${descriptor.id} turned on again")
+        }
+
+        /** Turns the plugin off at the user's request; a run in progress ends with [Failure.TURNED_OFF]. */
+        fun turnOff() {
+            if ((_status.value as? PluginStatus.Off)?.reason is OffReason.IncompatibleApi) return
+            _status.value = PluginStatus.Off(OffReason.TurnedOff)
+            log("Plugin ${descriptor.id} turned off")
         }
 
         private fun fail(message: String, cause: String?) {

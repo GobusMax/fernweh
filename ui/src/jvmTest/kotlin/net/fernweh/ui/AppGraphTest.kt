@@ -10,6 +10,9 @@ import net.fernweh.data.SavedView
 import net.fernweh.data.Settings
 import net.fernweh.data.buildLibraryDatabase
 import net.fernweh.maps.MapView
+import net.fernweh.core.track.ProfilePoint
+import net.fernweh.plugin.host.OffReason
+import net.fernweh.plugin.host.PluginStatus
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +48,26 @@ class AppGraphTest {
         repeat(5) { graph.saveMapView(MapView(46.0 + it, 7.0, 12.0)) }
         delay(3_500)
         assertEquals(SavedView(50.0, 7.0, 12.0), stored())
+    }
+
+    @Test
+    fun aPluginTurnedOffStaysOffFromTheStartAndAddsNoTerrain() = runBlocking<Unit> {
+        Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase().also {
+            Settings(it).setPluginOn("ridgelight", false)
+            it.close()
+        }
+        val graph = graph()
+        val points = listOf(ProfilePoint(0.0, 47.05, 8.48, 1700.0, 0), ProfilePoint(900.0, 47.056, 8.485, 1797.0, 0))
+        graph.loadMapView()
+        assertEquals(PluginStatus.Off(OffReason.TurnedOff), graph.plugins.registry.entry("ridgelight")!!.status.value)
+        assertEquals(emptySet(), graph.pluginTerrainTiles(points), "no terrain kept for a plugin that is off")
+
+        graph.plugins.setOn("ridgelight", true)
+        assertEquals(PluginStatus.Active, graph.plugins.registry.entry("ridgelight")!!.status.value)
+        assert(graph.pluginTerrainTiles(points).isNotEmpty())
+        val db = Room.databaseBuilder<FernwehDatabase>(dbPath).buildLibraryDatabase()
+        assertEquals(true, Settings(db).pluginOn("ridgelight"), "remembered")
+        db.close()
     }
 
     @Test

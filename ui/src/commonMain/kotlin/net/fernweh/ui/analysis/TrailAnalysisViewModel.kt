@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -68,7 +71,10 @@ class TrailAnalysisViewModel(
     private val language: () -> String,
 ) : ViewModel() {
     private val _state = MutableStateFlow<TrailAnalysisUi?>(null)
-    val state: StateFlow<TrailAnalysisUi?> = _state.asStateFlow()
+
+    /** The section for the shown trail; null without a trail, and while the user has turned the plugin off. */
+    val state: StateFlow<TrailAnalysisUi?> = combine(_state, entry.status) { ui, status -> ui.takeUnless { status.turnedOff } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _consentRequest = MutableStateFlow<ConsentRequest?>(null)
 
@@ -86,9 +92,17 @@ class TrailAnalysisViewModel(
     private val pluginId = entry.descriptor.id
 
     init {
-        // Turned on again (in this section or in Settings): what showed "turned off" runs again.
+        // Turned off in Settings: the run stops. Turned on again (here or in Settings): what showed
+        // "turned off" runs again, afresh.
         viewModelScope.launch {
-            entry.status.collect { if (it == PluginStatus.Active && _state.value?.run is AnalysisRun.Off) retry() }
+            entry.status.collect { status ->
+                if (status.turnedOff) {
+                    job?.cancel()
+                    _state.update { ui -> ui?.takeIf { it.plan != null }?.copy(run = AnalysisRun.Off(OffReason.TurnedOff)) ?: ui }
+                } else if (status == PluginStatus.Active && _state.value?.run is AnalysisRun.Off) {
+                    retry()
+                }
+            }
         }
     }
 
@@ -193,3 +207,5 @@ class TrailAnalysisViewModel(
 
     private fun keyOf(t: TrailSnapshot) = Triple(t.id, t.paceFactor, t.points)
 }
+
+private val PluginStatus.turnedOff: Boolean get() = (this as? PluginStatus.Off)?.reason == OffReason.TurnedOff

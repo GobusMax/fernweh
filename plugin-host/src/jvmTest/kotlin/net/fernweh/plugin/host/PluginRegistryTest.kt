@@ -2,6 +2,7 @@
 
 package net.fernweh.plugin.host
 
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -79,9 +80,41 @@ class PluginRegistryTest {
     }
 
     @Test
+    fun aPluginTurnedOffStopsItsRunAndComesBackFresh() = runTest {
+        val plugin = FakePlugin { _, _ -> flow { awaitCancellation() } }
+        val entry = PluginRegistry(listOf(plugin), dispatcher = StandardTestDispatcher(testScheduler)).entry("test")!!
+        val events = async { entry.analyse(trail, emptyMap(), noHost).toList() }
+        delay(1_000)
+        entry.turnOff()
+        assertEquals(PluginStatus.Off(OffReason.TurnedOff), entry.status.value)
+        assertEquals(listOf<RunEvent>(RunEvent.Failed(Failure.TURNED_OFF)), events.await(), "the run in progress ends")
+        assertEquals(listOf<RunEvent>(RunEvent.Failed(Failure.TURNED_OFF)), entry.analyse(trail, emptyMap(), noHost).toList())
+
+        entry.turnOn()
+        assertEquals(PluginStatus.Active, entry.status.value)
+        assertEquals(1, plugin.created)
+        val again = async { entry.analyse(trail, emptyMap(), noHost).toList() }
+        delay(1_000)
+        assertEquals(2, plugin.created, "turned on again, it starts from a fresh analysis")
+        again.cancel()
+    }
+
+    @Test
+    fun turningOffIsNotAFailure() = runTest {
+        val entry = PluginRegistry(listOf(FakePlugin()), maxFailures = 1).entry("test")!!
+        entry.turnOff()
+        entry.turnOn()
+        entry.turnOff()
+        entry.turnOn()
+        assertEquals(PluginStatus.Active, entry.status.value)
+    }
+
+    @Test
     fun anIncompatiblePluginStaysOff() {
         val entry = PluginRegistry(listOf(FakePlugin(descriptor("old", min = 0, max = 0))), hostApi = 1).entry("old")!!
         entry.turnOn()
+        assertEquals(PluginStatus.Off(OffReason.IncompatibleApi(0, 0, 1)), entry.status.value)
+        entry.turnOff()
         assertEquals(PluginStatus.Off(OffReason.IncompatibleApi(0, 0, 1)), entry.status.value)
     }
 
