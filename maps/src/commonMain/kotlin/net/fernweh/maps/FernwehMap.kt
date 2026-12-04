@@ -3,6 +3,21 @@ package net.fernweh.maps
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import org.maplibre.compose.overlay.LocalViewportInsets
+import org.maplibre.compose.overlay.MapOverlay
+import org.maplibre.compose.overlay.DisappearingCompassButton
+import org.maplibre.compose.overlay.DisappearingScaleBar
+import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.interaction.BearingTargets
 import org.maplibre.compose.interaction.MapInteractions
 import androidx.compose.runtime.getValue
@@ -146,10 +161,12 @@ private val LINE_WIDTH = 2.5.dp
 
 /**
  * The map view. [insets] is the part of the map covered by other UI (status bar, sheet): the
- * camera fits into what is left, and MapLibre's controls (compass, scale, attribution) stay clear
- * of it. Tilt is off; [turning] says whether and how readily two fingers turn the map (turns snap
- * to the four cardinal directions); [onPanStart] is called when the user starts panning (it ends
- * follow mode).
+ * camera fits into what is left, and the controls (scale and compass at the top, MapLibre's logo
+ * and the credit at the bottom) stay clear of it. The credit is a small line that goes after five
+ * seconds or the first touch, once per session (MapLibre's attribution bar took the whole width);
+ * tapping it calls [onCredit]. Tilt is off; [turning] says whether and how readily two fingers
+ * turn the map (turns snap to the four cardinal directions); [onPanStart] is called when the user
+ * starts panning (it ends follow mode).
  */
 @Composable
 fun FernwehMap(
@@ -158,6 +175,7 @@ fun FernwehMap(
     insets: PaddingValues = PaddingValues(0.dp),
     turning: TurnGesture = TurnGesture.Easy,
     onPanStart: () -> Unit = {},
+    onCredit: () -> Unit = {},
 ) {
     val onPan = rememberUpdatedState(onPanStart)
     val interactions = remember(turning.enabled) {
@@ -173,7 +191,34 @@ fun FernwehMap(
         }
     }
     val ui = remember(turning.startDegrees) { MapUiOptions { bindings { transform { rotate { startAngle = turning.startDegrees } } } } }
-    MaplibreMap(modifier = modifier, state = state, viewportInsets = insets, interactions = interactions, uiOptions = ui)
+    val timer = remember { CreditTimer() }
+    var credit by remember { mutableStateOf(!CreditSession.over) }
+    val hideCredit = {
+        credit = false
+        CreditSession.over = true
+    }
+    MaplibreMap(
+        // Any touch on the map (seen before the map handles it) ends the credit.
+        modifier = modifier.pointerInput(credit) {
+            if (credit) awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); hideCredit() }
+        },
+        state = state,
+        viewportInsets = insets,
+        interactions = interactions,
+        uiOptions = ui,
+    ) {
+        // As MapLibre's default controls, without its attribution bar: clear of the covered parts, then a margin.
+        Box(Modifier.fillMaxSize().padding(LocalViewportInsets.current).padding(MapOverlay.Spacing)) {
+            DisappearingScaleBar(
+                { state.viewport?.metersPerDpAtCenter ?: 0.0 },
+                { state.cameraPosition.zoom },
+                Modifier.align(Alignment.TopStart),
+            )
+            DisappearingCompassButton(Modifier.align(Alignment.TopEnd))
+            MaplibreLogo(Modifier.align(Alignment.BottomStart))
+            MapCredit(credit, timer, onTimeUp = hideCredit, onClick = onCredit, modifier = Modifier.align(Alignment.BottomEnd))
+        }
+    }
 }
 
 /**

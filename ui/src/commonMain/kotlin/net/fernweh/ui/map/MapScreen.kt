@@ -136,6 +136,7 @@ fun MapScreen(
     recording: RecordingViewModel,
     analysis: TrailAnalysisViewModel?,
     onOfflineMaps: () -> Unit,
+    onSources: () -> Unit,
     onImport: () -> Unit,
     initialTrailId: String?,
     initialSheet: String?,
@@ -185,6 +186,7 @@ fun MapScreen(
                 insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = covered),
                 turning = turning.gesture(),
                 onPanStart = { location.panned() },
+                onCredit = onSources,
             )
         }
         Notices(state.problem, summary, viewModel::workOnline, onOfflineMaps, Modifier.align(Alignment.TopCenter))
