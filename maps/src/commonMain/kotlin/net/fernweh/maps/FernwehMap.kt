@@ -182,9 +182,6 @@ fun FernwehMap(
  */
 data class TurnGesture(val enabled: Boolean, val startDegrees: Double) {
     companion object {
-        val Off = TurnGesture(enabled = false, startDegrees = 0.0)
-        val ClearTwist = TurnGesture(enabled = true, startDegrees = 25.0)
-
         /** MapLibre's own behaviour. */
         val Easy = TurnGesture(enabled = true, startDegrees = 3.0)
     }

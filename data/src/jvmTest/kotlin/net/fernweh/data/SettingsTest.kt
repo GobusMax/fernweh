@@ -89,11 +89,28 @@ class SettingsTest {
 
     @Test
     fun mapTurningDefaultsToEasyAndPersists() = runTest {
-        assertEquals(MapTurning.EASY, settings.mapTurning.first())
-        settings.setMapTurning(MapTurning.OFF)
-        assertEquals(MapTurning.OFF, settings.mapTurning.first())
-        db.settings().put(SettingEntity("map.turning", "SIDEWAYS"))
-        assertEquals(MapTurning.EASY, settings.mapTurning.first(), "unknown values fall back to the default")
+        assertEquals(MapTurning.DEFAULT, settings.mapTurning.first())
+        assertEquals(MapTurning(on = true, startDegrees = 3.0), MapTurning.DEFAULT, "MapLibre's own behaviour")
+        settings.setMapTurning(MapTurning(on = false, startDegrees = 12.0))
+        assertEquals(MapTurning(on = false, startDegrees = 12.0), Settings(db).mapTurning.first(), "the angle stays while off")
+        settings.setMapTurning(MapTurning(on = true, startDegrees = 99.0))
+        assertEquals(MapTurning(on = true, startDegrees = 30.0), settings.mapTurning.first(), "angles stay within 3° to 30°")
+    }
+
+    @Test
+    fun oldTurningChoicesReadAsBefore() = runTest {
+        val read = mapOf(
+            "OFF" to MapTurning(false, 3.0),
+            "CLEAR_TWIST" to MapTurning(true, 25.0),
+            "EASY" to MapTurning(true, 3.0),
+            "off:12.0" to MapTurning(false, 12.0),
+            "SIDEWAYS" to MapTurning.DEFAULT,
+            "on:x" to MapTurning.DEFAULT,
+        )
+        for ((stored, turning) in read) {
+            db.settings().put(SettingEntity("map.turning", stored))
+            assertEquals(turning, settings.mapTurning.first(), stored)
+        }
     }
 
     @Test

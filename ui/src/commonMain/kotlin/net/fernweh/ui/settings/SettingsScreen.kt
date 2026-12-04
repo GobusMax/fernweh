@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -30,11 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import net.fernweh.core.pace.Pace
 import net.fernweh.data.MapTurning
 import net.fernweh.ui.AppGraph
@@ -62,6 +66,13 @@ import net.fernweh.ui.resources.plugins_heading
 import net.fernweh.ui.resources.settings_title
 import net.fernweh.ui.resources.work_offline
 import net.fernweh.ui.resources.work_offline_hint
+import net.fernweh.ui.resources.high_contrast_lines
+import net.fernweh.ui.resources.high_contrast_lines_info
+import net.fernweh.ui.resources.turning_info
+import net.fernweh.ui.resources.turning_angle
+import net.fernweh.ui.resources.degrees
+import net.fernweh.ui.resources.turning_start_easy
+import net.fernweh.ui.resources.turning_start_clear
 import net.fernweh.ui.sizeText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -82,8 +93,8 @@ fun SettingsScreen(
     val workOffline by graph.gateway.offline.collectAsState()
     val summary by graph.maps.offline.summary.collectAsState()
     val pace by graph.settings.pace.collectAsState(Pace.SIGNPOSTS)
-    val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
-    var choosingTurning by rememberSaveable { mutableStateOf(false) }
+    val turning by graph.settings.mapTurning.collectAsState(MapTurning.DEFAULT)
+    val highContrast by graph.settings.highContrastLines.collectAsState(false)
     // Read once: choosing a language restarts the screens in it.
     val language = remember { LanguageChoice.of(graph.languages.chosen()) }
     var choosingLanguage by rememberSaveable { mutableStateOf(false) }
@@ -94,12 +105,9 @@ fun SettingsScreen(
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.settings_title), Modifier.semantics { heading() }) }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).verticalScroll(rememberScrollState())) {
-            ListItem(
-                headlineContent = { Text(stringResource(Res.string.work_offline)) },
-                supportingContent = { Text(stringResource(Res.string.work_offline_hint)) },
-                trailingContent = { Switch(checked = workOffline, onCheckedChange = null) },
-                modifier = Modifier.toggleable(workOffline, role = Role.Switch) { graph.gateway.offline.value = it },
-            )
+            SwitchRow(stringResource(Res.string.work_offline), workOffline, stringResource(Res.string.work_offline_hint)) {
+                graph.gateway.offline.value = it
+            }
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.offline_maps)) },
                 supportingContent = {
@@ -122,11 +130,10 @@ fun SettingsScreen(
             )
             HorizontalDivider()
             DefaultPace(pace) { scope.launch { graph.settings.setPace(it) } }
-            ListItem(
-                headlineContent = { Text(stringResource(Res.string.map_turning)) },
-                supportingContent = { Text(stringResource(turning.label())) },
-                modifier = Modifier.clickable { choosingTurning = true },
-            )
+            Turning(turning) { scope.launch { graph.settings.setMapTurning(it) } }
+            SwitchRow(stringResource(Res.string.high_contrast_lines), highContrast, stringResource(Res.string.high_contrast_lines_info)) {
+                scope.launch { graph.settings.setHighContrastLines(it) }
+            }
             if (graph.languages.canChoose) {
                 ListItem(
                     headlineContent = { Text(stringResource(Res.string.language)) },
@@ -153,16 +160,6 @@ fun SettingsScreen(
             onDismiss = { choosingLanguage = false },
         )
     }
-    if (choosingTurning) {
-        TurningDialog(
-            current = turning,
-            onChoose = {
-                choosingTurning = false
-                scope.launch { graph.settings.setMapTurning(it) }
-            },
-            onDismiss = { choosingTurning = false },
-        )
-    }
 }
 
 /**
@@ -178,17 +175,62 @@ private fun DefaultPace(pace: Pace, onSave: (Pace) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            InfoButton(
-                title = title,
-                text = paceInfo(),
-                contentDescription = stringResource(Res.string.info_about, title),
-                confirmLabel = stringResource(Res.string.close),
-            )
+            InfoFor(title, paceInfo())
         }
         Column(Modifier.padding(end = 12.dp)) {
             PaceSlider(dragged, title, label, onChange = { dragged = it }, onChangeFinished = { onSave(dragged) })
             SliderEnds(stringResource(Res.string.pace_fastest), stringResource(Res.string.pace_slowest))
         }
+    }
+}
+
+/** A setting that is on or off, with what it does behind ⓘ ([info]). */
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, info: String?, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                info?.let { InfoFor(title, it) }
+                Switch(checked = checked, onCheckedChange = null)
+            }
+        },
+        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+@Composable
+private fun InfoFor(title: String, text: String) = InfoButton(
+    title = title,
+    text = text,
+    contentDescription = stringResource(Res.string.info_about, title),
+    confirmLabel = stringResource(Res.string.close),
+)
+
+/**
+ * Two-finger turning: a switch, and how far the fingers must twist before the map turns (greyed
+ * out while off). The angle is saved when the drag ends.
+ */
+@Composable
+private fun Turning(turning: MapTurning, onSave: (MapTurning) -> Unit) {
+    val title = stringResource(Res.string.map_turning)
+    SwitchRow(title, turning.on, stringResource(Res.string.turning_info)) { onSave(turning.copy(on = it)) }
+    var degrees by remember(turning) { mutableStateOf(turning.startDegrees) }
+    val angle = stringResource(Res.string.turning_angle)
+    val state = stringResource(Res.string.degrees, degrees.roundToInt().toString())
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Slider(
+            value = degrees.toFloat(),
+            onValueChange = { degrees = it.roundToInt().toDouble() },
+            onValueChangeFinished = { onSave(turning.copy(startDegrees = degrees)) },
+            valueRange = MapTurning.MIN.toFloat()..MapTurning.MAX.toFloat(),
+            enabled = turning.on,
+            modifier = Modifier.semantics {
+                contentDescription = angle
+                stateDescription = state
+            },
+        )
+        SliderEnds(stringResource(Res.string.turning_start_easy), stringResource(Res.string.turning_start_clear), enabled = turning.on)
     }
 }
 

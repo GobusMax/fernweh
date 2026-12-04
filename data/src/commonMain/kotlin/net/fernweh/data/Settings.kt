@@ -26,8 +26,34 @@ interface SettingDao {
     suspend fun put(setting: SettingEntity)
 }
 
-/** How two-finger turning rotates the map: not at all, only after a clear twist, or easily. */
-enum class MapTurning { OFF, CLEAR_TWIST, EASY }
+/**
+ * Whether two fingers turn the map ([on]), and how far they must twist first ([startDegrees], 3° to
+ * 30°): a larger angle keeps a pinch from turning it by accident. The angle is kept while off.
+ */
+data class MapTurning(val on: Boolean, val startDegrees: Double) {
+    internal val stored: String get() = "${if (on) "on" else "off"}:$startDegrees"
+
+    companion object {
+        const val MIN = 3.0
+        const val MAX = 30.0
+
+        /** MapLibre's own behaviour. */
+        val DEFAULT = MapTurning(on = true, startDegrees = MIN)
+        private const val CLEAR_TWIST = 25.0
+
+        /** The choice [stored] stands for: "on:12.0", or a name from before the slider; [DEFAULT] if unreadable. */
+        internal fun of(stored: String?): MapTurning = when (stored) {
+            "OFF" -> MapTurning(false, MIN)
+            "CLEAR_TWIST" -> MapTurning(true, CLEAR_TWIST)
+            "EASY" -> DEFAULT
+            else -> {
+                val on = stored?.substringBefore(':')
+                val degrees = stored?.substringAfter(':', "")?.toDoubleOrNull()?.takeIf { it.isFinite() }
+                if ((on == "on" || on == "off") && degrees != null) MapTurning(on == "on", degrees.coerceIn(MIN, MAX)) else DEFAULT
+            }
+        }
+    }
+}
 
 /** Where the map looked when the app last showed it. */
 data class SavedView(val lat: Double, val lon: Double, val zoom: Double)
@@ -44,11 +70,13 @@ class Settings(db: FernwehDatabase) {
 
     suspend fun setPace(pace: Pace) = dao.put(SettingEntity(PACE, pace.stored))
 
-    /** Whether two fingers turn the map; Easy (MapLibre's own behaviour) unless the user chose another. */
-    val mapTurning: Flow<MapTurning> =
-        dao.observe(MAP_TURNING).map { v -> MapTurning.entries.firstOrNull { it.name == v } ?: MapTurning.EASY }
+    /** Whether and how easily two fingers turn the map; [MapTurning.DEFAULT] unless the user chose another. */
+    val mapTurning: Flow<MapTurning> = dao.observe(MAP_TURNING).map { MapTurning.of(it) }
 
-    suspend fun setMapTurning(turning: MapTurning) = dao.put(SettingEntity(MAP_TURNING, turning.name))
+    suspend fun setMapTurning(turning: MapTurning) {
+        val degrees = turning.startDegrees.coerceIn(MapTurning.MIN, MapTurning.MAX)
+        dao.put(SettingEntity(MAP_TURNING, turning.copy(startDegrees = degrees).stored))
+    }
 
     /** Whether data lines use high-contrast colours and patterns (WCAG 1.4.1, 1.4.11); off until turned on. */
     val highContrastLines: Flow<Boolean> = dao.observe(HIGH_CONTRAST_LINES).map { it == ON }

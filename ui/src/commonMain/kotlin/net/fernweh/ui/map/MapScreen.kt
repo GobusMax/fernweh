@@ -160,8 +160,8 @@ fun MapScreen(
     var peek by remember(trailId) { mutableStateOf(PEEK_DEFAULT) }
     var half by remember(trailId) { mutableStateOf<Dp?>(null) }
     val summary by graph.maps.offline.summary.collectAsState()
-    val turning by graph.settings.mapTurning.collectAsState(MapTurning.EASY)
-    SideEffect { location.headingAllowed = turning != MapTurning.OFF }
+    val turning by graph.settings.mapTurning.collectAsState(MapTurning.DEFAULT)
+    SideEffect { location.headingAllowed = turning.on }
     // While a recording exists, its panel takes the sheet's place at the bottom.
     val recordingUi by recording.state.collectAsState()
     val recordingShown = recordingUi != RecordingUi.Idle
@@ -431,7 +431,7 @@ private fun SelectionEffect(state: MapUiState, sheet: MapSheetState, map: MapSta
 /** The camera: remembered between starts, "Show on map" requests, follow-me, and north up when turning is off. */
 @Composable
 private fun MapEffects(graph: AppGraph, map: MapState, location: LocationControl, you: YouAreHere, turning: MapTurning) {
-    LaunchedEffect(map, turning) { if (turning == MapTurning.OFF) map.northUp() }
+    LaunchedEffect(map, turning.on) { if (!turning.on) map.northUp() }
     LaunchedEffect(map) { snapshotFlow { map.isCameraMoving }.filter { !it }.collect { graph.saveMapView(map.view()) } }
     LaunchedEffect(map) {
         graph.showOnMap.filterNotNull().collect { target ->
@@ -636,11 +636,7 @@ private fun boundsAround(points: List<LatLon>): Bounds? {
 private const val MIN_SPAN_DEGREES = 0.004
 private val CONTROL = 48.dp
 
-private fun MapTurning.gesture(): TurnGesture = when (this) {
-    MapTurning.OFF -> TurnGesture.Off
-    MapTurning.CLEAR_TWIST -> TurnGesture.ClearTwist
-    MapTurning.EASY -> TurnGesture.Easy
-}
+private fun MapTurning.gesture(): TurnGesture = TurnGesture(enabled = on, startDegrees = startDegrees)
 
 private const val NAMING_TRIES = 4
 private const val NAMING_WAIT_MS = 1_000L
