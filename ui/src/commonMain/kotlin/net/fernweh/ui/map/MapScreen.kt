@@ -62,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import net.fernweh.core.geo.LatLon
@@ -78,6 +79,7 @@ import net.fernweh.maps.Bounds
 import net.fernweh.maps.FernwehMap
 import net.fernweh.maps.MapTrail
 import net.fernweh.maps.OfflineArea
+import net.fernweh.maps.OfflineSummary
 import net.fernweh.maps.TrailOverlay
 import net.fernweh.maps.TrailStyle
 import net.fernweh.maps.TurnGesture
@@ -124,7 +126,7 @@ private val trailStyle = TrailStyle(
 
 /**
  * The map tab (docs/plans/m1-step4-design.md): all trails on the map; selecting one opens the sheet
- * (Peek, Half, Full trail page); follow-me and "Download area" at the right edge above the sheet;
+ * (Peek, Half, Full trail page); "Show whole trail" (with a trail) and follow-me at the right edge above the sheet;
  * the no-connection banner at the top; Back steps the sheet down, then clears the selection.
  */
 @Composable
@@ -133,7 +135,6 @@ fun MapScreen(
     viewModel: MapViewModel,
     recording: RecordingViewModel,
     analysis: TrailAnalysisViewModel?,
-    onSelectArea: () -> Unit,
     onOfflineMaps: () -> Unit,
     onImport: () -> Unit,
     initialTrailId: String?,
@@ -186,20 +187,13 @@ fun MapScreen(
                 onPanStart = { location.panned() },
             )
         }
-        Column(
-            Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            state.problem?.let { Banner(it, onWorkOnline = viewModel::workOnline) }
-            summary?.areas?.firstOrNull { it.status is AreaStatus.Downloading }?.let { DownloadChip(it, onOfflineMaps) }
-        }
+        Notices(state.problem, summary, viewModel::workOnline, onOfflineMaps, Modifier.align(Alignment.TopCenter))
         if (state.trails?.isEmpty() == true && state.selectedId == null) {
             EmptyMap(onImport, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = CONTROLS_ABOVE))
         }
         Controls(
             follow = location.follow,
-            onSelectArea = onSelectArea,
+            onShowWhole = state.selected?.let { showWhole(scope, sheet, map, it) },
             onFollow = { location.tap(you.permission) { scope.launch { offerLocationSettings(snackbar, you) } } },
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = covered + CONTROLS_ABOVE),
         )
@@ -223,7 +217,7 @@ fun MapScreen(
                     location.followForRecording()
                 }
             }
-            TrailSheetArea(state, viewModel, sheet, map, peek, half, slot, onPeek = { peek = it }, onHalf = { half = it })
+            TrailSheetArea(state, viewModel, sheet, peek, half, slot, onPeek = { peek = it }, onHalf = { half = it })
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = covered + 8.dp))
     }
@@ -247,6 +241,33 @@ private fun RecordButton(modifier: Modifier, onClick: () -> Unit) {
     LabeledFab(stringResource(Res.string.record), AppIcons.Record, onClick = onClick, modifier = modifier)
 }
 
+/** At the top: why the map can't load, and a download in progress. */
+@Composable
+private fun Notices(
+    problem: ConnectionProblem?,
+    summary: OfflineSummary?,
+    onWorkOnline: () -> Unit,
+    onOfflineMaps: () -> Unit,
+    modifier: Modifier,
+) {
+    Column(
+        modifier.windowInsetsPadding(WindowInsets.statusBars).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        problem?.let { Banner(it, onWorkOnline = onWorkOnline) }
+        summary?.areas?.firstOrNull { it.status is AreaStatus.Downloading }?.let { DownloadChip(it, onOfflineMaps) }
+    }
+}
+
+/** Shows [view]'s whole trail, with the sheet lowered to half if it covered the map. */
+private fun showWhole(scope: CoroutineScope, sheet: MapSheetState, map: MapState?, view: TrailView): () -> Unit = {
+    scope.launch {
+        if (sheet.current == SheetHeight.FULL) sheet.show(SheetHeight.HALF)
+        boundsOf(view.details)?.let { map?.show(it) }
+    }
+}
+
 /** The selected trail's sheet (or "Which trail?"), when no recording takes its place. */
 @Composable
 @Suppress("LongParameterList")
@@ -254,14 +275,12 @@ private fun TrailSheetArea(
     state: MapUiState,
     viewModel: MapViewModel,
     sheet: MapSheetState,
-    map: MapState?,
     peek: Dp,
     half: Dp?,
     analysis: AnalysisSlot?,
     onPeek: (Dp) -> Unit,
     onHalf: (Dp?) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     MapSheet(
         sheet,
         peekHeight = peek,
@@ -280,12 +299,7 @@ private fun TrailSheetArea(
             onPeek = { onPeek(it + HANDLE_AND_PADDING) },
             onHalf = { onHalf(it) },
             onClose = { viewModel.onAction(MapAction.Deselect) },
-        ) { view ->
-            scope.launch {
-                if (sheet.current == SheetHeight.FULL) sheet.show(SheetHeight.HALF)
-                boundsOf(view.details)?.let { map?.show(it) }
-            }
-        }
+        )
     }
 }
 
@@ -469,7 +483,6 @@ private fun SheetBody(
     onPeek: (Dp) -> Unit,
     onHalf: (Dp) -> Unit,
     onClose: () -> Unit,
-    onShowWhole: (TrailView) -> Unit,
 ) {
     val whatsHere = state.whatsHere
     val view = state.selected
@@ -481,7 +494,6 @@ private fun SheetBody(
             cursorM = state.cursorM,
             defaultPace = state.pace,
             onAction = viewModel::onAction,
-            onShowWhole = { onShowWhole(view) },
             onClose = onClose,
             onHeaderHeight = onPeek,
             onHalfHeight = onHalf,
@@ -523,7 +535,7 @@ private fun SyncOverlay(
 }
 
 @Composable
-private fun Controls(follow: Follow, onSelectArea: () -> Unit, onFollow: () -> Unit, modifier: Modifier) {
+private fun Controls(follow: Follow, onShowWhole: (() -> Unit)?, onFollow: () -> Unit, modifier: Modifier) {
     val followState = stringResource(
         when (follow) {
             Follow.OFF -> Res.string.location_state_off
@@ -532,8 +544,10 @@ private fun Controls(follow: Follow, onSelectArea: () -> Unit, onFollow: () -> U
         },
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FilledTonalIconButton(onClick = onSelectArea, modifier = Modifier.size(CONTROL)) {
-            Icon(AppIcons.Download, stringResource(Res.string.download_area))
+        onShowWhole?.let {
+            FilledTonalIconButton(onClick = it, modifier = Modifier.size(CONTROL)) {
+                Icon(AppIcons.FitTrail, stringResource(Res.string.show_whole_trail))
+            }
         }
         FilledTonalIconButton(onClick = onFollow, modifier = Modifier.size(CONTROL).semantics { stateDescription = followState }) {
             Icon(

@@ -125,7 +125,6 @@ fun App(graph: AppGraph, files: PlatformFiles) {
                             viewModel { MapViewModel(graph.library, graph.settings, trailActions, graph.connectionProblem, key.trailId) },
                             viewModel { RecordingViewModel(graph.recordings, graph.recorder, graph.now) },
                             graph.plugins.trailAnalysis?.let { entry -> viewModel { graph.plugins.trailAnalysisViewModel(entry) } },
-                            onSelectArea = { backStack.add(Route.SelectArea) },
                             onOfflineMaps = { backStack.add(Route.OfflineMaps) },
                             onImport = {
                                 scope.launch { graph.inbox.import(files.pickGpx().map { it.name to it.bytes }) }

@@ -28,9 +28,10 @@
     <string name="row_spoken_distance">%1$s Kilometer</string>
     <string name="row_spoken_ascent">%1$s Höhenmeter</string>
 
-    <string name="share_gpx">GPX teilen</string>
-    <string name="share_safely">Sicher teilen</string>
-    <string name="share_safely_hint">Verbirgt Start und Ziel, entfernt Zeiten und Gerätedaten</string>
+    <string name="share_menu">Teilen…</string>
+    <string name="share_title">„%1$s“ teilen</string>
+    <string name="share_hide_ends">Start, Ziel und Zeiten verbergen</string>
+    <string name="share">Teilen</string>
     <string name="rename">Umbenennen</string>
     <string name="delete">Löschen</string>
     <string name="cancel">Abbrechen</string>
@@ -107,7 +108,6 @@
     <string name="zoom_out">Herauszoomen</string>
 
     <string name="make_offline">Offline verfügbar machen</string>
-    <string name="make_offline_hint">Karte und Gelände um die Tour</string>
     <string name="remove_offline">Offline-Karte entfernen</string>
     <string name="make_offline_title">„%1$s“ offline verfügbar machen?</string>
     <string name="make_offline_text">Lädt die Karte im Umkreis von 2&#160;km um die Tour und das Gelände darum: etwa %1$s.</string>

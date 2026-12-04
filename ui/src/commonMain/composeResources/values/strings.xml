@@ -28,9 +28,10 @@
     <string name="row_spoken_distance">%1$s kilometres</string>
     <string name="row_spoken_ascent">%1$s metres ascent</string>
 
-    <string name="share_gpx">Share GPX</string>
-    <string name="share_safely">Share safely</string>
-    <string name="share_safely_hint">Hides start and end, removes times and device data</string>
+    <string name="share_menu">Share…</string>
+    <string name="share_title">Share “%1$s”</string>
+    <string name="share_hide_ends">Hide start, end and times</string>
+    <string name="share">Share</string>
     <string name="rename">Rename</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
@@ -107,7 +108,6 @@
     <string name="zoom_out">Zoom out</string>
 
     <string name="make_offline">Make available offline</string>
-    <string name="make_offline_hint">Map and terrain around the trail</string>
     <string name="remove_offline">Remove offline map</string>
     <string name="make_offline_title">Make “%1$s” available offline?</string>
     <string name="make_offline_text">Downloads the map within 2&#160;km of the trail, and the terrain around it: about %1$s.</string>

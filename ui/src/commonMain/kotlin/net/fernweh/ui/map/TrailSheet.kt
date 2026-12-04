@@ -61,6 +61,8 @@ import net.fernweh.designsystem.ElevationProfile
 import net.fernweh.designsystem.ProfileSeries
 import net.fernweh.designsystem.SheetHeight
 import net.fernweh.maps.AreaStatus
+import net.fernweh.ui.TrailMenu
+import net.fernweh.ui.TrailMenuActions
 import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
 import net.fernweh.ui.RenameDialog
@@ -109,10 +111,11 @@ fun PacePreset.label(): StringResource = when (this) {
 
 /**
  * The sheet's content for the selected trail (docs/plans/m1-step4-feedback-1.md): each fact once.
- * - Peek: the header ([onHeaderHeight]): name, "Show whole trail", close; distance, climbs and the
- *   walking time, which opens the pace choice for this trail ([defaultPace] is the app's).
+ * - Peek: the header ([onHeaderHeight]): name, the trail's menu (share, offline, rename, delete),
+ *   close; distance, climbs and the walking time, which opens the pace choice for this trail
+ *   ([defaultPace] is the app's).
  * - Half: plus the profile, labelled with the highest and lowest point ([onHalfHeight]).
- * - Full: plus description, waypoints, recorded time and the actions.
+ * - Full: plus the plugins' sections, description, waypoints and recorded time.
  * Everything is laid out at once, so dragging reveals it; screen readers get only what is shown.
  */
 @Composable
@@ -123,7 +126,6 @@ fun TrailSheetContent(
     cursorM: Double?,
     defaultPace: Pace,
     onAction: (MapAction) -> Unit,
-    onShowWhole: () -> Unit,
     onClose: () -> Unit,
     onHeaderHeight: (Dp) -> Unit,
     onHalfHeight: (Dp) -> Unit,
@@ -135,8 +137,9 @@ fun TrailSheetContent(
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.onSizeChanged { onHalfHeight(with(density) { it.height.toDp() }) }) {
             Column(Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) }) {
-                Header(view, words, onShowWhole, onClose)
+                Header(view, words, onAction, onClose)
                 Numbers(view, words, defaultPace) { onAction(MapAction.SetPace(it)) }
+                if (view.offline is AreaStatus.Downloading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             }
             Box(Modifier.padding(top = 4.dp, bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
                 ProfileOrNote(view, cursorM, words, result) { onAction(MapAction.Cursor(it)) }
@@ -144,7 +147,7 @@ fun TrailSheetContent(
         }
         Column(Modifier.shownTo(height == SheetHeight.FULL), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             analysis?.takeIf { it.ui.trailId == view.details.summary.id }?.let { AnalysisSection(it) }
-            TrailPage(view, words, onAction)
+            TrailPage(view, words)
         }
     }
 }
@@ -153,17 +156,32 @@ fun TrailSheetContent(
 private fun Modifier.shownTo(visible: Boolean): Modifier = if (visible) this else clearAndSetSemantics {}
 
 @Composable
-private fun Header(view: TrailView, words: TrailWords, onShowWhole: () -> Unit, onClose: () -> Unit) {
+private fun Header(view: TrailView, words: TrailWords, onAction: (MapAction) -> Unit, onClose: () -> Unit) {
+    val summary = view.details.summary
+    val name = summary.name.ifBlank { words.unnamed }
     Row(verticalAlignment = Alignment.Top) {
         Text(
-            view.details.summary.name.ifBlank { words.unnamed },
+            name,
             // Long names ("Rigi-Panoramaweg") hyphenate at large text instead of breaking mid-word.
             style = MaterialTheme.typography.titleLarge.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Simple),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(top = 10.dp).semantics { heading() },
         )
-        IconButton(onClick = onShowWhole) { Icon(AppIcons.FitTrail, contentDescription = stringResource(Res.string.show_whole_trail)) }
+        TrailMenu(
+            name = name,
+            storedName = summary.name,
+            origin = summary.origin,
+            hasOffline = view.offline != null,
+            offlineBytes = view.offlineBytes,
+            actions = TrailMenuActions(
+                onShare = { onAction(MapAction.Share(safely = it)) },
+                onMakeOffline = { onAction(MapAction.MakeOffline) },
+                onRemoveOffline = { onAction(MapAction.RemoveOffline) },
+                onRename = { onAction(MapAction.Rename(it)) },
+                onDelete = { onAction(MapAction.Delete) },
+            ),
+        )
         IconButton(onClick = onClose) { Icon(AppIcons.Close, contentDescription = stringResource(Res.string.close)) }
     }
 }
@@ -270,9 +288,9 @@ internal fun Profile.toSeries(sections: List<Section>): ProfileSeries = ProfileS
     sectionStartsM = DoubleArray(sections.size) { sections[it].fromM },
 )
 
-/** Full height: what the file says about the trail, then what can be done with it. */
+/** Full height: what the file says about the trail. */
 @Composable
-private fun TrailPage(view: TrailView, words: TrailWords, onAction: (MapAction) -> Unit) {
+private fun TrailPage(view: TrailView, words: TrailWords) {
     view.details.summary.durationMs?.let { ms ->
         LabeledValue(stringResource(Res.string.label_recorded), words.duration(ms / MS_PER_SECOND))
     }
@@ -284,8 +302,7 @@ private fun TrailPage(view: TrailView, words: TrailWords, onAction: (MapAction) 
         Heading(stringResource(Res.string.waypoints_title))
         view.details.waypoints.forEach { w -> Text(w.name ?: "–", style = MaterialTheme.typography.bodyMedium) }
     }
-    Spacer(Modifier.height(8.dp))
-    TrailButtons(view, onAction)
+    Spacer(Modifier.height(16.dp))
 }
 
 @Composable
@@ -299,53 +316,6 @@ private fun LabeledValue(label: String, value: String) {
 @Composable
 private fun Heading(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TrailButtons(view: TrailView, onAction: (MapAction) -> Unit) {
-    var renaming by rememberSaveable { mutableStateOf(false) }
-    var deleting by rememberSaveable { mutableStateOf(false) }
-    val name = view.details.summary.name
-    // One main action (an offline map, before a hike); sharing safely comes before the exact track;
-    // Delete stands apart, last, in the error colour.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (view.offline == null) {
-            FilledTonalButton(onClick = { onAction(MapAction.MakeOffline) }) { Text(stringResource(Res.string.make_offline)) }
-        }
-        OutlinedButton(onClick = { onAction(MapAction.Share(safely = true)) }) { Text(stringResource(Res.string.share_safely)) }
-        OutlinedButton(onClick = { onAction(MapAction.Share(safely = false)) }) { Text(stringResource(Res.string.share_gpx)) }
-        OutlinedButton(onClick = { renaming = true }) { Text(stringResource(Res.string.rename)) }
-        if (view.offline != null) {
-            OutlinedButton(onClick = { onAction(MapAction.RemoveOffline) }) { Text(stringResource(Res.string.remove_offline)) }
-        }
-    }
-    if (view.offline is AreaStatus.Downloading) LinearProgressIndicator(Modifier.fillMaxWidth())
-    TextButton(
-        onClick = { deleting = true },
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        modifier = Modifier.padding(top = 16.dp),
-    ) { Text(stringResource(Res.string.delete)) }
-    if (renaming) {
-        RenameDialog(name, onDismiss = { renaming = false }) {
-            renaming = false
-            onAction(MapAction.Rename(it))
-        }
-    }
-    if (deleting) {
-        AlertDialog(
-            onDismissRequest = { deleting = false },
-            title = { Text(stringResource(Res.string.delete_title, name.ifBlank { stringResource(Res.string.unnamed) })) },
-            text = { Text(deleteText(view.offlineBytes)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = false
-                    onAction(MapAction.Delete)
-                }) { Text(stringResource(Res.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(Res.string.cancel)) } },
-        )
-    }
 }
 
 /** What deleting a trail removes: its file, and its offline map with the space that frees. */

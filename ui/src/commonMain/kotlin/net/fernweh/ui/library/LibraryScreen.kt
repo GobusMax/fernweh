@@ -61,10 +61,10 @@ import net.fernweh.ui.AppIcons
 import net.fernweh.ui.Formats
 import net.fernweh.ui.LabeledFab
 import net.fernweh.ui.OfflineOfferDialog
-import net.fernweh.ui.RenameDialog
+import net.fernweh.ui.TrailMenu
+import net.fernweh.ui.TrailMenuActions
 import net.fernweh.ui.TrailMessage
 import net.fernweh.ui.actionLabel
-import net.fernweh.ui.map.deleteText
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.timingFor
 import net.fernweh.ui.resources.export_first
@@ -290,8 +290,6 @@ private fun TrailRow(
         duration,
         offline?.let { offlineText(it) },
     ).joinToString(", ")
-    var renaming by rememberSaveable { mutableStateOf(false) }
-    var deleting by rememberSaveable { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -319,33 +317,17 @@ private fun TrailRow(
         }
         TrailMenu(
             name = name,
+            storedName = trail.name,
+            origin = trail.origin,
             hasOffline = offline != null,
-            onMakeOffline = { onAction(LibraryAction.MakeOffline(trail.id, name)) },
-            onRemoveOffline = { onAction(LibraryAction.RemoveOffline(trail.id)) },
-            onShare = { onAction(LibraryAction.Share(trail.id, safely = false)) },
-            onShareSafely = { onAction(LibraryAction.Share(trail.id, safely = true)) },
-            onRename = { renaming = true },
-            onDelete = { deleting = true },
-        )
-    }
-    if (renaming) {
-        RenameDialog(trail.name, onDismiss = { renaming = false }) {
-            renaming = false
-            onAction(LibraryAction.Rename(trail.id, it))
-        }
-    }
-    if (deleting) {
-        AlertDialog(
-            onDismissRequest = { deleting = false },
-            title = { Text(stringResource(Res.string.delete_title, name)) },
-            text = { Text(deleteText(offlineBytes)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = false
-                    onAction(LibraryAction.Delete(trail.id))
-                }) { Text(stringResource(Res.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(Res.string.cancel)) } },
+            offlineBytes = offlineBytes,
+            actions = TrailMenuActions(
+                onShare = { onAction(LibraryAction.Share(trail.id, safely = it)) },
+                onMakeOffline = { onAction(LibraryAction.MakeOffline(trail.id, name)) },
+                onRemoveOffline = { onAction(LibraryAction.RemoveOffline(trail.id)) },
+                onRename = { onAction(LibraryAction.Rename(trail.id, it)) },
+                onDelete = { onAction(LibraryAction.Delete(trail.id)) },
+            ),
         )
     }
 }
@@ -377,60 +359,6 @@ private fun offlineText(status: AreaStatus): String = when (status) {
 }
 
 @Suppress("LongParameterList")
-@Composable
-private fun TrailMenu(
-    name: String,
-    hasOffline: Boolean,
-    onMakeOffline: () -> Unit,
-    onRemoveOffline: () -> Unit,
-    onShare: () -> Unit,
-    onShareSafely: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(AppIcons.More, stringResource(Res.string.trail_options, name)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            fun item(action: () -> Unit) = { open = false; action() }
-            // Sharing safely first: the exact track (with start, end and times) is the deliberate choice.
-            DropdownMenuItem(
-                text = {
-                    Column {
-                        Text(stringResource(Res.string.share_safely))
-                        Text(
-                            stringResource(Res.string.share_safely_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                onClick = item(onShareSafely),
-            )
-            DropdownMenuItem(text = { Text(stringResource(Res.string.share_gpx)) }, onClick = item(onShare))
-            if (hasOffline) {
-                DropdownMenuItem(text = { Text(stringResource(Res.string.remove_offline)) }, onClick = item(onRemoveOffline))
-            } else {
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(stringResource(Res.string.make_offline))
-                            Text(
-                                stringResource(Res.string.make_offline_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    onClick = item(onMakeOffline),
-                )
-            }
-            DropdownMenuItem(text = { Text(stringResource(Res.string.rename)) }, onClick = item(onRename))
-            DropdownMenuItem(text = { Text(stringResource(Res.string.delete)) }, onClick = item(onDelete))
-        }
-    }
-}
-
 private const val MINUTE_MS = 60_000L
 
 @Composable
