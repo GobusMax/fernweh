@@ -59,6 +59,14 @@ class ReadingsTest {
     }
 
     @Test
+    fun theBreaksListFindsAPlannedBreakBetweenNodes() = runTest {
+        // The Breaks dialog names each planned break's time from the engine's break, held at a node.
+        val state = stateFor(straightTrail(), "2026-06-21T11:00:00+02:00", breaks = "712.0:30")
+        assertEquals(state.result.breaks.single(), breakAtTrailM(state, 712.0))
+        assertEquals(null, breakAtTrailM(state, 300.0))
+    }
+
+    @Test
     fun aBreakBetweenNodesIsFoundWhereItWasPlanned() = runTest {
         // The engine stops at the route node nearest to the plan; "Break here" leaves the cursor at the plan's place.
         val state = stateFor(straightTrail(), "2026-06-21T11:00:00+02:00", breaks = "712.0:30")

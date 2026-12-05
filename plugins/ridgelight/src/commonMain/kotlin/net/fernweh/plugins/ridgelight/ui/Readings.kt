@@ -5,6 +5,7 @@ import net.fernweh.designsystem.DataPattern
 import net.fernweh.plugins.ridgelight.DayEntry
 import net.fernweh.plugins.ridgelight.RidgeLightAnalysis
 import net.fernweh.plugins.ridgelight.RidgeLightState
+import net.ridgelight.core.analysis.BreakLight
 import net.ridgelight.core.analysis.Light
 import net.ridgelight.core.analysis.SunResult
 import net.ridgelight.core.analysis.SweepEntry
@@ -25,22 +26,27 @@ internal fun lightChanges(result: SunResult, sky: SkyReport?): List<Double> {
 }
 
 /**
- * When the hiker passes [m] metres along the trail (its own distances; gaps between parts left
- * out); at a break, when they stop there, so the readout shows the break. The engine holds a break
- * at the route node nearest its planned place, so the whole stretch nearest that node is "at" it.
+ * The break the hiker takes at [m] metres along the trail (its own distances), if any. The engine
+ * holds a break at the route node nearest its planned place, so the whole stretch nearest that
+ * node belongs to it.
  */
-internal fun secondsAtTrailM(state: RidgeLightState, m: Double): Double {
+internal fun breakAtTrailM(state: RidgeLightState, m: Double): BreakLight? {
     val d = state.distances.engineDistance(m)
-    val result = state.result
-    val nodes = result.route.nodes
-    val stop = result.breaks.firstOrNull { b ->
+    val nodes = state.result.route.nodes
+    return state.result.breaks.firstOrNull { b ->
         val k = b.stop.node
         val from = (nodes[maxOf(k - 1, 0)].distance + nodes[k].distance) / 2
         val to = (nodes[k].distance + nodes[minOf(k + 1, nodes.lastIndex)].distance) / 2
         d >= from && d <= to
-    }?.stop
-    return stop?.startSeconds ?: result.secondsAt(d)
+    }
 }
+
+/**
+ * When the hiker passes [m] metres along the trail (its own distances; gaps between parts left
+ * out); at a break, when they stop there, so the readout shows the break.
+ */
+internal fun secondsAtTrailM(state: RidgeLightState, m: Double): Double =
+    breakAtTrailM(state, m)?.stop?.startSeconds ?: state.result.secondsAt(state.distances.engineDistance(m))
 
 /** Where along the trail (its own distances) the hiker is [s] seconds after departure. */
 internal fun trailMAtSeconds(state: RidgeLightState, s: Double): Double =

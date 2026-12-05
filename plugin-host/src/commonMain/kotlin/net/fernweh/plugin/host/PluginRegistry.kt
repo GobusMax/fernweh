@@ -3,6 +3,7 @@
 package net.fernweh.plugin.host
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -117,15 +118,27 @@ class PluginRegistry(
             val timed = TimedHost(host)
             var timedOut = false
             var turnedOff = false
+            // Once the result is out, the user has their answer: what the plugin does after it (Ridge
+            // Light's comparisons) has no time limit, and a crash there doesn't take the result away.
+            val delivered = CompletableDeferred<Unit>()
             try {
                 val events = analysis()?.analyse(trail, plan, timed) ?: error("${descriptor.id} has no trail analysis")
                 coroutineScope {
                     // In this coroutine (not flowOn), so events sent before a crash still arrive.
-                    val run = launch { withContext(dispatcher) { events.collect { send(RunEvent.Event(it)) } } }
+                    val run = launch {
+                        withContext(dispatcher) {
+                            events.collect {
+                                send(RunEvent.Event(it))
+                                if (it is AnalysisEvent.Done) delivered.complete(Unit)
+                            }
+                        }
+                    }
                     val watch = launch {
-                        timed.awaitPluginTime(timeoutMs)
-                        timedOut = true
-                        run.cancel()
+                        timed.awaitPluginTime(timeoutMs) { delivered.isCompleted }
+                        if (!delivered.isCompleted) {
+                            timedOut = true
+                            run.cancel()
+                        }
                     }
                     val off = launch {
                         _status.first { it != PluginStatus.Active }
@@ -139,6 +152,10 @@ class PluginRegistry(
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                if (delivered.isCompleted) {
+                    log("Plugin ${descriptor.id} failed after its result: ${e.message ?: e::class.simpleName}")
+                    return@channelFlow
+                }
                 // A plugin is code we don't control: anything it throws ends its run, not the app.
                 fail(e.message ?: e::class.simpleName ?: "error", e::class.simpleName)
                 send(RunEvent.Failed(Failure.CRASHED))
@@ -194,10 +211,10 @@ private class TimedHost(private val host: PluginHost) : PluginHost by host {
     private val lock = Mutex()
     private var calls = 0
 
-    /** Returns once the plugin has used [limitMs] of its own time. */
-    suspend fun awaitPluginTime(limitMs: Long) {
+    /** Returns once the plugin has used [limitMs] of its own time, or once [stop] says so (checked every second). */
+    suspend fun awaitPluginTime(limitMs: Long, stop: () -> Boolean) {
         var used = 0L
-        while (used < limitMs) {
+        while (used < limitMs && !stop()) {
             val step = minOf(TICK_MS, limitMs - used)
             delay(step)
             if (lock.withLock { calls == 0 }) used += step

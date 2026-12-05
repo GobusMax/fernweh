@@ -8,6 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,7 +48,13 @@ class TrailAnalysisViewModelTest {
     private val data = object : PluginDataStore {
         val values = mutableMapOf<Triple<String, String?, String>, String>()
 
-        override suspend fun get(pluginId: String, trailId: String?, key: String) = values[Triple(pluginId, trailId, key)]
+        /** While set, reads wait for it (a slow database). */
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun get(pluginId: String, trailId: String?, key: String): String? {
+            gate?.await()
+            return values[Triple(pluginId, trailId, key)]
+        }
 
         override suspend fun put(pluginId: String, trailId: String?, key: String, value: String?) {
             if (value == null) values.remove(Triple(pluginId, trailId, key)) else values[Triple(pluginId, trailId, key)] = value
@@ -107,10 +115,10 @@ class TrailAnalysisViewModelTest {
 
     private lateinit var entry: PluginRegistry.PluginEntry
 
-    private fun viewModel(): TrailAnalysisViewModel {
+    private fun viewModel(ready: StateFlow<Boolean> = MutableStateFlow(true)): TrailAnalysisViewModel {
         val registry = PluginRegistry(listOf(plugin), dispatcher = Dispatchers.Unconfined)
         entry = registry.entries.single()
-        return TrailAnalysisViewModel(entry, { host }, plans, consents, { language }).also { created += it }
+        return TrailAnalysisViewModel(entry, { host }, plans, consents, ready) { language }.also { created += it }
     }
 
     @BeforeTest
@@ -224,6 +232,44 @@ class TrailAnalysisViewModelTest {
         vm.show(trail)
         assertNull(vm.state.value)
         assertEquals(emptyList(), runs)
+    }
+
+    @Test
+    fun nothingRunsBeforeThePluginsTurnedOffAreKnown() = vmTest {
+        // A cold start restoring a trail: the Settings switch is read after the sheet is shown.
+        plans.set("sun", "t1", mapOf("start" to "9"))
+        val ready = MutableStateFlow(false)
+        val vm = viewModel(ready)
+        vm.show(trail)
+        assertEquals(emptyList(), runs, "nothing runs before it is known whether the plugin is off")
+        entry.turnOff()
+        ready.value = true
+        assertEquals(emptyList(), runs, "turned off: no run, no download")
+    }
+
+    @Test
+    fun turningOffWhileThePlanLoadsKeepsIt() = vmTest {
+        plans.set("sun", "t1", mapOf("start" to "9"))
+        val vm = viewModel()
+        data.gate = CompletableDeferred()
+        vm.show(trail)
+        entry.turnOff()
+        data.gate!!.complete(Unit)
+        entry.turnOn()
+        assertEquals(listOf(mapOf("start" to "9")), runs, "turned on again, the trail runs with its saved plan")
+        assertIs<AnalysisRun.Done>(vm.state.value!!.run)
+    }
+
+    @Test
+    fun startingBeforeThePlanHasLoadedKeepsTheSavedPlan() = vmTest {
+        plans.set("sun", "t1", mapOf("start" to "9", "breaks" to "700.0:30"))
+        val vm = viewModel()
+        data.gate = CompletableDeferred()
+        vm.show(trail)
+        vm.start()
+        data.gate!!.complete(Unit)
+        assertEquals(mapOf("start" to "9", "breaks" to "700.0:30"), plans.get("sun", "t1"), "the saved breaks and start stay")
+        assertEquals(listOf(mapOf("start" to "9", "breaks" to "700.0:30")), runs)
     }
 
     @Test

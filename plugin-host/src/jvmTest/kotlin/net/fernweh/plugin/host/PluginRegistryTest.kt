@@ -10,12 +10,14 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import net.fernweh.plugin.api.AnalysisEvent
+import net.fernweh.plugin.api.AnalysisResult
 import net.fernweh.plugin.api.ExperimentalTrailAnalysis
 import net.fernweh.plugin.api.PluginHost
 import net.fernweh.plugin.api.SnapshotPoint
 import net.fernweh.plugin.api.TerrainNeed
 import net.fernweh.plugin.api.TerrainResult
 import net.fernweh.plugin.api.Text
+import net.fernweh.plugin.host.PluginRegistry.Companion.DEFAULT_MAX_FAILURES
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -146,6 +148,28 @@ class PluginRegistryTest {
         val entry = PluginRegistry(listOf(plugin), timeoutMs = 120_000, dispatcher = StandardTestDispatcher(testScheduler)).entry("test")!!
 
         assertEquals(listOf<RunEvent>(RunEvent.Event(done)), entry.analyse(trail, emptyMap(), slowHost).toList())
+    }
+
+    @Test
+    fun workAfterTheResultHasNoTimeLimit() = runTest {
+        // Ridge Light compares start times and days after its result: that may take long, and the result stands.
+        val done = AnalysisEvent.Done(AnalysisResult(emptyList(), emptyList(), emptyList(), "Done", emptyList()))
+        val plugin = FakePlugin { _, _ -> flow { emit(done); delay(600_000) } }
+        val entry = PluginRegistry(listOf(plugin), timeoutMs = 120_000, dispatcher = StandardTestDispatcher(testScheduler)).entry("test")!!
+
+        assertEquals(listOf<RunEvent>(RunEvent.Event(done)), entry.analyse(trail, emptyMap(), noHost).toList())
+    }
+
+    @Test
+    fun aCrashAfterTheResultKeepsTheResultAndDoesNotCount() = runTest {
+        val done = AnalysisEvent.Done(AnalysisResult(emptyList(), emptyList(), emptyList(), "Done", emptyList()))
+        val plugin = FakePlugin { _, _ -> flow { emit(done); error("boom") } }
+        val entry = PluginRegistry(listOf(plugin), dispatcher = StandardTestDispatcher(testScheduler)).entry("test")!!
+
+        repeat(DEFAULT_MAX_FAILURES) {
+            assertEquals(listOf<RunEvent>(RunEvent.Event(done)), entry.analyse(trail, emptyMap(), noHost).toList())
+        }
+        assertEquals(PluginStatus.Active, entry.status.value, "the user got the result each time: not failing")
     }
 
     @Test

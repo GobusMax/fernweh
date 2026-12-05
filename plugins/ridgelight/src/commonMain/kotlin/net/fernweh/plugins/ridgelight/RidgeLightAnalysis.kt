@@ -110,7 +110,7 @@ class RidgeLightAnalysis internal constructor(
     /**
      * For Ridge Light's own pages, after the result: other start times that day, then (with a
      * forecast) the same start on each forecast day. Each lands in [state] only while it still
-     * shows [result]; a cancelled run stops between days.
+     * shows [result]; a cancelled run stops between groups of start times and between days.
      */
     private suspend fun ProducerScope<AnalysisEvent>.compare(
         analyzer: SunAnalyzer,
@@ -119,7 +119,7 @@ class RidgeLightAnalysis internal constructor(
         forecast: RouteForecast?,
     ) {
         val skyAt = forecast?.let { SkyModel.skyAt(it, result.route) }
-        val sweep = startTimes(analyzer, schedule, result.departureUtc, skyAt)
+        val sweep = startTimes(analyzer, schedule, result.departureUtc, skyAt) { ensureActive() }
         ensureActive()
         state.update { s -> if (s?.result === result) s.copy(sweep = sweep) else s }
         if (forecast == null || skyAt == null) return

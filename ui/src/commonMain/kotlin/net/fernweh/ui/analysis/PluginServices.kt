@@ -1,6 +1,8 @@
 package net.fernweh.ui.analysis
 
 import androidx.compose.ui.text.intl.Locale
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -83,8 +85,10 @@ class PluginServices(
     val trailAnalysis: PluginEntry? =
         registry.entries.firstOrNull { e -> e.descriptor.contributions.any { it is Contribution.TrailAnalysis } }
 
+    private val turnedOffKnown = MutableStateFlow(false)
+
     fun trailAnalysisViewModel(entry: PluginEntry): TrailAnalysisViewModel =
-        TrailAnalysisViewModel(entry, ::hostFor, plans, consents) { Locale.current.language }
+        TrailAnalysisViewModel(entry, ::hostFor, plans, consents, turnedOffKnown.asStateFlow()) { Locale.current.language }
 
     /** Each shipped plugin's card for Settings, as its status and consents change. */
     val cards: Flow<List<PluginCard>> =
@@ -112,9 +116,10 @@ class PluginServices(
         settings.setPluginOn(id, on)
     }
 
-    /** Turns off the plugins the user turned off before; done before anything is shown. */
+    /** Turns off the plugins the user turned off before; analyses wait for this, so a plugin turned off never runs. */
     suspend fun loadTurnedOff() {
         for (entry in registry.entries) if (!settings.pluginOn(entry.descriptor.id)) entry.turnOff()
+        turnedOffKnown.value = true
     }
 
     /**

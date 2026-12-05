@@ -179,14 +179,15 @@ fun MapScreen(
     if (map != null) MapEffects(graph, map, location, you, turning)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The map's floating buttons only while the visible map has room for them: at Full the sheet
-        // reaches the status bar, and they would sit on it.
-        val mapRoom = maxHeight - WindowInsets.statusBars.asPaddingValues().calculateTopPadding() - covered
+        // The map's floating buttons stay between the sheet and the status bar (none at Full).
+        val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val controlsBottom = floatingBottom(maxHeight, statusBar, covered, CONTROLS_HEIGHT, CONTROLS_ABOVE)
+        val recordBottom = floatingBottom(maxHeight, statusBar, covered, RECORD_HEIGHT, RECORD_ABOVE)
         if (map != null) {
             FernwehMap(
                 map,
                 Modifier.fillMaxSize(),
-                insets = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = covered),
+                insets = PaddingValues(top = statusBar, bottom = covered),
                 turning = turning.gesture(),
                 onPanStart = { location.panned() },
                 onCredit = onSources,
@@ -197,11 +198,11 @@ fun MapScreen(
             EmptyMap(onImport, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = CONTROLS_ABOVE))
         }
         Controls(
-            room = mapRoom,
+            bottom = controlsBottom,
             follow = location.follow,
             onShowWhole = state.selected?.let { showWhole(scope, sheet, map, it) },
             onFollow = { location.tap(you.permission) { scope.launch { offerLocationSettings(snackbar, you) } } },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = covered + CONTROLS_ABOVE),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp),
         )
         if (recordingShown) {
             RecordingPanel(
@@ -217,7 +218,7 @@ fun MapScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { panelHeight = with(density) { it.height.toDp() } },
             )
         } else {
-            RecordButton(mapRoom, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = covered + 16.dp)) {
+            RecordButton(recordBottom, Modifier.align(Alignment.BottomStart).padding(start = 16.dp)) {
                 starter.begin(you, onRefused = { scope.launch { offerLocationSettings(snackbar, you) } }) {
                     recording.onAction(RecordingAction.Start(precise = true))
                     location.followForRecording()
@@ -242,11 +243,11 @@ private fun RecordingUi.track() = when (this) {
     RecordingUi.Idle -> emptyList()
 }
 
-/** Drawn only while the visible map (its height [room]) has space for it. */
+/** At [bottom] above the screen's bottom; not drawn when null (no room on the map). */
 @Composable
-private fun RecordButton(room: Dp, modifier: Modifier, onClick: () -> Unit) {
-    if (room < RECORD_ROOM) return
-    LabeledFab(stringResource(Res.string.record), AppIcons.Record, onClick = onClick, modifier = modifier)
+private fun RecordButton(bottom: Dp?, modifier: Modifier, onClick: () -> Unit) {
+    if (bottom == null) return
+    LabeledFab(stringResource(Res.string.record), AppIcons.Record, onClick = onClick, modifier = modifier.padding(bottom = bottom))
 }
 
 /** At the top: why the map can't load, and a download in progress. */
@@ -542,10 +543,10 @@ private fun SyncOverlay(
     }
 }
 
-/** Show whole trail (with a trail) and the location button, while the visible map's height [room] has space for them. */
+/** Show whole trail (with a trail) and the location button, at [bottom]; not drawn when null (no room on the map). */
 @Composable
-private fun Controls(room: Dp, follow: Follow, onShowWhole: (() -> Unit)?, onFollow: () -> Unit, modifier: Modifier) {
-    if (room < CONTROLS_ABOVE + CONTROLS_HEIGHT) return
+private fun Controls(bottom: Dp?, follow: Follow, onShowWhole: (() -> Unit)?, onFollow: () -> Unit, modifier: Modifier) {
+    if (bottom == null) return
     val followState = stringResource(
         when (follow) {
             Follow.OFF -> Res.string.location_state_off
@@ -553,7 +554,7 @@ private fun Controls(room: Dp, follow: Follow, onShowWhole: (() -> Unit)?, onFol
             Follow.HEADING -> Res.string.location_state_heading
         },
     )
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.padding(bottom = bottom), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         onShowWhole?.let {
             FilledTonalIconButton(onClick = it, modifier = Modifier.size(CONTROL)) {
                 Icon(AppIcons.FitTrail, stringResource(Res.string.show_whole_trail))
@@ -663,8 +664,9 @@ private val CONTROL = 48.dp
 /** Show whole trail and the location button, stacked. */
 private val CONTROLS_HEIGHT = CONTROL * 2 + 12.dp
 
-/** The Record button with its margins (it grows with the font, so with some to spare). */
-private val RECORD_ROOM = 96.dp
+/** The Record button's height (it grows with the font, so with some to spare) and its margin above the sheet. */
+private val RECORD_HEIGHT = 72.dp
+private val RECORD_ABOVE = 16.dp
 
 private fun MapTurning.gesture(): TurnGesture = TurnGesture(enabled = on, startDegrees = startDegrees)
 

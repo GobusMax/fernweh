@@ -18,6 +18,8 @@ how the user agrees before data leaves the phone. The module graph (ARCHITECTURE
   requests) doesn't count, so a slow connection never turns a plugin off. A crash or timeout ends that run with `RunEvent.Failed` (the screen says which
   plugin failed and offers Try again); three failures in a session turn the plugin off, until the user turns it on again (Settings or the trail's section, [0011](0011-settings-and-about.md)). Events sent
   before a crash still arrive (the plugin's flow runs in the host's coroutine, not behind `flowOn`).
+  The limit ends with the plugin's result (`AnalysisEvent.Done`): what it does after it (Ridge Light compares start times and days) has no limit and ends when the run is replaced or the trail closed, and a crash after the result is logged, neither shown nor counted (M1 step 7, feedback round 1).
+- **Turned off by the user:** the set is read at start, in the background; analyses wait for it, so a plugin the user turned off never runs, even for a trail restored at a cold start.
 - **Connectors:** a connector's base URL becomes a gateway `HostRule` whose purpose names the plugin.
   A request names a connector, a path and a query; the host builds the URL. It is sent only if the
   path is plain segments under a declared prefix (no `..`, escapes, query or fragment), the user

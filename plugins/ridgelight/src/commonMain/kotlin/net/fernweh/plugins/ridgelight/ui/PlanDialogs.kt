@@ -54,7 +54,6 @@ import net.fernweh.plugins.ridgelight.uses24HourClock
 import net.fernweh.plugins.ridgelight.utcAt
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
 
 private const val DAY_MS = 86_400_000L
 private const val SECOND_MS = 1000.0
@@ -217,8 +216,7 @@ private fun BreaksDialog(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (breaks.isEmpty()) Text(stringResource(Res.string.no_breaks), style = MaterialTheme.typography.bodyMedium)
                 for (b in breaks) {
-                    val d = state.distances.engineDistance(b.atM)
-                    val placed = result.breaks.minByOrNull { abs(it.distance - d) }?.takeIf { abs(it.distance - d) < 1.0 }
+                    val placed = breakAtTrailM(state, b.atM)
                     val time = placed?.let { words.clock(result.timeAt(it.stop.startSeconds)) }
                     val where = listOfNotNull(time, words.km(b.atM)).joinToString(" · ")
                     val spoken = where + ", " + words.spokenDuration(b.minutes * MINUTE_S)

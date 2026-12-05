@@ -17,16 +17,33 @@ private const val NOON = 12
 /**
  * Other start times on the planned day, as Ridge Light's own app: every 30 minutes from an hour
  * before sunrise (on the half hour) until half an hour before sunset, at the start of the trail.
- * With [skyAt], each also gets terrain and clouds combined.
+ * With [skyAt], each also gets terrain and clouds combined. Swept a few at a time, with
+ * [beforeEachGroup] between them, so a cancelled run stops soon.
  */
-internal fun startTimes(analyzer: SunAnalyzer, schedule: Schedule, startUtc: Long, skyAt: ((Double, Long) -> Sky?)?): List<SweepEntry> {
+internal suspend fun startTimes(
+    analyzer: SunAnalyzer,
+    schedule: Schedule,
+    startUtc: Long,
+    skyAt: ((Double, Long) -> Sky?)?,
+    beforeEachGroup: suspend () -> Unit = {},
+): List<SweepEntry> {
     val start = analyzer.route.route.start
     val midnight = utcAt(dayOf(startUtc), 0, 0)
     val day = SunTimes.day(start.lat, start.lon, midnight)
     val from = ((day.sunriseUtc ?: midnight) - HOUR_MS).let { it - (it - midnight).mod(HALF_HOUR_MS) }
     val to = (day.sunsetUtc ?: (midnight + DAY_MS)) - HALF_HOUR_MS
-    return analyzer.sweep(schedule, departures(from, to, STEP_MINUTES), skyAt)
+    return inGroups(departures(from, to, STEP_MINUTES), SWEEP_GROUP, beforeEachGroup) { analyzer.sweep(schedule, it, skyAt) }
 }
+
+/** [each] over [items] in groups of [size], in order, with [beforeEach] before every group. */
+internal suspend fun <T> inGroups(items: List<Long>, size: Int, beforeEach: suspend () -> Unit, each: (List<Long>) -> List<T>): List<T> =
+    items.chunked(size).flatMap { group ->
+        beforeEach()
+        each(group)
+    }
+
+/** Start times swept at once: each sweep is spread over the cores, so not one at a time. */
+private const val SWEEP_GROUP = 4
 
 /**
  * The same start time, pace and breaks on each day of [forecast] from [todayMs]'s day on (phone

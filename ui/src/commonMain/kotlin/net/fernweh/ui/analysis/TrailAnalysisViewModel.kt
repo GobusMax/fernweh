@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -68,6 +69,7 @@ class TrailAnalysisViewModel(
     private val host: (PluginDescriptor) -> PluginHost,
     private val plans: PluginPlans,
     private val consents: ConsentStore,
+    private val ready: StateFlow<Boolean>,
     private val language: () -> String,
 ) : ViewModel() {
     private val _state = MutableStateFlow<TrailAnalysisUi?>(null)
@@ -98,9 +100,10 @@ class TrailAnalysisViewModel(
             entry.status.collect { status ->
                 if (status.turnedOff) {
                     job?.cancel()
-                    _state.update { ui -> ui?.takeIf { it.plan != null }?.copy(run = AnalysisRun.Off(OffReason.TurnedOff)) ?: ui }
+                    _state.update { it?.copy(run = AnalysisRun.Off(OffReason.TurnedOff)) }
                 } else if (status == PluginStatus.Active && _state.value?.run is AnalysisRun.Off) {
-                    retry()
+                    // Turned off before its plan was read: read it now (a trail never analysed stays not started).
+                    if (_state.value?.plan != null) retry() else trail?.let(::load)
                 }
             }
         }
@@ -130,6 +133,13 @@ class TrailAnalysisViewModel(
             return
         }
         _state.value = TrailAnalysisUi(pluginId, snapshot.id, title, null, AnalysisRun.NotStarted)
+        load(snapshot)
+    }
+
+    /** Reads [snapshot]'s saved plan and, if it has one, analyses it with it. */
+    private fun load(snapshot: TrailSnapshot) {
+        job?.cancel()
+        _state.update { it?.copy(run = AnalysisRun.NotStarted) }
         job = viewModelScope.launch {
             val plan = plans.get(pluginId, snapshot.id)
             _state.update { it?.copy(plan = plan) }
@@ -137,15 +147,25 @@ class TrailAnalysisViewModel(
         }
     }
 
-    /** Analyses the shown trail with the plugin's defaults (its plan from now on). */
-    fun start() = setPlan(_state.value?.plan ?: emptyMap())
+    /**
+     * Analyses the shown trail with its saved plan, or the plugin's defaults (its plan from now on).
+     * Read again here: tapped before the plan was read, the defaults would overwrite it.
+     */
+    fun start() = _state.value?.plan?.let(::setPlan) ?: runWith { plans.get(pluginId, it.id) ?: emptyMap() }
 
     /** Saves [plan] for the shown trail and analyses it with it. */
     fun setPlan(plan: Map<String, String>) {
+        _state.update { it?.copy(plan = plan) }
+        runWith { plan }
+    }
+
+    /** Saves the plan [planOf] gives for the shown trail and analyses it with it. */
+    private fun runWith(planOf: suspend (TrailSnapshot) -> Map<String, String>) {
         val snapshot = trail ?: return
         job?.cancel()
-        _state.update { it?.copy(plan = plan) }
         job = viewModelScope.launch {
+            val plan = planOf(snapshot)
+            _state.update { it?.copy(plan = plan) }
             plans.set(pluginId, snapshot.id, plan)
             run(snapshot, plan)
         }
@@ -186,6 +206,8 @@ class TrailAnalysisViewModel(
     }
 
     private suspend fun run(snapshot: TrailSnapshot, plan: Map<String, String>) {
+        // At a cold start the plugins the user turned off are read in the background: wait for them.
+        ready.first { it }
         (entry.status.value as? PluginStatus.Off)?.let { off ->
             _state.update { it?.copy(run = AnalysisRun.Off(off.reason)) }
             return
