@@ -304,9 +304,9 @@
     <string name="accessibility">Accessibility</string>
     <string name="a11y_target">Fernweh aims to meet WCAG 2.2 AA. Its developers checked it in December 2026 on Android 14: screen reader names and roles, twice the text size, German and dark mode. It has not been audited independently.</string>
     <string name="a11y_works">What works</string>
-    <string name="a11y_works_text">TalkBack names every control and reads the elevation profile as distance and height. Every drag has a button or a tap instead. Text grows up to twice its size, map labels too. Colour never carries meaning alone: lines also differ in pattern. With “Remove animations” on, the map jumps instead of moving.</string>
+    <string name="a11y_works_text">TalkBack names every control and reads the elevation profile as distance and height. Every drag has a button or a tap instead. Text grows up to twice its size, map labels too. With “High-contrast lines” on (Settings), lines that carry data also differ in pattern and their colours reach 3:1; otherwise the readout, the ⓘ legends and TalkBack name each kind of line in words. With “Remove animations” on, the map jumps instead of moving.</string>
     <string name="a11y_gaps">Known gaps</string>
-    <string name="a11y_gaps_text">For TalkBack the map itself is one element. A trail’s page, its profile and the library give the same information.</string>
+    <string name="a11y_gaps_text">For TalkBack the map itself is one element. A trail’s page, its profile and the library give the same information. By default, data lines on the map and in profiles differ by colour alone; “High-contrast lines” adds patterns.</string>
     <string name="a11y_report">Report a problem</string>
     <string name="a11y_report_text">Something doesn’t work for you? Tell us on GitHub.</string>
     <string name="open_source_libraries">Open-source libraries</string>

@@ -9,8 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -69,6 +69,15 @@ import kotlin.math.min
 /** Forecasts lose skill after about a week: later days are shown fainter. */
 internal const val ROUGH_AFTER_DAYS = 7
 
+/** How a page's window is made: the whole screen. */
+internal expect fun pageProperties(): DialogProperties
+
+/** The system bars' icons over a page, readable on its background. */
+@Composable
+internal expect fun PageSystemBars(lightBackground: Boolean)
+
+private const val HALF = 0.5f
+
 /** A full-screen page over the sheet, with a top bar: Back (and the system's back) closes it. */
 @Composable
 private fun Page(
@@ -78,13 +87,12 @@ private fun Page(
     info: @Composable ColumnScope.() -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = back, properties = pageProperties()) {
+        PageSystemBars(MaterialTheme.colorScheme.surface.luminance() > HALF)
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 TopAppBar(
-                    windowInsets = WindowInsets(0, 0, 0, 0),
                     title = {
                         Column {
                             Text(title, Modifier.semantics { heading() })
@@ -118,10 +126,10 @@ private fun PickRow(
     spoken: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    Row(
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    Box(
+        contentAlignment = androidx.compose.ui.Alignment.CenterStart,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -131,7 +139,7 @@ private fun PickRow(
             .padding(horizontal = 6.dp, vertical = 7.dp)
             .then(modifier),
     ) {
-        Row(Modifier.hiddenFromReaders(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, content = content)
+        Box(Modifier.hiddenFromReaders()) { content() }
     }
 }
 
@@ -157,12 +165,48 @@ internal fun SegmentBar(combined: Map<SkyLight, Double>, modifier: Modifier) {
     }
 }
 
-/** Light bar, sun (and sun between clouds) and a star: one start time or day. [textWidth] fits every row's sun text. */
+/**
+ * One start time or day: its [label], the light bar, the sun (and sun between clouds) and a star
+ * for the best. [labelWidth] and [textWidth] fit every row's label and sun text, so the bars line
+ * up. With a large font the bar goes below, full width: beside the texts it would have no room.
+ */
 @Composable
-private fun RowScope.Comparison(combined: Map<SkyLight, Double>, best: Boolean, textWidth: Dp, words: SectionWords) {
-    SegmentBar(combined, Modifier.weight(1f).height(10.dp))
-    Text(words.sunText(combined), Modifier.width(textWidth).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1)
-    Text(if (best) "★" else "", Modifier.width(16.dp), color = MaterialTheme.colorScheme.secondary)
+private fun Comparison(
+    label: String,
+    chosen: Boolean,
+    combined: Map<SkyLight, Double>,
+    best: Boolean,
+    labelWidth: Dp,
+    textWidth: Dp,
+    words: SectionWords,
+) {
+    val labelText = @Composable { modifier: Modifier ->
+        Text(label, modifier, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+    }
+    val sun = @Composable { modifier: Modifier ->
+        Text(words.sunText(combined), modifier, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
+    // In every row, invisible where it isn't the best, so all rows keep the same widths.
+    val star = @Composable {
+        Text("★", Modifier.padding(start = 4.dp).alpha(if (best) 1f else 0f), color = MaterialTheme.colorScheme.secondary)
+    }
+    if (largeFont()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                labelText(Modifier.weight(1f))
+                sun(Modifier.padding(start = 8.dp))
+                star()
+            }
+            SegmentBar(combined, Modifier.fillMaxWidth().height(10.dp))
+        }
+    } else {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            labelText(Modifier.width(labelWidth))
+            SegmentBar(combined, Modifier.weight(1f).height(10.dp))
+            sun(Modifier.width(textWidth).padding(start = 8.dp))
+            star()
+        }
+    }
 }
 
 /** The width of the widest sun text among [totals], so all rows line up in any language or font size. */
@@ -174,6 +218,17 @@ private fun sunTextWidth(totals: List<Map<SkyLight, Double>>, words: SectionWord
     return remember(totals, words, style, density) {
         val widest = totals.maxOfOrNull { measurer.measure(words.sunText(it), style).size.width } ?: 0
         with(density) { widest.toDp() } + 12.dp
+    }
+}
+
+/** The width of the widest of [labels] in the rows' style. */
+@Composable
+private fun labelWidth(labels: List<String>): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+    val density = LocalDensity.current
+    return remember(labels, style, density) {
+        with(density) { (labels.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0).toDp() } + 8.dp
     }
 }
 
@@ -197,6 +252,7 @@ internal fun StartTimesPage(state: RidgeLightState, words: SectionWords, actions
         },
     ) { padding ->
         val textWidth = sunTextWidth(sweep.orEmpty().map { it.combined }, words)
+        val timeWidth = labelWidth(sweep.orEmpty().map { words.clock(it.departureUtc) })
         LazyColumn(Modifier.selectableGroup(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (sweep == null) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -210,8 +266,7 @@ internal fun StartTimesPage(state: RidgeLightState, words: SectionWords, actions
                     actions.set(actions.plan.copy(startUtc = e.departureUtc))
                     back()
                 }) {
-                    Text(label, Modifier.width(64.dp), fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
-                    Comparison(e.combined, e === best, textWidth, words)
+                    Comparison(label, chosen, e.combined, e === best, timeWidth, textWidth, words)
                 }
             }
         }
@@ -238,6 +293,7 @@ internal fun DaysPage(state: RidgeLightState, words: SectionWords, actions: Plan
     ) { padding ->
         val days = state.days
         val textWidth = sunTextWidth(days.orEmpty().map { it.combined }, words)
+        val dayWidth = labelWidth(days.orEmpty().map { words.day(it.dayUtcNoon) })
         LazyColumn(Modifier.selectableGroup(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val clouds = state.clouds
             when {
@@ -263,8 +319,7 @@ internal fun DaysPage(state: RidgeLightState, words: SectionWords, actions: Plan
                                 back()
                             },
                         ) {
-                            Text(label, Modifier.width(110.dp), fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
-                            Comparison(d.combined, d === best, textWidth, words)
+                            Comparison(label, chosen, d.combined, d === best, dayWidth, textWidth, words)
                         }
                     }
                 }

@@ -30,6 +30,7 @@ Security Manager.
   - A trail analysis returns classed stretches, a legend (text label, colour token, line pattern), summary rows and an accessible summary.
   - The host draws the profile band, the map line and the screen-reader views.
   - A rich `@Composable` panel is allowed only behind `@InternalPluginApi`. That is first-party only and excluded from the ABI.
+  - Ridge Light uses this (M1 step 7, feedback round 1): once a trail has a result, it draws its own profile and section on the trail sheet, ported from its companion app, from its engine's state (`RidgeLightPlugin.state`). The host still draws the map line from the `AnalysisResult`, which also stays the channel for the spoken summary. A later version may draw everything from data instead (an app-drawn profile), once a second plugin needs it.
 - **The host owns the network.**
   - **Connectors:** plugins declare named connectors, each with:
     - a kind: `PublicApi(baseUrl, pathPrefixes)` or `UserConfigured`;
@@ -43,7 +44,8 @@ Security Manager.
 ## The v1 types (M1 step 6)
 - `PluginDescriptor` with `Text(en, de)` name and description, `Contribution.TrailAnalysis(id, title, version, start)`, `Connector`, `TerrainNeed(zoom, radiusM, tileSize)`.
 - `TrailAnalysisV1.analyse(trail: TrailSnapshot, plan, host): Flow<AnalysisEvent>` behind `@ExperimentalTrailAnalysis`; events `Progress(stage, fraction)`, `Done(AnalysisResult)`, `Problem(reason)`.
-- `AnalysisResult`: classed stretches in the trail's own distances, legend (label, `DataColour` token, `LinePattern` SOLID/DASHED/DOTTED/DASH_DOT), summary rows, accessible summary, inputs.
+- `AnalysisResult`: classed stretches in the trail's own distances, legend (label, `DataColour` token, `LinePattern` SOLID/DASHED/DOTTED/DASH_DOT/LONG_DASH/DASH_DOT_DOT), summary rows, accessible summary, inputs.
+- `DataColour` tokens: SUN, PARTLY_SUN, CLOUDED, SHADE, NIGHT, UNKNOWN. The host maps them to its palette: the companion app's colours by default, darker ones that reach 3:1 with "High-contrast lines". The plugin's `LinePattern` is drawn only with high-contrast lines.
 - `PluginHost`: `language`, `storage`, `terrain(needs, around, onProgress)`, `get(connector, path, query)`, `log`.
 - `PLUGIN_API_LEVEL` is 1.
 

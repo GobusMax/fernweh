@@ -20,9 +20,10 @@ readable at a glance.
 ## Decision
 - **Layout:**
   - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Peek, Half and Full.
-    - Peek is the header: name, "Show whole trail" (fits the trail into the visible map; from Full the sheet drops to Half first), close; then distance, ↑, ↓ and the walking time.
-    - Half adds the profile, with the highest and lowest point as labels beside the line's own highest and lowest point (a trail with under 10 m of relief is drawn centred, not stretched). Its height is measured from that content (at most 75 % of the screen), so nothing is cut off at any text size and nothing below it shows.
-    - Full adds the description, waypoints, recorded time and the actions, and is the only height that scrolls; leaving it shows the top again. One action is primary ("Make available offline"); "Share safely" comes before "Share GPX"; Delete stands apart, last, in the error colour. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
+    - Peek is the header: name, ⋮ (Share…, Make available offline or Remove offline map, Rename, Delete last in the error colour) and close; then distance, ↑, ↓ and the walking time. "Share…" opens one dialog with a "Hide start, end and times" switch (on by default for recordings).
+    - Half adds the profile (Ridge Light's own once the trail has a result, see ADR 0002), with the highest and lowest point as labels beside the line's own highest and lowest point (a trail with under 10 m of relief is drawn centred, not stretched). Its height is measured from that content (at most 75 % of the screen), so nothing is cut off at any text size and nothing below it shows.
+    - Full adds the plugins' sections, the description, waypoints and recorded time, and is the only height that scrolls; leaving it shows the top again. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
+    - "Show whole trail" is a floating button on the map while a trail is selected (fits the trail into the visible map; from Full the sheet drops to Half first). The map has no download button: areas are made available offline from a trail's ⋮ or Offline maps.
     - Tapping the handle cycles Peek → Half → Full → Peek: every height without dragging. The handle also has expand/collapse actions for screen readers.
     - Dragging below Peek closes the sheet and clears the selection, like close and Back: a trail is never selected without its sheet. A trail picked while the sheet slides shut stays picked.
     - A new selection replaces the content; nothing stacks.
@@ -40,9 +41,9 @@ readable at a glance.
   - The profile cursor (a GeoJSON point under a circle layer) and the user's position (MapLibre's `LocationIndicatorLayer`, dot and direction) are map layers above the labels, so they move with the map; Compose markers over the map trailed behind the camera. Screen readers get both from the sheet.
 - **Camera and controls:**
   - `viewportInsets` covers the sheet, so fitting a trail keeps it clear of the sheet, and MapLibre's own controls stay above it.
-  - Those controls are the compass shown only while rotated, the scale and the attribution.
+  - Those controls are the compass shown only while rotated, the scale, the MapLibre logo and a small credit line in the corner that goes after 5 s or the first touch (once per session; tapping it opens About → Sources). There is no full-width attribution bar.
   - Tilt is off; rotation snaps to the cardinal directions.
-  - "Turn map with two fingers" (Settings): Off (rotation gestures off, north always up), only with a clear twist (25° before it turns), or Easy (MapLibre's 3°, the default). Uses `camera.rotate.enabled` and the transform binding's `startAngle`.
+  - "Turn map with two fingers" (Settings): a switch (off: rotation gestures off, north always up) and a slider for how far the fingers must twist before the map turns (MapLibre's 3° by default). Uses `camera.rotate.enabled` and the transform binding's `startAngle`.
 - **Location:**
   - maplibre-compose's location state with the platform provider (no Google Play services).
   - Permission is asked only on tapping the location button, with the reason first. A refusal points to the app's settings.

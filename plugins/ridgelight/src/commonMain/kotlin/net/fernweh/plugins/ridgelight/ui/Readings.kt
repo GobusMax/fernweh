@@ -10,7 +10,6 @@ import net.ridgelight.core.analysis.SunResult
 import net.ridgelight.core.analysis.SweepEntry
 import net.ridgelight.core.weather.SkyLight
 import net.ridgelight.core.weather.SkyReport
-import kotlin.math.abs
 
 /** Below this much expected sun, no start time is called the best. */
 private const val BEST_START_MIN_SECONDS = 60.0
@@ -25,17 +24,22 @@ internal fun lightChanges(result: SunResult, sky: SkyReport?): List<Double> {
     return (1 until steps.size).filter { light(it) != light(it - 1) }.map { result.secondsAt(steps[it].start.distance) }
 }
 
-/** Within this of a break, the cursor is at the break. */
-private const val AT_BREAK_M = 1.0
-
 /**
  * When the hiker passes [m] metres along the trail (its own distances; gaps between parts left
- * out); at a break, when they stop there, so the readout shows the break.
+ * out); at a break, when they stop there, so the readout shows the break. The engine holds a break
+ * at the route node nearest its planned place, so the whole stretch nearest that node is "at" it.
  */
 internal fun secondsAtTrailM(state: RidgeLightState, m: Double): Double {
     val d = state.distances.engineDistance(m)
-    val stop = state.result.breaks.firstOrNull { abs(it.distance - d) < AT_BREAK_M }?.stop
-    return stop?.startSeconds ?: state.result.secondsAt(d)
+    val result = state.result
+    val nodes = result.route.nodes
+    val stop = result.breaks.firstOrNull { b ->
+        val k = b.stop.node
+        val from = (nodes[maxOf(k - 1, 0)].distance + nodes[k].distance) / 2
+        val to = (nodes[k].distance + nodes[minOf(k + 1, nodes.lastIndex)].distance) / 2
+        d >= from && d <= to
+    }?.stop
+    return stop?.startSeconds ?: result.secondsAt(d)
 }
 
 /** Where along the trail (its own distances) the hiker is [s] seconds after departure. */

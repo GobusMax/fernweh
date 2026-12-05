@@ -55,7 +55,15 @@ class ReadingsTest {
         val stop = state.result.breaks.single().stop
         assertEquals(stop.startSeconds, secondsAtTrailM(state, 700.0), 1.0, "the cursor at the break shows the break")
         assertEquals(700.0, trailMAtSeconds(state, stop.startSeconds + 600), 1.0, "during the break the hiker stays put")
-        assertTrue(secondsAtTrailM(state, 710.0) > stop.endSeconds, "past it, after the break")
+        assertTrue(secondsAtTrailM(state, 760.0) > stop.endSeconds, "past it, after the break")
+    }
+
+    @Test
+    fun aBreakBetweenNodesIsFoundWhereItWasPlanned() = runTest {
+        // The engine stops at the route node nearest to the plan; "Break here" leaves the cursor at the plan's place.
+        val state = stateFor(straightTrail(), "2026-06-21T11:00:00+02:00", breaks = "712.0:30")
+        val stop = state.result.breaks.single().stop
+        assertEquals(stop.startSeconds, secondsAtTrailM(state, 712.0), 1.0)
     }
 
     /** Each template as "name(arguments)", so tests see which text was put together from what. */

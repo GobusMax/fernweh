@@ -1,11 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package net.fernweh.plugins.ridgelight.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
@@ -287,7 +287,8 @@ internal fun BreakDialog(state: RidgeLightState, placeM: Double?, words: Section
                     Text(stringResource(Res.string.break_at_place, words.km(placeM)), style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(stringResource(Res.string.duration), style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // All durations in view, wrapping onto a second row, rather than scrolling the chosen one away.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (m in BREAK_MINUTES) {
                         val spoken = words.spokenDuration(m * MINUTE_S)
                         FilterChip(

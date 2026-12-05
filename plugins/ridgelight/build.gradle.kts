@@ -11,6 +11,8 @@ kotlin {
         }
         // Dates, times and the worker pool through java.time and java.util.concurrent.
         androidMain { kotlin.srcDir("src/jvmShared/kotlin") }
+        // The full-screen pages' system bar icons (WindowCompat).
+        androidMain.dependencies { implementation(libs.androidx.core) }
         jvmMain { kotlin.srcDir("src/jvmShared/kotlin") }
         jvmTest.dependencies {
             implementation(libs.coroutines.test)

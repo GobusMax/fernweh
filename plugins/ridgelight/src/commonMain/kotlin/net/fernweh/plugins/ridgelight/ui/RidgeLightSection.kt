@@ -219,7 +219,7 @@ private fun Tile(
                     title,
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    maxLines = if (largeFont()) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Icon(Icons.Chevron, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

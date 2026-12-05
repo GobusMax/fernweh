@@ -304,9 +304,9 @@
     <string name="accessibility">Barrierefreiheit</string>
     <string name="a11y_target">Fernweh soll WCAG 2.2 AA erfüllen. Die Entwickler haben es im Dezember 2026 unter Android 14 geprüft: Namen und Rollen für Screenreader, doppelte Textgröße, Deutsch und dunkles Design. Eine unabhängige Prüfung gab es nicht.</string>
     <string name="a11y_works">Was funktioniert</string>
-    <string name="a11y_works_text">TalkBack benennt jedes Bedienelement und liest das Höhenprofil als Distanz und Höhe vor. Für jedes Ziehen gibt es eine Schaltfläche oder ein Tippen. Text wächst bis auf die doppelte Größe, die Kartenbeschriftung auch. Farbe trägt nie allein eine Bedeutung: Linien unterscheiden sich auch im Muster. Mit „Animationen entfernen“ springt die Karte, statt sich zu bewegen.</string>
+    <string name="a11y_works_text">TalkBack benennt jedes Bedienelement und liest das Höhenprofil als Distanz und Höhe vor. Für jedes Ziehen gibt es eine Schaltfläche oder ein Tippen. Text wächst bis auf die doppelte Größe, die Kartenbeschriftung auch. Mit „Kontrastreiche Linien“ (Einstellungen) unterscheiden sich Linien mit Daten auch im Muster, und ihre Farben erreichen 3:1; sonst nennen die Anzeige am Cursor, die ⓘ-Legenden und TalkBack jede Art von Linie in Worten. Mit „Animationen entfernen“ springt die Karte, statt sich zu bewegen.</string>
     <string name="a11y_gaps">Bekannte Lücken</string>
-    <string name="a11y_gaps_text">Für TalkBack ist die Karte selbst ein einziges Element. Die Seite einer Tour, ihr Profil und die Liste der Touren geben dieselben Informationen.</string>
+    <string name="a11y_gaps_text">Für TalkBack ist die Karte selbst ein einziges Element. Die Seite einer Tour, ihr Profil und die Liste der Touren geben dieselben Informationen. Standardmäßig unterscheiden sich Linien mit Daten auf der Karte und in Profilen nur durch die Farbe; „Kontrastreiche Linien“ fügt Muster hinzu.</string>
     <string name="a11y_report">Problem melden</string>
     <string name="a11y_report_text">Funktioniert etwas für dich nicht? Sag es uns auf GitHub.</string>
     <string name="open_source_libraries">Open-Source-Bibliotheken</string>
