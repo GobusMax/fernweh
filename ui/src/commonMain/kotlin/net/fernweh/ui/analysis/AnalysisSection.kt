@@ -39,8 +39,8 @@ import net.fernweh.plugin.api.SnapshotPoint
 import net.fernweh.plugin.api.TrailSnapshot
 import net.fernweh.plugin.host.Failure
 import net.fernweh.plugin.host.OffReason
-import net.fernweh.plugins.ridgelight.RidgeLightPlanControls
-import net.fernweh.plugins.ridgelight.RidgeLightPlugin
+import net.fernweh.designsystem.InfoButton
+import net.fernweh.plugins.ridgelight.ui.RidgeLightSection
 import net.fernweh.ui.map.TrailView
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.analysis_crashed
@@ -51,6 +51,7 @@ import net.fernweh.ui.resources.analysis_starting
 import net.fernweh.ui.resources.analysis_terrain_note
 import net.fernweh.ui.resources.analysis_timed_out
 import net.fernweh.ui.resources.analysis_try_again
+import net.fernweh.ui.resources.close
 import net.fernweh.ui.resources.consent_allow
 import net.fernweh.ui.resources.consent_text
 import net.fernweh.ui.resources.plugin_turn_on
@@ -58,29 +59,44 @@ import net.fernweh.ui.resources.data_coarse_location
 import net.fernweh.ui.resources.data_credentials
 import net.fernweh.ui.resources.data_precise_location
 import net.fernweh.ui.resources.data_route
+import net.fernweh.ui.resources.info_about
 import net.fernweh.ui.resources.not_now
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A plugin's analysis on the trail page: its title, its own controls (first-party plugins), and
- * the run: a start button before the first run, the stage while it runs, the legend with each
- * class's share afterwards, or what went wrong with a way to try again.
+ * A plugin's analysis on the trail page: its title, with what it rests on behind ⓘ, and the run:
+ * a start button before the first run, the stage while it runs, the legend afterwards, or what
+ * went wrong with a way to try again. Ridge Light draws its own part once it has a result
+ * (first-party; its profile is on the sheet above).
  */
 @OptIn(InternalPluginApi::class)
 @Composable
 fun AnalysisSection(slot: AnalysisSlot) {
     val ui = slot.ui
+    val run = ui.run
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(ui.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-        if (ui.plan != null && ui.pluginId == RidgeLightPlugin.ID) {
-            RidgeLightPlanControls(ui.plan, slot.nowMs, slot.onPlan, slot.onUseConnector)
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                ui.title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            )
+            val done = (run as? AnalysisRun.Done)?.result
+            val about = listOf(stringResource(Res.string.analysis_terrain_note)) +
+                listOfNotNull(done?.let { stringResource(Res.string.analysis_estimate) }) +
+                done?.inputs.orEmpty().map { "${it.label}: ${it.value}" }
+            InfoButton(
+                title = ui.title,
+                text = about.joinToString("\n\n"),
+                contentDescription = stringResource(Res.string.info_about, ui.title),
+                confirmLabel = stringResource(Res.string.close),
+            )
         }
-        when (val run = ui.run) {
-            AnalysisRun.NotStarted -> {
-                Note(stringResource(Res.string.analysis_terrain_note))
-                OutlinedButton(onClick = slot.onStart) { Text(slot.startLabel) }
-            }
+        val own = slot.ridgeLight?.takeIf { run is AnalysisRun.Running || run is AnalysisRun.Done }
+        if (own != null && RidgeLightSection(own, ui.trailId, ui.plan, slot.now, slot.onPlan, slot.onUseConnector)) return@Column
+        when (run) {
+            AnalysisRun.NotStarted -> OutlinedButton(onClick = slot.onStart) { Text(slot.startLabel) }
             is AnalysisRun.Running -> Running(run)
             is AnalysisRun.Done -> Result(run.result)
             is AnalysisRun.Problem -> Retry(run.reason, slot.onRetry)
@@ -119,7 +135,7 @@ private fun Running(run: AnalysisRun.Running) {
     }
 }
 
-/** Each class with its line sample and share (spoken as the plugin's sentence), then what it rests on. */
+/** Each class with its line sample and share (spoken as the plugin's sentence). */
 @Composable
 private fun Result(result: AnalysisResult) {
     val values = result.summary.associate { it.label to it.value }
@@ -137,10 +153,6 @@ private fun Result(result: AnalysisResult) {
         result.summary.filter { row -> result.legend.none { it.label == row.label } }.forEach { row ->
             LabelAndValue(row.label, row.value, Modifier.fillMaxWidth())
         }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Note(stringResource(Res.string.analysis_estimate))
-        result.inputs.forEach { Note("${it.label}: ${it.value}") }
     }
 }
 

@@ -10,6 +10,7 @@ import net.fernweh.core.track.ProfilePoint
 import net.fernweh.plugin.api.Contribution
 import net.fernweh.plugin.api.SnapshotPoint
 import net.fernweh.plugin.api.TrailSnapshot
+import net.fernweh.plugins.ridgelight.RidgeLightPlugin
 import net.fernweh.ui.map.TrailView
 
 /** What the trail sheet needs to show an analysis, and what its controls do. */
@@ -19,17 +20,24 @@ class AnalysisSlot(
     /** The plugin's name, for messages that blame it ("Ridge Light stopped unexpectedly"). */
     val pluginName: String,
     val startLabel: String,
-    val nowMs: Long,
+    val now: () -> Long,
     val onStart: () -> Unit,
     val onRetry: () -> Unit,
     val onTurnOn: () -> Unit,
     val onPlan: (Map<String, String>) -> Unit,
     val onUseConnector: (String, Map<String, String>) -> Unit,
+    /** Ridge Light, when this slot is its analysis: it draws its own section and profile (first-party). */
+    val ridgeLight: RidgeLightPlugin? = null,
 )
 
 /** The analysis for the trail the sheet shows: follows the selection, and wires the section's controls. */
 @Composable
-fun rememberAnalysisSlot(vm: TrailAnalysisViewModel, selected: TrailView?, now: () -> Long): AnalysisSlot? {
+fun rememberAnalysisSlot(
+    vm: TrailAnalysisViewModel,
+    selected: TrailView?,
+    now: () -> Long,
+    ridgeLight: RidgeLightPlugin? = null,
+): AnalysisSlot? {
     val snapshot = remember(selected?.details, selected?.estimate?.pace) { selected?.let(::snapshotOf) }
     // The language too: chosen in Settings, it restarts the screens but not the view model.
     LaunchedEffect(snapshot, Locale.current.language) { vm.show(snapshot) }
@@ -42,12 +50,13 @@ fun rememberAnalysisSlot(vm: TrailAnalysisViewModel, selected: TrailView?, now: 
         ui = current,
         pluginName = descriptor.name.inLanguage(language),
         startLabel = (contribution?.start ?: contribution?.title ?: descriptor.name).inLanguage(language),
-        nowMs = now(),
+        now = now,
         onStart = vm::start,
         onRetry = vm::retry,
         onTurnOn = vm::turnOn,
         onPlan = vm::setPlan,
         onUseConnector = vm::useConnector,
+        ridgeLight = ridgeLight?.takeIf { current.pluginId == RidgeLightPlugin.ID },
     )
 }
 

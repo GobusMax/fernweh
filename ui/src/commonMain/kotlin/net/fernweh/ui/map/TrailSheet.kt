@@ -4,6 +4,8 @@ import net.fernweh.plugin.api.AnalysisResult
 import net.fernweh.ui.analysis.AnalysisRun
 import net.fernweh.ui.analysis.AnalysisSection
 import net.fernweh.ui.analysis.AnalysisSlot
+import net.fernweh.plugin.api.InternalPluginApi
+import net.fernweh.plugins.ridgelight.ui.RidgeLightProfile
 import net.fernweh.designsystem.LocalDataPalette
 import net.fernweh.ui.analysis.bandOf
 import net.fernweh.ui.analysis.classAt
@@ -142,7 +144,8 @@ fun TrailSheetContent(
                 if (view.offline is AreaStatus.Downloading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             }
             Box(Modifier.padding(top = 4.dp, bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
-                ProfileOrNote(view, cursorM, words, result) { onAction(MapAction.Cursor(it)) }
+                val onCursor = { m: Double -> onAction(MapAction.Cursor(m)) }
+                if (!ownProfile(analysis, view, cursorM, onCursor)) ProfileOrNote(view, cursorM, words, result, onCursor)
             }
         }
         Column(Modifier.shownTo(height == SheetHeight.FULL), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,6 +245,23 @@ private fun Numbers(view: TrailView, words: TrailWords, defaultPace: Pace, onPac
             onDismiss = { choosing = false },
         )
     }
+}
+
+/**
+ * Ridge Light's own profile once it has a result for this trail (also for trails without
+ * elevations: its heights come from the terrain); false when the app's profile should show.
+ */
+@OptIn(InternalPluginApi::class)
+@Composable
+private fun ownProfile(analysis: AnalysisSlot?, view: TrailView, cursorM: Double?, onCursor: (Double) -> Unit): Boolean {
+    val slot = analysis?.takeIf { it.ui.trailId == view.details.summary.id } ?: return false
+    val plugin = slot.ridgeLight ?: return false
+    val run = slot.ui.run
+    if (run !is AnalysisRun.Running && run !is AnalysisRun.Done) return false
+    return RidgeLightProfile(
+        plugin, slot.ui.trailId, slot.ui.plan, slot.now, busy = run is AnalysisRun.Running,
+        cursorM = cursorM, onCursor = onCursor, onPlan = slot.onPlan, onUseConnector = slot.onUseConnector,
+    )
 }
 
 @Composable

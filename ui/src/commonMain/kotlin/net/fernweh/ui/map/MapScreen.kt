@@ -144,7 +144,7 @@ fun MapScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val sheet = rememberMapSheetState()
-    val slot = analysis?.let { rememberAnalysisSlot(it, state.selected, graph.now) }
+    val slot = analysis?.let { rememberAnalysisSlot(it, state.selected, graph.now, graph.ridgeLight) }
     val overlay = remember { TrailOverlay() }
     // The saved map view is read before the map is created, so the map opens where it was left.
     val ready by graph.mapViewReady.collectAsState()

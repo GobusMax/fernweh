@@ -42,6 +42,7 @@ import net.fernweh.net.HostRule
 import net.fernweh.plugin.host.Connectors
 import net.fernweh.ui.analysis.PluginServices
 import net.fernweh.ui.analysis.shippedPlugins
+import net.fernweh.plugins.ridgelight.RidgeLightPlugin
 
 /**
  * The app's object graph, wired by hand (docs/adr/0001-stack.md). [dataDir] is the platform's
@@ -69,7 +70,9 @@ class AppGraph(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** The plugins the app ships; their descriptors are read now, their code only when used. */
-    private val registry = shippedPlugins(log)
+    /** The shipped Ridge Light: its own section and profile on the trail sheet read this instance. */
+    val ridgeLight = RidgeLightPlugin(now)
+    private val registry = shippedPlugins(log, ridgeLight)
 
     /** Every host the app may contact, and why; plugins' hosts come from their declared connectors. */
     val gateway = Gateway(

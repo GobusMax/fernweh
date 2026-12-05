@@ -20,7 +20,7 @@ complexity:
 style:
   WildcardImport:
     # Generated Compose resource accessors.
-    excludeImports: ['net.fernweh.ui.resources.*', 'net.fernweh.maps.resources.*']
+    excludeImports: ['net.fernweh.ui.resources.*', 'net.fernweh.maps.resources.*', 'net.fernweh.plugins.ridgelight.resources.*']
   MaxLineLength:
     maxLineLength: 140
   MagicNumber:

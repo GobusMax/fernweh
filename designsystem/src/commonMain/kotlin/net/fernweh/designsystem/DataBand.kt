@@ -106,7 +106,8 @@ internal fun DrawScope.drawBand(pieces: List<BandPiece>, lengthM: Double) {
     }
 }
 
-private fun DrawScope.drawPatternLine(colour: Color, pattern: DataPattern, from: Offset, to: Offset, stroke: Float) {
+/** A line from [from] to [to], [stroke] wide, in [colour] and [pattern] (dots with round caps, dashes square). */
+fun DrawScope.drawPatternLine(colour: Color, pattern: DataPattern, from: Offset, to: Offset, stroke: Float) {
     // Dots are round caps on (almost) empty dashes; solid and dashed lines keep their ends square.
     val round = pattern == DataPattern.DOTTED || pattern == DataPattern.DASH_DOT || pattern == DataPattern.DASH_DOT_DOT
     val effect = pattern.intervals(round)?.let { PathEffect.dashPathEffect(FloatArray(it.size) { i -> it[i] * stroke }) }

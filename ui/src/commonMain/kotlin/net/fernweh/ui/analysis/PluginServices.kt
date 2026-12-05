@@ -35,8 +35,12 @@ import net.fernweh.plugins.ridgelight.RidgeLightPlugin
 import net.fernweh.ui.settings.PluginCard
 import net.fernweh.ui.settings.pluginCard
 
-/** The plugins the app ships (docs/adr/0010-plugin-host.md): an explicit list. */
-fun shippedPlugins(log: (String) -> Unit): PluginRegistry = PluginRegistry(listOf(RidgeLightPlugin()), log = log)
+/**
+ * The plugins the app ships (docs/adr/0010-plugin-host.md): an explicit list. [ridgeLight] is
+ * passed in because its first-party section and profile read the same instance.
+ */
+fun shippedPlugins(log: (String) -> Unit, ridgeLight: RidgeLightPlugin = RidgeLightPlugin()): PluginRegistry =
+    PluginRegistry(listOf(ridgeLight), log = log)
 
 /**
  * What the plugin host needs from the rest of the app, joined here: consent in settings, plugin
