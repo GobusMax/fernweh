@@ -173,7 +173,9 @@ fun MapScreen(
     val starter = remember { RecordStart() }
     val density = LocalDensity.current
 
-    SyncOverlay(overlay, state, if (location.locating) you.fix else null, recordingUi.track(), viewModel, slot)
+    SyncOverlay(overlay, state, if (location.locating) you.fix else null, recordingUi.track(), viewModel, slot) {
+        sheetForTapOnTrail(sheet.current)?.let { scope.launch { sheet.show(it) } }
+    }
     // Back from another tab, the sheet returns at the height it had (and the camera where it was).
     val restored = remember { SheetRestore.of(initialTrailId, initialSheet) }
     ScreenEffects(state, viewModel, sheet, map, snackbar, restored, onSelectionChange, onOfflineMaps)
@@ -514,7 +516,10 @@ private fun SheetBody(
     }
 }
 
-/** Copies what the map should draw into the overlay, after composition (no state writes while composing). */
+/**
+ * Copies what the map should draw into the overlay, after composition (no state writes while
+ * composing); a tap on the selected trail moves the cursor there and calls [onSelectedTapped].
+ */
 @Composable
 private fun SyncOverlay(
     overlay: TrailOverlay,
@@ -523,6 +528,7 @@ private fun SyncOverlay(
     recording: List<List<LatLon>>,
     viewModel: MapViewModel,
     analysis: AnalysisSlot?,
+    onSelectedTapped: () -> Unit,
 ) {
     val library = remember(state.trails) { state.trails.orEmpty().map { MapTrail(it.id, it.lines) } }
     val details = state.selected?.details
@@ -541,7 +547,10 @@ private fun SyncOverlay(
         overlay.recording = recording
         overlay.analysis = classed
         overlay.onTrailsTapped = { viewModel.onAction(MapAction.TapTrails(it)) }
-        overlay.onSelectedTapped = { viewModel.onAction(MapAction.TapSelected(it.lat, it.lon)) }
+        overlay.onSelectedTapped = {
+            viewModel.onAction(MapAction.TapSelected(it.lat, it.lon))
+            onSelectedTapped()
+        }
     }
 }
 

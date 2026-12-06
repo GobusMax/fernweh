@@ -37,10 +37,10 @@ Keep this list current. Each entry is a place where an upstream release may brea
 - **`-Xexpect-actual-classes`** is passed in Room modules, because Room generates the `actual` of the database constructor.
 - **Opt-ins in use:**
   - `@ExperimentalMaterial3Api` for TopAppBar, and TimeInput, DatePicker and DatePickerDialog (Ridge Light's start);
-  - `@ExperimentalLayoutApi` for FlowRow (trail page, recording panel, Ridge Light's start);
+  - `@ExperimentalLayoutApi` for FlowRow (trail page, plugin section, recording panel, Ridge Light's sheet parts and dialogs, Settings' default pace);
   - `@ExperimentalTrailAnalysis` (ours, error level) for the trail-analysis extension point, and `@InternalPluginApi` for Ridge Light's panel;
   - `@ExperimentalCoroutinesApi` for `flatMapLatest`;
-  - `@ExperimentalTestApi` for Compose UI tests (`runComposeUiTest`, v2) in `:designsystem`.
+  - `@ExperimentalTestApi` for Compose UI tests (`runComposeUiTest`, v2) in `:designsystem` and `:plugins:ridgelight`.
 - **navigationevent-compose 1.1.0** (`NavigationBackHandler`, for the map sheet's Back) is an early 1.x API from AndroidX.
 
 ## Consequences

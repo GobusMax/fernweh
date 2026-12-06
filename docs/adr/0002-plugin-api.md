@@ -44,7 +44,7 @@ Security Manager.
 ## The v1 types (M1 step 6)
 - `PluginDescriptor` with `Text(en, de)` name and description, `Contribution.TrailAnalysis(id, title, version, start)`, `Connector`, `TerrainNeed(zoom, radiusM, tileSize)`.
 - `TrailAnalysisV1.analyse(trail: TrailSnapshot, plan, host): Flow<AnalysisEvent>` behind `@ExperimentalTrailAnalysis`; events `Progress(stage, fraction)`, `Done(AnalysisResult)`, `Problem(reason)`.
-- `AnalysisResult`: classed stretches in the trail's own distances, legend (label, `DataColour` token, `LinePattern` SOLID/DASHED/DOTTED/DASH_DOT/LONG_DASH/DASH_DOT_DOT), summary rows, accessible summary, inputs.
+- `AnalysisResult`: classed stretches in the trail's own distances, legend (label, `DataColour` token, `LinePattern` SOLID/DASHED/DOTTED/DASH_DOT/LONG_DASH/DASH_DOT_DOT), summary rows, accessible summary, inputs. Since 2026-12-06 the host doesn't show `inputs` (they were behind the section title's ⓘ, which the user found irrelevant and had removed); the field stays in v1 for compatibility.
 - `DataColour` tokens: SUN, PARTLY_SUN, CLOUDED, SHADE, NIGHT, UNKNOWN. The host maps them to its palette: the companion app's colours by default, darker ones that reach 3:1 with "High-contrast lines". The plugin's `LinePattern` is drawn only with high-contrast lines.
 - `PluginHost`: `language`, `storage`, `terrain(needs, around, onProgress)`, `get(connector, path, query)`, `log`.
 - `PLUGIN_API_LEVEL` is 1.

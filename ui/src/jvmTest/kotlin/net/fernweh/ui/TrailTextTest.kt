@@ -2,6 +2,7 @@ package net.fernweh.ui
 
 import net.fernweh.ui.map.freedSize
 import net.fernweh.ui.map.SheetRestore
+import net.fernweh.ui.map.sheetForTapOnTrail
 import net.fernweh.core.pace.PacePreset
 import net.fernweh.core.pace.TimeEstimate
 import net.fernweh.core.track.Profile
@@ -96,5 +97,14 @@ class TrailTextTest {
         val restore = SheetRestore(trailId = "a", height = net.fernweh.designsystem.SheetHeight.FULL)
         assertEquals(net.fernweh.designsystem.SheetHeight.FULL, restore.forTrail("a"))
         assertEquals(null, restore.forTrail("b"), "a trail chosen after the remembered one is gone opens as new")
+    }
+
+    @Test
+    fun aTapOnTheSelectedTrailOpensItsSheetFromTheHandle() {
+        val h = net.fernweh.designsystem.SheetHeight.entries
+        assertEquals(net.fernweh.designsystem.SheetHeight.HALF, sheetForTapOnTrail(net.fernweh.designsystem.SheetHeight.HANDLE))
+        for (other in h - net.fernweh.designsystem.SheetHeight.HANDLE) {
+            assertEquals(null, sheetForTapOnTrail(other), "at $other the sheet stays where it is")
+        }
     }
 }

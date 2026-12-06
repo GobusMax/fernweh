@@ -362,6 +362,12 @@ data class SheetRestore(val trailId: String, val height: SheetHeight) {
     }
 }
 
+/**
+ * The height a tap on the selected trail's line opens its sheet to: from the handle, Half (the
+ * profile shows where the tap was); otherwise null, the sheet stays.
+ */
+fun sheetForTapOnTrail(current: SheetHeight): SheetHeight? = SheetHeight.HALF.takeIf { current == SheetHeight.HANDLE }
+
 /** Several trails were under the finger: which one? (OsmAnd's "What's here".) */
 @Composable
 fun WhatsHereContent(trails: List<TrailSummary>, onSelect: (String) -> Unit) {
