@@ -16,6 +16,9 @@ kotlin {
         jvmMain { kotlin.srcDir("src/jvmShared/kotlin") }
         jvmTest.dependencies {
             implementation(libs.coroutines.test)
+            implementation(libs.compose.ui.test)
+            // The skiko (Skia) runtime for the machine running the tests.
+            implementation(compose.desktop.currentOs)
         }
     }
 }

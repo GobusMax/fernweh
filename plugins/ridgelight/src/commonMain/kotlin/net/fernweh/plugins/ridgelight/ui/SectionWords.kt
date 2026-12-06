@@ -35,7 +35,6 @@ internal class SectionWords(val language: String, private val texts: Map<StringR
 
     fun km(metres: Double): String = get(Res.string.km, kmNumber(metres))
 
-    fun kmRange(from: Double, to: Double): String = get(Res.string.km_range, kmNumber(from), kmNumber(to))
 
     fun metres(m: Double): String = get(Res.string.metres, m.roundToInt())
 
@@ -57,7 +56,7 @@ internal fun fill(template: String, args: Array<out Any>): String =
 
 /** The texts [SectionWords] puts together. */
 private val KEYS = listOf(
-    Res.string.km, Res.string.km_range, Res.string.metres, Res.string.light_in_fog, Res.string.light_above_clouds,
+    Res.string.km, Res.string.metres, Res.string.light_in_fog, Res.string.light_above_clouds,
     Res.string.sky_clear, Res.string.sky_thin, Res.string.sky_partly, Res.string.sky_overcast, Res.string.sky_fog,
     Res.string.sky_short_clear, Res.string.sky_short_thin, Res.string.sky_short_partly, Res.string.sky_short_overcast,
     Res.string.sky_short_fog, Res.string.sun_phrase_both, Res.string.sun_phrase_sun, Res.string.sun_phrase_between,

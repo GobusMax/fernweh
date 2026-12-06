@@ -24,7 +24,6 @@
     <string name="spoken_sun">%1$s Sonne</string>
     <string name="spoken_between">%1$s Sonne zwischen Wolken</string>
     <string name="km">km&#160;%1$s</string>
-    <string name="km_range">km&#160;%1$s–%2$s</string>
     <string name="metres">%1$d&#160;m</string>
     <string name="plan_date">Datum</string>
     <string name="plan_start_back">Start – zurück</string>
@@ -45,20 +44,14 @@
     <string name="status_plus_between">+ zwischen Wolken · nur Gelände %1$s</string>
     <string name="clouds">Wolken</string>
     <string name="terrain">Gelände</string>
+    <string name="clouds_bar">Balken Wolken</string>
     <string name="reading_the_profile">Das Profil lesen</string>
     <string name="drag_hint">Am Profil entlangziehen</string>
     <string name="clouds_note_off">aus</string>
     <string name="clouds_note_loading">lädt…</string>
     <string name="clouds_note_none">keine Prognose</string>
     <string name="clouds_note_not_yet">für dieses Datum noch keine Prognose</string>
-    <string name="profile_bars_info">Balken Gelände: Sonne und Schatten allein durch die Berge. Balken Wolken: der Himmel über dir, wenn du dort bist:</string>
-    <string name="profile_use_info">Zieh am Profil oder an den Balken entlang, um der Tour zu folgen; nahe einer Pause (Ring) springt der Cursor zu ihr. Die Marken darunter zeigen, wo du zu jeder vollen Stunde bist.</string>
-    <string name="clouds_info_what">Verbindet das Gelände mit der Wolkenprognose auf deiner Höhe und zu deiner Zeit: Bei klarem Himmel bleibt Sonne Sonne, bei aufgelockerter Bewölkung wird sie zu „Sonne und Wolken“, bedeckter Himmel oder Nebel verdecken sie.</string>
-    <string name="clouds_info_fog">%1$s im Nebel oder in Wolken (%2$s).</string>
-    <string name="clouds_info_above">%1$s der Sonne über einem Wolkenmeer.</string>
     <string name="forecast_from">Prognose von %1$s</string>
-    <string name="refresh">Aktualisieren</string>
-    <string name="clouds_info_trust">Prognosemodelle rechnen auf einem Raster von einigen Kilometern und auf Höhenstufen, die einige hundert Meter auseinanderliegen, verorten tiefen Nebel oft falsch und werden mehr als eine Woche im Voraus ungenau. %1$s.</string>
     <string name="attribution_weather">Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
     <string name="readout_break">☕ Pause %1$s–%2$s · %3$s</string>
     <string name="readout_break_spoken">Pause %1$s bis %2$s, %3$s</string>
@@ -108,7 +101,6 @@
     <string name="days_info_rough">Tage mehr als eine Woche im Voraus sind grau: Ihre Prognose ist grob.</string>
     <string name="forecast_none">Keine Prognose: %1$s.</string>
     <string name="forecast_offline">keine Verbindung</string>
-    <string name="clouds_info_source">Die Prognose kommt von Open-Meteo, für bis zu sechs Orte entlang der Tour, auf etwa 1&#160;km gerundet, und wird drei Stunden lang aufbewahrt.</string>
     <string name="status_terrain_share">%1$s der Tour · nur Gelände</string>
     <string name="forecast_failed">sie konnte nicht geladen werden</string>
     <string name="forecast_not_allowed">Open-Meteo ist nicht erlaubt</string>

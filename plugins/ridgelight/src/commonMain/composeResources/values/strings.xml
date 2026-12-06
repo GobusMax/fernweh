@@ -24,7 +24,6 @@
     <string name="spoken_sun">%1$s of sun</string>
     <string name="spoken_between">%1$s of sun between clouds</string>
     <string name="km">km&#160;%1$s</string>
-    <string name="km_range">km&#160;%1$s–%2$s</string>
     <string name="metres">%1$d&#160;m</string>
     <string name="plan_date">Date</string>
     <string name="plan_start_back">Start – back</string>
@@ -45,20 +44,14 @@
     <string name="status_plus_between">+ between clouds · terrain alone %1$s</string>
     <string name="clouds">Clouds</string>
     <string name="terrain">Terrain</string>
+    <string name="clouds_bar">Clouds bar</string>
     <string name="reading_the_profile">Reading the profile</string>
     <string name="drag_hint">Drag along the profile</string>
     <string name="clouds_note_off">off</string>
     <string name="clouds_note_loading">loading…</string>
     <string name="clouds_note_none">no forecast</string>
     <string name="clouds_note_not_yet">no forecast for this date yet</string>
-    <string name="profile_bars_info">Terrain bar: sun and shade from the mountains alone. Clouds bar: the sky above you when you get there:</string>
-    <string name="profile_use_info">Drag along the profile or the bars to follow the hike; near a break (ring) the cursor jumps to it. The marks underneath show where you are at each full hour.</string>
-    <string name="clouds_info_what">Combines the terrain with the cloud forecast at your altitude and time: under a clear sky sun stays sun, under broken cloud it becomes “sun and clouds”, overcast or fog hides it.</string>
-    <string name="clouds_info_fog">In fog or cloud for %1$s (%2$s).</string>
-    <string name="clouds_info_above">Above a sea of cloud for %1$s of the sun.</string>
     <string name="forecast_from">Forecast from %1$s</string>
-    <string name="refresh">Refresh</string>
-    <string name="clouds_info_trust">Forecast models work on a grid of a few kilometres and on levels a few hundred metres apart, often misplace low fog, and are rough more than a week ahead. %1$s.</string>
     <string name="attribution_weather">Weather data by Open-Meteo.com (CC BY 4.0)</string>
     <string name="readout_break">☕ Break %1$s–%2$s · %3$s</string>
     <string name="readout_break_spoken">Break %1$s to %2$s, %3$s</string>
@@ -108,7 +101,6 @@
     <string name="days_info_rough">Days more than a week ahead are greyed: their forecast is rough.</string>
     <string name="forecast_none">No forecast: %1$s.</string>
     <string name="forecast_offline">no connection</string>
-    <string name="clouds_info_source">The forecast comes from Open-Meteo for up to six places along the trail, rounded to about 1&#160;km, and is kept for three hours.</string>
     <string name="status_terrain_share">%1$s of the hike · terrain alone</string>
     <string name="forecast_failed">it couldn’t be loaded</string>
     <string name="forecast_not_allowed">Open-Meteo isn’t allowed</string>

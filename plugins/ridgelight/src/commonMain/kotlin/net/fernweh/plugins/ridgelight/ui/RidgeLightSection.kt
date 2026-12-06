@@ -61,8 +61,8 @@ private fun actionsFor(
 
 /**
  * Ridge Light's profile on a trail's sheet, as in its own app (first-party, not part of the
- * plugin API): the plan row, the time in sun with the Clouds switch, the profile coloured by light
- * with its bars, and the readout at the cursor. [cursorM] and [onCursor] are in the trail's own
+ * plugin API), all the sheet shows at half height: the profile coloured by light with its bars,
+ * and the readout at the cursor (the plan and the time in sun are in [RidgeLightSection]). [cursorM] and [onCursor] are in the trail's own
  * metres, shared with the map. [plan] is the host's (newer than the shown result while [busy]);
  * [onPlan] gets a whole new plan, [onUseConnector] one that uses a connector (the host asks for
  * consent first).
@@ -88,16 +88,16 @@ fun RidgeLightProfile(
     val words = rememberSectionWords()
     val actions = actionsFor(state, plan, now, onPlan, onUseConnector)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PlanRow(state, words, actions)
         Busy(busy)
-        SunCard(state, words, cursorM, onCursor, actions)
+        SunProfile(state, words, cursorM, onCursor, actions)
     }
     return true
 }
 
 /**
- * Ridge Light's part of the trail page, below its profile: the "Start times" and "Which day?"
- * tiles, opening their pages. Returns false, drawing nothing, when there is no result for
+ * Ridge Light's part of the trail page, below its profile: the time in sun, the plan row, the
+ * Clouds switch with the forecast's status, and the "Start times" and "Which day?" tiles, opening
+ * their pages. Returns false, drawing nothing, when there is no result for
  * [trailId].
  */
 @InternalPluginApi
@@ -114,7 +114,12 @@ fun RidgeLightSection(
     val words = rememberSectionWords()
     val actions = actionsFor(state, plan, now, onPlan, onUseConnector)
     var page by rememberSaveable { mutableStateOf<String?>(null) }
-    PreviewTiles(state, words, actions) { page = it }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SunHeadline(state, words)
+        PlanRow(state, words, actions)
+        CloudsRow(state, words, actions)
+        PreviewTiles(state, words, actions) { page = it }
+    }
     when (page) {
         START_TIMES -> StartTimesPage(state, words, actions) { page = null }
         DAYS -> DaysPage(state, words, actions) { page = null }

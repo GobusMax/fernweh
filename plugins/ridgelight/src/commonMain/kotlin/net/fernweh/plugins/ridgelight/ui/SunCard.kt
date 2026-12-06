@@ -14,10 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -87,35 +89,18 @@ internal class PlanActions(
     fun removeBreak(b: PlannedBreak) = set(plan.copy(breaks = plan.breaks - b))
 }
 
+/** Time in sun, with the clouds when they are on: what the sun card answers first. */
+internal fun combinedLight(state: RidgeLightState): Map<SkyLight, Double> = state.sky?.totals ?: SkyLight.ofTerrain(state.result.totals)
+
 /**
- * The answer, as in Ridge Light's own app: time in sun (with the clouds when they are on), the
- * Clouds switch, the profile and its bars to drag along, and where the hiker is at the cursor.
- * Explanations are behind the ⓘ buttons.
+ * The half-height part, as in Ridge Light's own app: the profile coloured by light with its bars
+ * to drag along, and where the hiker is at the cursor. The legend is behind its ⓘ.
  */
 @Composable
-internal fun SunCard(state: RidgeLightState, words: SectionWords, cursorM: Double?, onCursor: (Double) -> Unit, actions: PlanActions) {
+internal fun SunProfile(state: RidgeLightState, words: SectionWords, cursorM: Double?, onCursor: (Double) -> Unit, actions: PlanActions) {
     val result = state.result
-    val combined = state.sky?.totals ?: SkyLight.ofTerrain(result.totals)
+    val combined = combinedLight(state)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Headline(combined, words)
-                CloudStatusLine(state, combined, words) { actions.retryClouds(state.clouds) }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 8.dp)) {
-                val clouds = stringResource(Res.string.clouds)
-                Switch(
-                    checked = actions.plan.clouds,
-                    onCheckedChange = actions::clouds,
-                    modifier = Modifier.semantics { contentDescription = clouds },
-                )
-                // Room below for the ⓘ's full 48 dp touch target.
-                Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(clouds, Modifier.hiddenFromReaders(), style = MaterialTheme.typography.labelSmall)
-                    InfoButton(clouds) { CloudsInfo(state, actions.plan.clouds, words, actions::refresh) }
-                }
-            }
-        }
         val t = cursorM?.let { secondsAtTrailM(state, it) }
         val readout = readoutAt(state, t ?: 0.0, words)
         val changes = remember(result, state.sky) { lightChanges(result, state.sky) }
@@ -137,12 +122,42 @@ internal fun SunCard(state: RidgeLightState, words: SectionWords, cursorM: Doubl
                 position = readout.spoken,
                 actions = accessibility,
             )
-            // 2 dp down, so its touch target does not reach into the Clouds ⓘ's across the gap.
-            InfoButton(stringResource(Res.string.reading_the_profile), Modifier.align(Alignment.TopEnd).offset(y = 2.dp)) {
+            InfoButton(stringResource(Res.string.reading_the_profile), Modifier.align(Alignment.TopEnd)) {
                 ProfileInfo(combined, actions.plan.clouds, words)
             }
         }
         Readout(state, readout, words, actions)
+    }
+}
+
+/** Time in sun, and sun between clouds as "+…" in its own colour, like the profile. */
+@Composable
+internal fun SunHeadline(state: RidgeLightState, words: SectionWords) = Headline(combinedLight(state), words)
+
+/**
+ * "Clouds" and its switch as one control (the label switches too), its ⓘ, and below them how the
+ * forecast is getting on (or what the number includes).
+ */
+@Composable
+internal fun CloudsRow(state: RidgeLightState, words: SectionWords, actions: PlanActions) {
+    val clouds = stringResource(Res.string.clouds)
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .toggleable(value = actions.plan.clouds, role = Role.Switch, onValueChange = actions::clouds)
+                    .heightIn(min = 48.dp)
+                    .padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(clouds, style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.width(12.dp))
+                // The row is the control: the switch only shows its state.
+                Switch(checked = actions.plan.clouds, onCheckedChange = null)
+            }
+            InfoButton(clouds) { CloudsInfo(state, actions.plan.clouds, words) }
+        }
+        CloudStatusLine(state, combinedLight(state), words) { actions.retryClouds(state.clouds) }
     }
 }
 
@@ -259,7 +274,7 @@ internal fun LightMark(light: SkyLight, size: Dp = 10.dp) {
     }
 }
 
-/** The colours, the two bars and how to use the profile. */
+/** The colours with their times, and the Clouds bar's shades. */
 @Composable
 private fun ColumnScope.ProfileInfo(combined: Map<SkyLight, Double>, clouds: Boolean, words: SectionWords) {
     val shown = if (clouds) SkyLight.entries else listOf(SkyLight.SUN, SkyLight.SHADE, SkyLight.DARK, SkyLight.UNKNOWN)
@@ -278,7 +293,7 @@ private fun ColumnScope.ProfileInfo(combined: Map<SkyLight, Double>, clouds: Boo
             )
         }
     }
-    InfoText(stringResource(Res.string.profile_bars_info))
+    Text(stringResource(Res.string.clouds_bar), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (s in listOf(Sky.CLEAR, Sky.THIN_CLOUD, Sky.PARTLY_CLOUDY, Sky.OVERCAST, Sky.IN_CLOUD)) {
@@ -293,37 +308,15 @@ private fun ColumnScope.ProfileInfo(combined: Map<SkyLight, Double>, clouds: Boo
             }
         }
     }
-    InfoText(stringResource(Res.string.profile_use_info))
 }
 
-/** What Clouds does, what it sends, the current forecast and how far to trust it. */
+/** When the forecast was fetched, and whose it is. */
 @Composable
-private fun CloudsInfo(state: RidgeLightState, on: Boolean, words: SectionWords, refresh: () -> Unit) {
-    InfoText(stringResource(Res.string.clouds_info_what))
-    InfoText(stringResource(Res.string.clouds_info_source))
-    val sky = state.sky
+private fun CloudsInfo(state: RidgeLightState, on: Boolean, words: SectionWords) {
     val clouds = state.clouds
-    if (on && clouds is CloudStatus.Ready) {
-        if (sky != null && sky.inCloudSeconds >= MINUTE_S) {
-            val where = sky.inCloudRanges.joinToString(", ") {
-                words.kmRange(state.distances.trailDistance(it.start), state.distances.trailDistance(it.endInclusive))
-            }
-            InfoText(stringResource(Res.string.clouds_info_fog, words.duration(sky.inCloudSeconds), where))
-        }
-        if (sky != null && sky.sunAboveClouds >= MINUTE_S) {
-            InfoText(stringResource(Res.string.clouds_info_above, words.duration(sky.sunAboveClouds)))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(Res.string.forecast_from, words.clock(clouds.fetchedAt)),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            TextButton(onClick = refresh) { Text(stringResource(Res.string.refresh)) }
-        }
-    }
+    if (on && clouds is CloudStatus.Ready) InfoText(stringResource(Res.string.forecast_from, words.clock(clouds.fetchedAt)))
     Text(
-        stringResource(Res.string.clouds_info_trust, stringResource(Res.string.attribution_weather)),
+        stringResource(Res.string.attribution_weather),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
