@@ -84,6 +84,25 @@ class ReadingsTest {
     )
 
     @Test
+    fun theReadingsRoomCoversEveryMomentOfTheHike() = runTest {
+        val state = stateFor(straightTrail(), "2026-06-21T11:00:00+02:00", breaks = "700.0:30")
+        val room = readoutRoom(state, testWords)
+        val s = state.result.schedule
+        val moments = s.stepStart.indices.flatMap { listOf(s.stepStart[it], s.stepStart[it] + s.stepSpan[it] / 2) } + state.result.duration
+        val longestTitle = room.titles.maxOf { it.length }
+        val longestDetail = room.details.maxOf { it.length }
+        for (t in moments) {
+            val r = readoutAt(state, t, testWords)
+            if (r.atBreak) {
+                assertTrue(r.title in room.titles && r.detail in room.details, "the break's own reading is held: $r")
+            } else {
+                assertTrue(r.title.length <= longestTitle, "title at $t s: ${r.title} vs ${room.titles}")
+                assertTrue(r.detail.length <= longestDetail, "detail at $t s: ${r.detail} vs ${room.details}")
+            }
+        }
+    }
+
+    @Test
     fun theReadoutSaysWhereAndInWhatLight() = runTest {
         // Two parts 1 km apart: the readout counts the trail's own distances.
         val state = stateFor(straightTrail(parts = 2, gapM = 1_000.0), "2026-06-21T11:00:00+02:00")

@@ -53,8 +53,8 @@ class SunProfileTest {
         setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) { MaterialTheme {
-                // A narrow phone: the reading's lines wrap first there.
-                Box(Modifier.width(328.dp).onSizeChanged { height = it.height }) {
+                // Narrow, so the reading's lines wrap.
+                Box(Modifier.width(240.dp).onSizeChanged { height = it.height }) {
                     SunProfile(state, rememberSectionWords(), cursor, {}, PlanActions(state.plan, { now }, {}, { _, _ -> }))
                 }
             } }
@@ -67,5 +67,14 @@ class SunProfileTest {
         cursor = nearEnd
         waitForIdle()
         assertEquals(walking, height, "near an end, where no break can be added")
+        // Every step of the hike, at its start and middle.
+        val s = state.result.schedule
+        for (i in s.stepStart.indices) {
+            for (t in listOf(s.stepStart[i], s.stepStart[i] + s.stepSpan[i] / 2)) {
+                cursor = trailMAtSeconds(state, t)
+                waitForIdle()
+                assertEquals(walking, height, "at $t s")
+            }
+        }
     }
 }

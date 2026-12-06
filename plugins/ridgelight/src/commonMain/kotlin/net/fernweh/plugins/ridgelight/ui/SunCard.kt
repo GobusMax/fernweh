@@ -61,6 +61,7 @@ import net.fernweh.plugins.ridgelight.Words
 import net.fernweh.plugins.ridgelight.resources.*
 import net.ridgelight.core.analysis.Light
 import net.ridgelight.core.weather.Sky
+import net.ridgelight.core.weather.SkyAt
 import net.ridgelight.core.weather.SkyLight
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -375,12 +376,12 @@ internal const val END_MARGIN_M = 50.0
 /**
  * Where the hiker is at the cursor, in what light, and "Break here". Its height stays the same
  * while the cursor moves (the sheet's half height follows it): the button keeps its place where
- * no break can be added, and the text keeps the room of the trail's tallest readings.
+ * no break can be added, and each line keeps the room of its widest text on this trail.
  */
 @Composable
 private fun Readout(state: RidgeLightState, readout: ReadoutText, words: SectionWords, actions: PlanActions) {
     var breakDialog by rememberSaveable { mutableStateOf(false) }
-    val tallest = remember(state.result, state.sky, words) { tallestReadouts(state, words) }
+    val room = remember(state, words) { readoutRoom(state, words) }
     val inside = readout.trailM > state.distances.trailStart + END_MARGIN_M && readout.trailM < state.distances.trailEnd - END_MARGIN_M
     val canAdd = !readout.atBreak && inside
     val label = stringResource(Res.string.add_a_break)
@@ -398,10 +399,7 @@ private fun Readout(state: RidgeLightState, readout: ReadoutText, words: Section
             LightMark(readout.light)
             Spacer(Modifier.width(8.dp))
             // The profile already reads this out as its position.
-            Box(Modifier.weight(1f).hiddenFromReaders(), contentAlignment = Alignment.CenterStart) {
-                for (r in tallest) ReadoutLines(r, Modifier.alpha(0f))
-                ReadoutLines(readout)
-            }
+            ReadoutLines(readout, room, Modifier.weight(1f).hiddenFromReaders())
         }
     }
     if (largeFont()) {
@@ -419,30 +417,50 @@ private fun Readout(state: RidgeLightState, readout: ReadoutText, words: Section
     if (breakDialog) BreakDialog(state, readout.trailM, words, { breakDialog = false }) { m, minutes -> actions.addBreak(m, minutes) }
 }
 
+/** The reading's two lines, each in the room of its widest text on this trail (invisible behind it). */
 @Composable
-private fun ReadoutLines(readout: ReadoutText, modifier: Modifier = Modifier) = Column(modifier) {
-    Text(readout.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-    Text(readout.detail, style = MaterialTheme.typography.bodySmall)
+private fun ReadoutLines(readout: ReadoutText, room: ReadoutRoom, modifier: Modifier) = Column(modifier) {
+    val title = MaterialTheme.typography.bodyMedium
+    Box {
+        for (t in room.titles) Text(t, Modifier.alpha(0f), style = title, fontWeight = FontWeight.SemiBold)
+        Text(readout.title, style = title, fontWeight = FontWeight.SemiBold)
+    }
+    Box {
+        for (d in room.details) Text(d, Modifier.alpha(0f), style = MaterialTheme.typography.bodySmall)
+        Text(readout.detail, style = MaterialTheme.typography.bodySmall)
+    }
 }
+
+/** The texts the reading needs room for on a trail: its widest title and details, and each break's own. */
+internal class ReadoutRoom(val titles: List<String>, val details: List<String>)
 
 /**
- * The readings that need the most room on this trail: at its breaks, and the longest titles and
- * details among the light changes, the ends and evenly spread moments.
+ * The reading's room, built from the widest parts rather than sampled: the longest clock time of
+ * the hike, the last kilometre, the widest height, and every light with every sky and a two-digit
+ * sun altitude; breaks with their own texts.
  */
-internal fun tallestReadouts(state: RidgeLightState, words: SectionWords): List<ReadoutText> {
+internal fun readoutRoom(state: RidgeLightState, words: SectionWords): ReadoutRoom {
     val result = state.result
-    val moments = listOf(0.0, result.duration) + lightChanges(result, state.sky) +
-        (0..READOUT_SAMPLES).map { result.duration * it / READOUT_SAMPLES }
-    val walking = moments.map { readoutAt(state, it, words) }.filter { !it.atBreak }
+    val clock = ((0..(result.duration / HALF_HOUR_S).toInt()).map { it * HALF_HOUR_S } + result.duration)
+        .map { words.clock(result.timeAt(it)) }.maxBy { it.length }
+    val heights = result.route.steps.flatMap { listOf(it.start.distance, it.end.distance) }
+        .map { result.route.elevationAt(it) }.filter { it.isFinite() }
+    val metres = listOfNotNull(heights.minOrNull(), heights.maxOrNull()).map { " · " + words.metres(it) }.maxByOrNull { it.length } ?: ""
+    val walkingTitle = words.get(Res.string.readout_place, clock, words.km(state.distances.trailEnd)) + metres
+    val skies: List<SkyAt?> = if (state.sky == null) listOf(null) else Sky.entries.flatMap { listOf(SkyAt(it, false), SkyAt(it, true)) }
+    val sunUp = " · " + words.get(Res.string.readout_sun_up, WIDEST_ALTITUDE)
+    val walkingDetails = combinedLight(state).filterValues { it > 0 }.keys.flatMap { light ->
+        skies.map { sky ->
+            words.label(light, sky) + (if (light != SkyLight.DARK) sunUp else "") +
+                (sky?.takeIf { light == SkyLight.SUN }?.let { " · " + words.skyLabel(it.sky) } ?: "")
+        }
+    }
     val breaks = result.breaks.map { readoutAt(state, (it.stop.startSeconds + it.stop.endSeconds) / 2, words) }
-    return (
-        breaks + walking.sortedByDescending { it.title.length }.take(LONGEST) +
-            walking.sortedByDescending { it.detail.length }.take(LONGEST)
-        ).distinctBy { it.title to it.detail }
+    return ReadoutRoom((listOf(walkingTitle) + breaks.map { it.title }).distinct(), (walkingDetails + breaks.map { it.detail }).distinct())
 }
 
-private const val READOUT_SAMPLES = 100
-private const val LONGEST = 3
+private const val HALF_HOUR_S = 1800.0
+private const val WIDEST_ALTITUDE = 88
 
 /** The thin bar while a new plan is computed; it keeps its room so nothing moves. */
 @Composable
