@@ -1,7 +1,10 @@
 package net.fernweh.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +39,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -168,6 +173,7 @@ fun SettingsScreen(
  * The default walking pace on a slider, as in Ridge Light's app; saved when the drag ends. The
  * value is named where a preset sits; ⓘ holds the rule and the presets.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DefaultPace(pace: Pace, onSave: (Pace) -> Unit) {
     var dragged by remember(pace) { mutableStateOf(pace) }
@@ -175,8 +181,19 @@ private fun DefaultPace(pace: Pace, onSave: (Pace) -> Unit) {
     val label = paceLabel(dragged)
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The value goes below the title when both don't fit (large text), so neither breaks mid-word.
+            FlowRow(
+                Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    Modifier.padding(end = 8.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Simple),
+                )
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             InfoFor(title, paceInfo())
         }
         Column(Modifier.padding(end = 12.dp)) {

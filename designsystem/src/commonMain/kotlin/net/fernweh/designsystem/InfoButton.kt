@@ -1,8 +1,12 @@
 package net.fernweh.designsystem
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 
 /**
@@ -28,8 +34,10 @@ fun InfoButton(title: String, text: String, contentDescription: String, confirmL
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text(title) },
-            text = { Text(text) },
+            // Long German words hyphenate at large text instead of breaking mid-word.
+            title = { Text(title, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Simple)) },
+            // At large text the whole text stays reachable.
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(text) } },
             confirmButton = { TextButton(onClick = { open = false }) { Text(confirmLabel) } },
         )
     }
