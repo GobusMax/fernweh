@@ -71,6 +71,7 @@ import net.fernweh.data.TrailDetails
 import net.fernweh.data.details
 import net.fernweh.designsystem.MapSheet
 import net.fernweh.designsystem.MapSheetState
+import net.fernweh.designsystem.SHEET_HANDLE
 import net.fernweh.designsystem.SheetHeight
 import net.fernweh.designsystem.TrailColors
 import net.fernweh.designsystem.rememberMapSheetState
@@ -296,8 +297,9 @@ private fun TrailSheetArea(
         handleLabel = stringResource(Res.string.sheet_handle),
         expandLabel = stringResource(Res.string.sheet_expand),
         collapseLabel = stringResource(Res.string.sheet_collapse),
-        halfHeight = half?.let { it + HANDLE_AND_PADDING }.takeIf { state.showsTrail },
-        // Dragged below its lowest height, the sheet closes: nothing stays selected without it.
+        halfHeight = half?.let { it + SHEET_HANDLE }.takeIf { state.showsTrail },
+        // A trail keeps its handle when dragged down; the "Which trail?" list closes when dragged away.
+        keepHandle = state.showsTrail,
         onHidden = { if (state.closesOnHide) viewModel.onAction(MapAction.Deselect) },
     ) {
         SheetBody(
@@ -305,7 +307,7 @@ private fun TrailSheetArea(
             sheet.current,
             viewModel,
             analysis,
-            onPeek = { onPeek(it + HANDLE_AND_PADDING) },
+            onPeek = { onPeek(it + SHEET_HANDLE) },
             onHalf = { onHalf(it) },
             onClose = { viewModel.onAction(MapAction.Deselect) },
         )
@@ -438,7 +440,7 @@ private fun SelectionEffect(state: MapUiState, sheet: MapSheetState, map: MapSta
                 if (back != null) {
                     sheet.show(back)
                 } else {
-                    if (sheet.current == SheetHeight.HIDDEN || sheet.current == SheetHeight.PEEK) sheet.show(SheetHeight.HALF)
+                    if (sheet.current <= SheetHeight.PEEK) sheet.show(SheetHeight.HALF)
                     boundsOf(selected)?.let { map?.show(it) }
                 }
             }
@@ -676,7 +678,6 @@ private const val NAMING_WAIT_MS = 1_000L
 /** How far around an area to look for a place to call it "Near": the whole screen. */
 private val NEAR_MARGIN = 400.dp
 private val PEEK_DEFAULT = 176.dp
-private val HANDLE_AND_PADDING = 56.dp
 
 /** Room for MapLibre's attribution between the sheet and the controls. */
 private val CONTROLS_ABOVE = 72.dp

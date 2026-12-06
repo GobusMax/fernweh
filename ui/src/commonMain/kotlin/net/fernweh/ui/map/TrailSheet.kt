@@ -113,6 +113,7 @@ fun PacePreset.label(): StringResource = when (this) {
 
 /**
  * The sheet's content for the selected trail (docs/plans/m1-step4-feedback-1.md): each fact once.
+ * - Handle only: nothing (the sheet's handle opens it again).
  * - Peek: the header ([onHeaderHeight]): name, the trail's menu (share, offline, rename, delete),
  *   close; distance, climbs and the walking time, which opens the pace choice for this trail
  *   ([defaultPace] is the app's).
@@ -138,12 +139,13 @@ fun TrailSheetContent(
     val density = LocalDensity.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.onSizeChanged { onHalfHeight(with(density) { it.height.toDp() }) }) {
-            Column(Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) }) {
+            // Peek and Half end where these parts do, so nothing of the next one shows at the sheet's edge.
+            Column(Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) }.padding(bottom = 8.dp).shownTo(height >= SheetHeight.PEEK)) {
                 Header(view, words, onAction, onClose)
                 Numbers(view, words, defaultPace) { onAction(MapAction.SetPace(it)) }
                 if (view.offline is AreaStatus.Downloading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             }
-            Box(Modifier.padding(top = 4.dp, bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
+            Box(Modifier.padding(bottom = 8.dp).shownTo(height >= SheetHeight.HALF)) {
                 val onCursor = { m: Double -> onAction(MapAction.Cursor(m)) }
                 if (!ownProfile(analysis, view, cursorM, onCursor)) ProfileOrNote(view, cursorM, words, result, onCursor)
             }

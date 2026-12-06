@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -55,8 +57,66 @@ class MapSheetTest {
         assertEquals(270f, state.visibleHeight.value, 1f) // 45 % of 600 dp
     }
 
+    @Test
+    fun stepDownKeepsTheHandleThenHides() {
+        val kept = MapSheetState(SheetHeight.PEEK).apply { keepHandle = true }
+        assertEquals(SheetHeight.HANDLE, kept.stepDown())
+        assertEquals(SheetHeight.HIDDEN, MapSheetState(SheetHeight.HANDLE).apply { keepHandle = true }.stepDown())
+        assertEquals(SheetHeight.PEEK, MapSheetState(SheetHeight.HANDLE).stepUp())
+    }
+
+    @Test
+    fun withAHandleKeptDraggingDownStopsAtTheHandle() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.PEEK)
+        var hidden = 0
+        setContent { Sheet(state, keepHandle = true, onHidden = { hidden++ }) }
+        waitForIdle()
+        onNodeWithText("Trail").performTouchInput { swipeDown(startY = top, endY = top + 590f) }
+        waitForIdle()
+        assertEquals(SheetHeight.HANDLE, state.current, "dragged all the way down, the handle stays")
+        assertEquals(SHEET_HANDLE.value, state.visibleHeight.value, 1f)
+        assertEquals(0, hidden, "the trail stays selected")
+    }
+
+    @Test
+    fun tappingTheHandleOpensPeek() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.HANDLE)
+        setContent { Sheet(state, keepHandle = true) }
+        waitForIdle()
+        onNodeWithContentDescription("Sheet").performClick()
+        waitForIdle()
+        assertEquals(SheetHeight.PEEK, state.current)
+    }
+
+    @Test
+    fun theHandleComesAndGoesWithWhatItIsKeptFor() = runComposeUiTest {
+        val state = MapSheetState(SheetHeight.HIDDEN)
+        var keep by androidx.compose.runtime.mutableStateOf(false)
+        var hidden = 0
+        setContent { Sheet(state, keepHandle = keep, onHidden = { hidden++ }) }
+        waitForIdle()
+        keep = true
+        waitForIdle()
+        assertEquals(SheetHeight.HANDLE, state.current, "hidden isn't a height while the handle is kept")
+        keep = false
+        waitForIdle()
+        assertEquals(SheetHeight.HIDDEN, state.current)
+        assertEquals(0, hidden, "the handle going with its trail isn't the user closing the sheet")
+    }
+
+    @Test
+    fun theSheetIsNoTallerThanTheSpaceBelowTheStatusBar() {
+        // At Full it starts below the status bar: as tall as the whole space, its end would be off screen.
+        assertEquals(576f, sheetSurfaceHeight(container = 600f, topInset = 24f))
+    }
+
     @androidx.compose.runtime.Composable
-    private fun Sheet(state: MapSheetState, halfHeight: androidx.compose.ui.unit.Dp? = null, onHidden: () -> Unit = {}) = MaterialTheme {
+    private fun Sheet(
+        state: MapSheetState,
+        halfHeight: androidx.compose.ui.unit.Dp? = null,
+        keepHandle: Boolean = false,
+        onHidden: () -> Unit = {},
+    ) = MaterialTheme {
         Box(Modifier.size(400.dp, 600.dp)) {
             MapSheet(
                 state,
@@ -65,6 +125,7 @@ class MapSheetTest {
                 expandLabel = "Expand",
                 collapseLabel = "Collapse",
                 halfHeight = halfHeight,
+                keepHandle = keepHandle,
                 onHidden = onHidden,
             ) {
                 Text("Trail")

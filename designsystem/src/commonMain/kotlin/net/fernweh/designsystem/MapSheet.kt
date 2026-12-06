@@ -56,8 +56,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** How far the map sheet is pulled up. */
-enum class SheetHeight { HIDDEN, PEEK, HALF, FULL }
+/** How far the map sheet is pulled up; HANDLE: only its handle shows (while it keeps one, see [MapSheet]). */
+enum class SheetHeight { HIDDEN, HANDLE, PEEK, HALF, FULL }
+
+/** The handle's height: all that shows at [SheetHeight.HANDLE], and what the sheet adds above its content. */
+val SHEET_HANDLE: Dp = 48.dp
 
 /**
  * State of a [MapSheet]: its height, and how much of the screen it covers ([visibleHeight]), so
@@ -68,6 +71,9 @@ class MapSheetState(initial: SheetHeight) {
     internal val drag = AnchoredDraggableState(initial)
     internal var containerPx by mutableFloatStateOf(0f)
     internal var density by mutableFloatStateOf(1f)
+
+    /** Dragged down, the sheet stops at its handle instead of going away ([MapSheet]'s keepHandle). */
+    internal var keepHandle by mutableStateOf(false)
 
     val current: SheetHeight get() = drag.currentValue
 
@@ -80,17 +86,22 @@ class MapSheetState(initial: SheetHeight) {
 
     suspend fun show(height: SheetHeight) = drag.animateTo(height)
 
-    /** One step down: Full → Half → Peek → Hidden; null when already hidden (Back then leaves the screen). */
+    /**
+     * One step down: Full → Half → Peek → (the handle, while it is kept) → Hidden; null when already
+     * hidden (Back then leaves the screen).
+     */
     fun stepDown(): SheetHeight? = when (current) {
         SheetHeight.FULL -> SheetHeight.HALF
         SheetHeight.HALF -> SheetHeight.PEEK
-        SheetHeight.PEEK -> SheetHeight.HIDDEN
+        SheetHeight.PEEK -> if (keepHandle) SheetHeight.HANDLE else SheetHeight.HIDDEN
+        SheetHeight.HANDLE -> SheetHeight.HIDDEN
         SheetHeight.HIDDEN -> null
     }
 
     /** One step up, for the handle's tap and "expand" action. */
     fun stepUp(): SheetHeight? = when (current) {
         SheetHeight.HIDDEN -> null
+        SheetHeight.HANDLE -> SheetHeight.PEEK
         SheetHeight.PEEK -> SheetHeight.HALF
         SheetHeight.HALF -> SheetHeight.FULL
         SheetHeight.FULL -> null
@@ -107,11 +118,13 @@ fun rememberMapSheetState(initial: SheetHeight = SheetHeight.HIDDEN): MapSheetSt
  * of it below the status bar.
  *
  * - Dragging the sheet or flinging it moves between heights; below Peek it closes, and
- *   [onHidden] is called once it has settled there. An inner vertical scroll at its top hands
- *   further downward drags to the sheet; upward drags lift the sheet first. Horizontal gestures
- *   (the profile's cursor) never move it.
- * - Tapping the handle cycles Peek → Half → Full → Peek, so every height is reachable without
- *   dragging; for screen readers the handle also has "expand" and "collapse" actions.
+ *   [onHidden] is called once it has settled there. With [keepHandle], it stops at its handle
+ *   instead ([SheetHeight.HANDLE], [SHEET_HANDLE] tall); only [MapSheetState.show] hides it then.
+ *   An inner vertical scroll at its top hands further downward drags to the sheet; upward drags
+ *   lift the sheet first. Horizontal gestures (the profile's cursor) never move it.
+ * - Tapping the handle cycles Peek → Half → Full → Peek (from the handle height: Peek), so every
+ *   height is reachable without dragging; for screen readers the handle also has "expand" and
+ *   "collapse" actions.
  * - The sheet scrolls its content at Full only; leaving Full shows the content's top again.
  */
 @Composable
@@ -124,18 +137,21 @@ fun MapSheet(
     collapseLabel: String,
     modifier: Modifier = Modifier,
     halfHeight: Dp? = null,
+    keepHandle: Boolean = false,
     onHidden: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
     val topInset = WindowInsets.statusBars.getTop(density).toFloat()
+    state.keepHandle = keepHandle
     ReportHidden(state, onHidden)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val container = constraints.maxHeight.toFloat()
         val peek = with(density) { peekHeight.toPx() }
         val gap = with(density) { HALF_ABOVE_PEEK.toPx() }
         val half = with(density) { halfHeight?.toPx() } ?: (container * HALF_FRACTION)
-        val anchors = remember(container, peek, topInset, gap, half, halfHeight == null) {
+        val handle = with(density) { SHEET_HANDLE.toPx() }
+        val anchors = remember(container, peek, topInset, gap, half, halfHeight == null, keepHandle) {
             val peekAt = (container - peek).coerceAtLeast(topInset)
             // Half shows what the content needs, within limits; without that measure, it stays
             // well above Peek, which grows with large text, so "expand" always shows more.
@@ -143,7 +159,8 @@ fun MapSheet(
             val halfShown = maxOf(minOf(half, container * MAX_HALF_FRACTION), floor)
             val halfAt = (container - halfShown).coerceAtLeast(topInset)
             DraggableAnchors {
-                SheetHeight.HIDDEN at container
+                // While the handle is kept, drags and flings can't go lower: no Hidden to settle at.
+                if (keepHandle) SheetHeight.HANDLE at container - handle else SheetHeight.HIDDEN at container
                 SheetHeight.PEEK at peekAt
                 SheetHeight.HALF at halfAt
                 SheetHeight.FULL at topInset
@@ -152,14 +169,14 @@ fun MapSheet(
         remember(anchors) {
             state.containerPx = container
             state.density = density.density
-            state.drag.updateAnchors(anchors, state.drag.targetValue)
+            state.drag.updateAnchors(anchors, lowestSwapped(state.drag.targetValue, keepHandle))
         }
         val fling = AnchoredDraggableDefaults.flingBehavior(state.drag)
         val nested = remember(state) { SheetScrollConnection(state.drag) }
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(with(density) { container.toDp() })
+                .height(with(density) { sheetSurfaceHeight(container, topInset).toDp() })
                 .offset { IntOffset(0, state.drag.requireOffsetOrZero().roundToInt()) }
                 .nestedScroll(nested)
                 .anchoredDraggable(state.drag, Orientation.Vertical, flingBehavior = fling),
@@ -188,7 +205,7 @@ private fun Handle(state: MapSheetState, handleLabel: String, expandLabel: Strin
     Box(
         Modifier
             .fillMaxWidth()
-            .height(HANDLE_TOUCH)
+            .height(SHEET_HANDLE)
             .clickable(onClickLabel = if (state.current == SheetHeight.FULL) collapseLabel else expandLabel) {
                 val target = if (state.current == SheetHeight.FULL) SheetHeight.PEEK else state.stepUp()
                 target?.let { scope.launch { state.show(it) } }
@@ -217,18 +234,24 @@ private fun Handle(state: MapSheetState, handleLabel: String, expandLabel: Strin
 
 private fun AnchoredDraggableState<SheetHeight>.requireOffsetOrZero(): Float = offset.takeIf { !it.isNaN() } ?: 0f
 
-/** Calls [onHidden] when the sheet has settled hidden after being shown (not when it starts hidden). */
+/**
+ * Calls [onHidden] when the sheet has settled hidden after being shown (not when it starts hidden,
+ * nor when it goes from its handle).
+ */
 @Composable
 private fun ReportHidden(state: MapSheetState, onHidden: () -> Unit) {
     val callback = rememberUpdatedState(onHidden)
     LaunchedEffect(state) {
         var shown = false
         snapshotFlow { state.drag.settledValue }.collect { height ->
-            if (height == SheetHeight.HIDDEN) {
-                if (shown) callback.value()
-                shown = false
-            } else {
-                shown = true
+            when (height) {
+                SheetHeight.HIDDEN -> {
+                    if (shown) callback.value()
+                    shown = false
+                }
+                // From the handle, the sheet only goes away with what it was kept for: no close to report.
+                SheetHeight.HANDLE -> shown = false
+                else -> shown = true
             }
         }
     }
@@ -275,11 +298,23 @@ private class SheetScrollConnection(private val drag: AnchoredDraggableState<She
     }
 }
 
+/** The lowest height is the handle while it is kept, hidden otherwise: one stands in for the other. */
+private fun lowestSwapped(target: SheetHeight, keepHandle: Boolean): SheetHeight = when {
+    keepHandle && target == SheetHeight.HIDDEN -> SheetHeight.HANDLE
+    !keepHandle && target == SheetHeight.HANDLE -> SheetHeight.HIDDEN
+    else -> target
+}
+
 /** Pixels per second above which a release counts as a fling. */
 private const val FLING_VELOCITY = 600f
+
+/**
+ * The sheet's height: the space below the status bar. At Full it starts there, so a sheet as tall
+ * as the whole [container] would end [topInset] below the screen, cutting off its last part.
+ */
+internal fun sheetSurfaceHeight(container: Float, topInset: Float): Float = container - topInset
 
 private const val HALF_FRACTION = 0.45f
 private const val MAX_HALF_FRACTION = 0.75f
 private val HALF_ABOVE_PEEK = 120.dp
 private val MIN_STEP = 24.dp
-private val HANDLE_TOUCH = 48.dp

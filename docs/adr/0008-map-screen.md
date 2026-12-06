@@ -1,6 +1,6 @@
 # 0008 Map screen: one glanceable sheet, linked profile
 
-Status: accepted (2026-11-27, M1 step 4; design in `docs/plans/m1-step4-design.md`); amended 2026-12-01 after the user's first use (`docs/plans/m1-step4-feedback-1.md`)
+Status: accepted (2026-11-27, M1 step 4; design in `docs/plans/m1-step4-design.md`); amended 2026-12-01 after the user's first use (`docs/plans/m1-step4-feedback-1.md`) and 2026-12-06 (sheet heights and the kept handle, `docs/plans/m1-step7-feedback-2.md`)
 
 ## Context
 Step 4 turns the map tab into the app's main screen:
@@ -19,15 +19,15 @@ readable at a glance.
 
 ## Decision
 - **Layout:**
-  - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Peek, Half and Full.
+  - **The sheet:** one standard, non-modal sheet (`MapSheet` in `:designsystem`) with Hidden, Handle, Peek, Half and Full. Each height ends where a part of the content ends; at Full the sheet's end is on screen.
     - Peek is the header: name, ⋮ (Share…, Make available offline or Remove offline map, Rename, Delete last in the error colour) and close; then distance, ↑, ↓ and the walking time. "Share…" opens one dialog with a "Hide start, end and times" switch (on by default for recordings).
-    - Half adds the profile (Ridge Light's own once the trail has a result, see ADR 0002), with the highest and lowest point as labels beside the line's own highest and lowest point (a trail with under 10 m of relief is drawn centred, not stretched). Its height is measured from that content (at most 75 % of the screen), so nothing is cut off at any text size and nothing below it shows.
+    - Half adds the profile and nothing else (Ridge Light's own once the trail has a result, with its bars and the reading at the cursor; its plan, time in sun and Clouds switch are at Full; see ADR 0002), with the highest and lowest point as labels beside the line's own highest and lowest point (a trail with under 10 m of relief is drawn centred, not stretched). Its height is measured from that content (at most 75 % of the screen), so nothing is cut off at any text size and nothing below it shows.
     - Full adds the plugins' sections, the description, waypoints and recorded time, and is the only height that scrolls; leaving it shows the top again. All parts are laid out at once, so dragging reveals them; screen readers only reach what is shown.
     - "Show whole trail" is a floating button on the map while a trail is selected (fits the trail into the visible map). The map's floating buttons (Record, Show whole trail, location) sit above the sheet, pushed no higher than below the status bar; with the sheet at Full they are hidden, one step down (Half) they are back. The map has no download button: areas are made available offline from a trail's ⋮ or Offline maps.
-    - Tapping the handle cycles Peek → Half → Full → Peek: every height without dragging. The handle also has expand/collapse actions for screen readers.
-    - Dragging below Peek closes the sheet and clears the selection, like close and Back: a trail is never selected without its sheet. A trail picked while the sheet slides shut stays picked.
+    - Tapping the handle cycles Peek → Half → Full → Peek (from Handle: Peek): every height without dragging. The handle also has expand/collapse actions for screen readers.
+    - While a trail is selected, the sheet never goes away: dragged or flung below Peek it stops at Handle (only the handle shows, the trail stays selected and drawn), so it can be opened again. Close (✕) and Back clear the selection. (Until 2026-12-06 dragging below Peek cleared the selection; the user wanted the trail to stay.) The "Which trail?" list still closes when dragged away. A trail picked while the sheet slides shut stays picked; a trail picked from Handle opens at Half.
     - A new selection replaces the content; nothing stacks.
-  - **Back:** steps the sheet down, then clears the selection.
+  - **Back:** steps the sheet down (Full → Half → Peek → Handle), then clears the selection.
 - **Selection in the route:**
   - `Route.Map(trailId, sheet)` holds the selected trail and the sheet's height; switching tabs keeps it (`TabMemory`), so the map comes back as it was.
   - The map entry has a constant content key, so selecting another trail updates the route in place without recreating the screen.
