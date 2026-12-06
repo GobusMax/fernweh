@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -371,28 +372,77 @@ internal fun readoutAt(state: RidgeLightState, t: Double, words: SectionWords): 
 /** Breaks this close to the trail's ends would only move the start or the arrival. */
 internal const val END_MARGIN_M = 50.0
 
-/** Where the hiker is at the cursor, in what light, and "Break here". */
+/**
+ * Where the hiker is at the cursor, in what light, and "Break here". Its height stays the same
+ * while the cursor moves (the sheet's half height follows it): the button keeps its place where
+ * no break can be added, and the text keeps the room of the trail's tallest readings.
+ */
 @Composable
 private fun Readout(state: RidgeLightState, readout: ReadoutText, words: SectionWords, actions: PlanActions) {
     var breakDialog by rememberSaveable { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        LightMark(readout.light)
-        Spacer(Modifier.width(8.dp))
-        // The profile already reads this out as its position.
-        Column(Modifier.weight(1f).hiddenFromReaders()) {
-            Text(readout.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Text(readout.detail, style = MaterialTheme.typography.bodySmall)
+    val tallest = remember(state.result, state.sky, words) { tallestReadouts(state, words) }
+    val inside = readout.trailM > state.distances.trailStart + END_MARGIN_M && readout.trailM < state.distances.trailEnd - END_MARGIN_M
+    val canAdd = !readout.atBreak && inside
+    val label = stringResource(Res.string.add_a_break)
+    val breakHere = @Composable {
+        TextButton(
+            onClick = { breakDialog = true },
+            enabled = canAdd,
+            modifier = if (canAdd) Modifier.semantics { contentDescription = label } else Modifier.alpha(0f).hiddenFromReaders(),
+        ) {
+            Text(stringResource(Res.string.break_here), Modifier.hiddenFromReaders())
         }
-        val inside = readout.trailM > state.distances.trailStart + END_MARGIN_M && readout.trailM < state.distances.trailEnd - END_MARGIN_M
-        if (!readout.atBreak && inside) {
-            val label = stringResource(Res.string.add_a_break)
-            TextButton(onClick = { breakDialog = true }, modifier = Modifier.semantics { contentDescription = label }) {
-                Text(stringResource(Res.string.break_here), Modifier.hiddenFromReaders())
+    }
+    val lines = @Composable { modifier: Modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            LightMark(readout.light)
+            Spacer(Modifier.width(8.dp))
+            // The profile already reads this out as its position.
+            Box(Modifier.weight(1f).hiddenFromReaders(), contentAlignment = Alignment.CenterStart) {
+                for (r in tallest) ReadoutLines(r, Modifier.alpha(0f))
+                ReadoutLines(readout)
             }
+        }
+    }
+    if (largeFont()) {
+        // With large text the button would squeeze the reading into a narrow column: it goes below.
+        Column(horizontalAlignment = Alignment.End) {
+            lines(Modifier.fillMaxWidth())
+            breakHere()
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            lines(Modifier.weight(1f))
+            breakHere()
         }
     }
     if (breakDialog) BreakDialog(state, readout.trailM, words, { breakDialog = false }) { m, minutes -> actions.addBreak(m, minutes) }
 }
+
+@Composable
+private fun ReadoutLines(readout: ReadoutText, modifier: Modifier = Modifier) = Column(modifier) {
+    Text(readout.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    Text(readout.detail, style = MaterialTheme.typography.bodySmall)
+}
+
+/**
+ * The readings that need the most room on this trail: at its breaks, and the longest titles and
+ * details among the light changes, the ends and evenly spread moments.
+ */
+internal fun tallestReadouts(state: RidgeLightState, words: SectionWords): List<ReadoutText> {
+    val result = state.result
+    val moments = listOf(0.0, result.duration) + lightChanges(result, state.sky) +
+        (0..READOUT_SAMPLES).map { result.duration * it / READOUT_SAMPLES }
+    val walking = moments.map { readoutAt(state, it, words) }.filter { !it.atBreak }
+    val breaks = result.breaks.map { readoutAt(state, (it.stop.startSeconds + it.stop.endSeconds) / 2, words) }
+    return (
+        breaks + walking.sortedByDescending { it.title.length }.take(LONGEST) +
+            walking.sortedByDescending { it.detail.length }.take(LONGEST)
+        ).distinctBy { it.title to it.detail }
+}
+
+private const val READOUT_SAMPLES = 100
+private const val LONGEST = 3
 
 /** The thin bar while a new plan is computed; it keeps its room so nothing moves. */
 @Composable
