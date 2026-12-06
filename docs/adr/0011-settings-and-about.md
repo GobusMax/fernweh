@@ -15,7 +15,7 @@ and attribution lists. Here they should come from the same declarations the app 
   - Hiking pace (a slider, snapping to 5 %, as in Ridge Light's own app), Map turning (a switch and an angle slider), High-contrast lines and Language;
   - a "Plugins" heading with one row per plugin;
   - About.
-- **Text behind ⓘ:** rows carry a label and a control; their explanations (Work offline, pace, map turning, high-contrast lines) are behind an ⓘ next to the label.
+- **Text behind ⓘ:** rows carry a label and a control; their explanations (Work offline, pace, map turning, high-contrast lines) are behind an ⓘ next to the label. The ⓘ text itself is one or two short lines: only what matters while using the screen and isn't obvious (2026-12-06); fuller descriptions belong in later documentation. A plugin section's title has no ⓘ.
 - **High-contrast lines** (off by default): darker data colours that reach 3:1 against the map and a dash pattern per class, on the map line, the profiles, the bars and the legend marks. The default look is Ridge Light's own; an accessibility measure that worsens it is an opt-in (CLAUDE.md).
 - **Work offline is stored** (`work.offline` in settings). It is read at start with the saved map
   view, before any map shows (maps wait for `mapViewReady`), so nothing is requested while it was on.

@@ -49,7 +49,6 @@ import net.fernweh.ui.resources.pace_preset_info
 import net.fernweh.ui.resources.pace_relaxed_suits
 import net.fernweh.ui.resources.pace_rule
 import net.fernweh.ui.resources.pace_signs_suits
-import net.fernweh.ui.resources.pace_slider_info
 import net.fernweh.ui.resources.trail_pace_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -152,14 +151,13 @@ private fun PaceRow(selected: Boolean, name: String, time: String, onClick: () -
     }
 }
 
-/** The rule behind walking times, whom each preset suits, and what the slider does. */
+/** The rule behind walking times, and whom each preset suits. */
 @Composable
 fun paceInfo(): String {
     val presets = PacePreset.entries.map { p ->
         stringResource(Res.string.pace_preset_info, stringResource(p.label()), factorText(p.pace), stringResource(p.suits()))
     }
-    return (listOf(stringResource(Res.string.pace_rule)) + presets.joinToString("\n") + stringResource(Res.string.pace_slider_info))
-        .joinToString("\n\n")
+    return stringResource(Res.string.pace_rule) + "\n\n" + presets.joinToString("\n")
 }
 
 private fun PacePreset.suits(): StringResource = when (this) {

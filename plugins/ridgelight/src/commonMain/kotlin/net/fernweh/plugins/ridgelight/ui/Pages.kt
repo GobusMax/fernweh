@@ -246,8 +246,7 @@ internal fun StartTimesPage(state: RidgeLightState, words: SectionWords, actions
         words.day(actions.plan.startUtc),
         back,
         info = {
-            InfoText(stringResource(Res.string.start_times_info_what))
-            InfoText(stringResource(if (withClouds) Res.string.start_times_info_clouds else Res.string.start_times_info_terrain))
+            if (withClouds) InfoText(stringResource(Res.string.info_plus))
             InfoText(stringResource(if (withClouds) Res.string.start_times_info_best_clouds else Res.string.start_times_info_best))
         },
     ) { padding ->
@@ -281,8 +280,8 @@ internal fun DaysPage(state: RidgeLightState, words: SectionWords, actions: Plan
         stringResource(Res.string.days_subtitle, words.clock(actions.plan.startUtc)),
         back,
         info = {
-            InfoText(stringResource(Res.string.days_info_what))
-            InfoText(stringResource(Res.string.days_info_numbers))
+            InfoText(stringResource(Res.string.info_plus))
+            InfoText(stringResource(Res.string.start_times_info_best_clouds))
             InfoText(stringResource(Res.string.days_info_rough))
             Text(
                 stringResource(Res.string.attribution_weather),

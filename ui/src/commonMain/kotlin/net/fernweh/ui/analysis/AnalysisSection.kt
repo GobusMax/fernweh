@@ -39,19 +39,15 @@ import net.fernweh.plugin.api.SnapshotPoint
 import net.fernweh.plugin.api.TrailSnapshot
 import net.fernweh.plugin.host.Failure
 import net.fernweh.plugin.host.OffReason
-import net.fernweh.designsystem.InfoButton
 import net.fernweh.plugins.ridgelight.ui.RidgeLightSection
 import net.fernweh.ui.map.TrailView
 import net.fernweh.ui.resources.Res
 import net.fernweh.ui.resources.analysis_crashed
-import net.fernweh.ui.resources.analysis_estimate
 import net.fernweh.ui.resources.analysis_off_api
 import net.fernweh.ui.resources.analysis_off_failing
 import net.fernweh.ui.resources.analysis_starting
-import net.fernweh.ui.resources.analysis_terrain_note
 import net.fernweh.ui.resources.analysis_timed_out
 import net.fernweh.ui.resources.analysis_try_again
-import net.fernweh.ui.resources.close
 import net.fernweh.ui.resources.consent_allow
 import net.fernweh.ui.resources.consent_text
 import net.fernweh.ui.resources.plugin_turn_on
@@ -59,7 +55,6 @@ import net.fernweh.ui.resources.data_coarse_location
 import net.fernweh.ui.resources.data_credentials
 import net.fernweh.ui.resources.data_precise_location
 import net.fernweh.ui.resources.data_route
-import net.fernweh.ui.resources.info_about
 import net.fernweh.ui.resources.not_now
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -76,23 +71,11 @@ fun AnalysisSection(slot: AnalysisSlot) {
     val ui = slot.ui
     val run = ui.run
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                ui.title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-            )
-            val done = (run as? AnalysisRun.Done)?.result
-            val about = listOf(stringResource(Res.string.analysis_terrain_note)) +
-                listOfNotNull(done?.let { stringResource(Res.string.analysis_estimate) }) +
-                done?.inputs.orEmpty().map { "${it.label}: ${it.value}" }
-            InfoButton(
-                title = ui.title,
-                text = about.joinToString("\n\n"),
-                contentDescription = stringResource(Res.string.info_about, ui.title),
-                confirmLabel = stringResource(Res.string.close),
-            )
-        }
+        Text(
+            ui.title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+        )
         val own = slot.ridgeLight?.takeIf { run is AnalysisRun.Running || run is AnalysisRun.Done }
         if (own != null && RidgeLightSection(own, ui.trailId, ui.plan, slot.now, slot.onPlan, slot.onUseConnector)) return@Column
         when (run) {

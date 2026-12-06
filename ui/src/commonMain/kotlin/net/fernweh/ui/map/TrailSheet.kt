@@ -140,7 +140,8 @@ fun TrailSheetContent(
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.onSizeChanged { onHalfHeight(with(density) { it.height.toDp() }) }) {
             // Peek and Half end where these parts do, so nothing of the next one shows at the sheet's edge.
-            Column(Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) }.padding(bottom = 8.dp).shownTo(height >= SheetHeight.PEEK)) {
+            val header = Modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp() }) }
+            Column(header.padding(bottom = 8.dp).shownTo(height >= SheetHeight.PEEK)) {
                 Header(view, words, onAction, onClose)
                 Numbers(view, words, defaultPace) { onAction(MapAction.SetPace(it)) }
                 if (view.offline is AreaStatus.Downloading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))

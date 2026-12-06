@@ -64,7 +64,7 @@
     <string name="nav_settings">Einstellungen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="work_offline">Offline arbeiten</string>
-    <string name="work_offline_hint">Fernweh sendet gar keine Anfragen. Deine Touren und heruntergeladenen Karten funktionieren weiter.</string>
+    <string name="work_offline_hint">Nichts wird gesendet oder geladen. Touren und Offline-Karten funktionieren weiter.</string>
     <string name="work_offline_on">„Offline arbeiten“ ist an. Schalte es aus, um herunterzuladen.</string>
     <string name="turn_off">Ausschalten</string>
     <string name="back">Zurück</string>
@@ -175,7 +175,7 @@
     <string name="pace_signs_suits">die Zeiten auf den gelben Wegweisern</string>
     <string name="pace_relaxed_suits">Fotostopps, oder weniger fit</string>
     <string name="pace_leisurely_suits">mit Kindern oder schwerem Rucksack</string>
-    <string name="pace_rule">Die Gehzeiten folgen der Regel hinter den Wegweiserzeiten (DIN 33466): 4&#160;km/h in der Ebene, 300&#160;m hinauf oder 500&#160;m hinunter pro Stunde; der längere Anteil zählt ganz, der kürzere halb. Pausen sind nicht enthalten.</string>
+    <string name="pace_rule">Zeiten wie auf den Wegweisern (DIN 33466), ohne Pausen.</string>
     <string name="show_whole_trail">Ganze Tour zeigen</string>
     <string name="walking_time_spoken">Gehzeit etwa %1$s, Tempo „%2$s“</string>
     <string name="profile_range">Höhe von %1$s bis %2$s</string>
@@ -183,19 +183,18 @@
     <string name="pace_default_option">Standard (%1$s)</string>
     <string name="pace_factor">×%1$s</string>
     <string name="pace_preset_info">%1$s (%2$s): %3$s.</string>
-    <string name="pace_slider_info">Mit dem Schieberegler stellst du jedes Tempo dazwischen ein.</string>
     <string name="pace_fastest">Schnell</string>
     <string name="pace_slowest">Gemütlich</string>
     <string name="info_about">Info zu %1$s</string>
     <string name="done">Fertig</string>
     <string name="map_turning">Karte mit zwei Fingern drehen</string>
-    <string name="turning_info">Wie weit sich deine Finger drehen, bevor sich die Karte dreht. Bei deutlicher Drehung dreht sich die Karte beim Zoomen nicht versehentlich.</string>
+    <string name="turning_info">Mit deutlicher Drehung dreht sich die Karte beim Zoomen nicht mit.</string>
     <string name="turning_angle">Drehung, bevor sich die Karte dreht</string>
     <string name="degrees">%1$s°</string>
     <string name="turning_start_easy">Leicht</string>
     <string name="turning_start_clear">Deutlich</string>
     <string name="high_contrast_lines">Kontrastreiche Linien</string>
-    <string name="high_contrast_lines_info">Dunklere Farben und ein Strichmuster für jede Art von Licht, auf der Karte und in Profilen, damit sie sich nicht nur durch die Farbe unterscheiden.</string>
+    <string name="high_contrast_lines_info">Dunklere Farben und ein Strichmuster für jede Art von Licht.</string>
     <string name="trail_deleted">„%1$s“ gelöscht</string>
     <string name="delete_text_offline">Die Tour, ihre Originaldatei und ihre Offline-Karte (%1$s) werden von diesem Telefon entfernt.</string>
     <string name="export_first">Erst alles exportieren</string>
@@ -239,9 +238,7 @@
         <item quantity="one">%1$d Minute</item>
         <item quantity="other">%1$d Minuten</item>
     </plurals>
-    <string name="analysis_estimate">Eine Schätzung aus Gelände und dem Tempo der Tour.</string>
     <string name="analysis_starting">Startet …</string>
-    <string name="analysis_terrain_note">Nutzt das Gelände um die Tour. Es wird heruntergeladen, außer die Tour ist offline verfügbar.</string>
     <string name="analysis_try_again">Nochmal versuchen</string>
     <string name="analysis_crashed">%1$s wurde unerwartet beendet.</string>
     <string name="analysis_timed_out">%1$s hat zu lange gebraucht.</string>

@@ -206,10 +206,7 @@ private fun BreaksDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f))
-                InfoButton(title) {
-                    InfoText(stringResource(Res.string.breaks_info_stay))
-                    InfoText(stringResource(Res.string.breaks_info_add))
-                }
+                InfoButton(title) { InfoText(stringResource(Res.string.breaks_info_add)) }
             }
         },
         text = {
@@ -257,12 +254,7 @@ internal fun BreakDialog(state: RidgeLightState, placeM: Double?, words: Section
     val title = stringResource(Res.string.add_a_break)
     AlertDialog(
         onDismissRequest = dismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f))
-                InfoButton(title) { InfoText(stringResource(Res.string.break_info)) }
-            }
-        },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (placeM == null) {
